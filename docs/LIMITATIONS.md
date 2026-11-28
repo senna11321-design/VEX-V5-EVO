@@ -13,8 +13,10 @@
   format-specific migration is needed before a format advances beyond v1.
 - Cross-platform numerical determinism and replay identity are requirements,
   not verified guarantees.
-- Local lint, typecheck, test, web-build, and dependency-audit checks pass on
-  Node.js 24.22.3. The hosted Windows/macOS/Linux workflow is configured and
-  must pass on the pushed Step 0 branch before this step is marked complete.
+- Lint, typecheck, tests, and web build pass locally on Node.js 24.22.3 and on
+  Ubuntu, Windows, and macOS in [CI run 46179006096](https://github.com/senna11321-design/VEX-V5-EVO/actions/runs/46179006096).
+- The CI runner reports that `actions/checkout@v4` and `actions/setup-node@v4`
+  are running on Node.js 24 despite targeting Node.js 20. The jobs pass; the
+  actions can be updated separately if GitHub deprecates their current majors.
 - No VEX measurements, manual text, CAD, or logo is included. Example values
   are shape examples only and are not calibrated physical presets.

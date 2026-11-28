@@ -9,8 +9,8 @@ by VEX Robotics. No vendor logos, manuals, or CAD files are included.
 Step 0 provides a TypeScript workspace, minimal web shell, headless core
 boundary, platform ports, architecture decisions, and cross-platform CI
 configuration. Physics, CAD, game rules, robot assembly, and controller
-integration have not been implemented. Local checks pass; the hosted
-Windows/macOS/Linux CI matrix still needs to run in a Git-backed checkout.
+integration have not been implemented. The scaffold passes CI on Ubuntu,
+Windows, and macOS in [run 46179006096](https://github.com/senna11321-design/VEX-V5-EVO/actions/runs/46179006096).
 
 ## Requirements
 
