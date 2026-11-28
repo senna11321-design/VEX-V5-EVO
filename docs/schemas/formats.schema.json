@@ -101,15 +101,21 @@
       "type": "object",
       "required": [
         "stallTorque_Nm",
+        "stallCurrent_A",
         "freeSpeed_rad_s",
+        "nominalVoltage_V",
         "currentLimit_A",
+        "windingResistance_ohm",
         "torqueSpeedCurve",
         "thermalParameters"
       ],
       "properties": {
         "stallTorque_Nm": { "$ref": "#/$defs/positive" },
+        "stallCurrent_A": { "$ref": "#/$defs/positive" },
         "freeSpeed_rad_s": { "$ref": "#/$defs/positive" },
+        "nominalVoltage_V": { "$ref": "#/$defs/positive" },
         "currentLimit_A": { "$ref": "#/$defs/positive" },
+        "windingResistance_ohm": { "$ref": "#/$defs/positive" },
         "torqueSpeedCurve": {
           "type": "array",
           "minItems": 2,
@@ -128,12 +134,42 @@
           "required": ["capacity_J_per_K", "resistance_K_per_W"],
           "properties": {
             "capacity_J_per_K": { "$ref": "#/$defs/positive" },
-            "resistance_K_per_W": { "$ref": "#/$defs/positive" }
+            "resistance_K_per_W": { "$ref": "#/$defs/positive" },
+            "currentDeratingLevels": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["temperature_K", "currentFraction"],
+                "properties": {
+                  "temperature_K": { "$ref": "#/$defs/positive" },
+                  "currentFraction": { "type": "number", "minimum": 0, "maximum": 1 }
+                },
+                "additionalProperties": false
+              }
+            }
           },
           "additionalProperties": false
-        },
+        }
+      },
+      "additionalProperties": false
+    },
+    "batteryModel": {
+      "type": "object",
+      "required": [
+        "outputMode",
+        "nominalVoltage_V",
+        "internalResistance_ohm",
+        "currentLimit_A",
+        "minimumVoltage_V",
+        "voltageSolverIterations"
+      ],
+      "properties": {
+        "outputMode": { "enum": ["regulated", "thevenin"] },
         "nominalVoltage_V": { "$ref": "#/$defs/positive" },
-        "internalResistance_ohm": { "$ref": "#/$defs/nonNegative" }
+        "internalResistance_ohm": { "$ref": "#/$defs/nonNegative" },
+        "currentLimit_A": { "$ref": "#/$defs/positive" },
+        "minimumVoltage_V": { "$ref": "#/$defs/nonNegative" },
+        "voltageSolverIterations": { "type": "integer", "minimum": 1 }
       },
       "additionalProperties": false
     },
@@ -208,11 +244,13 @@
         "id",
         "partInstances",
         "connections",
-        "motors"
+        "motors",
+        "battery"
       ],
       "properties": {
         "schemaVersion": { "$ref": "#/$defs/schemaVersion" },
         "id": { "$ref": "#/$defs/identifier" },
+        "battery": { "$ref": "#/$defs/batteryModel" },
         "partInstances": {
           "type": "array",
           "items": {

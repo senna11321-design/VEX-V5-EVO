@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "evo.physics.damage-presets",
+  "presets": [
+    {
+      "id": "realistic",
+      "strengthMultiplier": 1,
+      "warningFraction": 0.8
+    },
+    {
+      "id": "arcade",
+      "strengthMultiplier": 2,
+      "warningFraction": 0.8
+    }
+  ],
+  "notes": [
+    "The realistic multiplier preserves configured failure thresholds.",
+    "The arcade multiplier is an adjustable gameplay preset and is not a material-strength measurement."
+  ]
+}

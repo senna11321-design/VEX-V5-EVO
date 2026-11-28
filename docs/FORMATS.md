@@ -21,8 +21,10 @@ schema validation is not yet wired into the application.
 - **Fastener:** dimensions, mass, material, and tensile/shear/torque failure
   thresholds.
 - **Robot:** part instances and transforms, connections, fastener references,
-  and motor models. Gear ratio `motorToOutput` is motor angular speed divided
-  by output angular speed; values greater than one describe reduction.
+  motor models, gear ratios, and a battery model. Gear ratio `motorToOutput` is
+  motor angular speed divided by output angular speed; values greater than one
+  describe reduction. The physics core uses configured battery output mode,
+  current limit, and resistance rather than embedding a battery constant.
 - **Field:** dimensions, surfaces, fixtures, and material-pair friction
   coefficients. Friction belongs to a contacting pair, not an isolated
   material.
@@ -31,6 +33,12 @@ schema validation is not yet wired into the application.
   game, scoring value, or rule text.
 - **Replay:** initial document reference, fixed timestep, seed, ordered tick
   inputs, and simulation version.
+
+Physics-specific runtime data, V5 kit facts, demo scenarios, and damage presets
+use versioned documents validated by [`schemas/physics.schema.json`](./schemas/physics.schema.json).
+The V5 profile keeps official product facts separate from synthetic demo
+calibration; new physics document formats must also use sequential migration
+helpers before their schema version changes.
 
 The following examples demonstrate shape only. Their values are illustrative,
 not measured VEX part specifications, calibrated physical presets, or game
@@ -100,7 +108,15 @@ rules.
   "id": "sample.robot",
   "partInstances": [],
   "connections": [],
-  "motors": []
+  "motors": [],
+  "battery": {
+    "outputMode": "regulated",
+    "nominalVoltage_V": 12.8,
+    "internalResistance_ohm": 0,
+    "currentLimit_A": 20,
+    "minimumVoltage_V": 12.8,
+    "voltageSolverIterations": 2
+  }
 }
 ```
 

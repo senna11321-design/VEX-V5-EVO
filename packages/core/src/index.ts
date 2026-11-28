@@ -1,1 +1,3 @@
 export const coreVersion = "0.1.0";
+
+export * from "./physics/index.js";
