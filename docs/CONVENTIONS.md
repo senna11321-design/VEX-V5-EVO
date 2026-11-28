@@ -30,7 +30,13 @@ Physics uses a fixed step of `1 / 240` seconds by default. Rendering runs indepe
 
 ## Approximations
 
-Every approximation must use a source comment:
+Every approximation must be explicitly documented.
 
-```text
+Use this comment format:
+
+```rust
 // APPROXIMATION:
+// Description: Simplified physical behavior.
+// Reason: Full physical model is not implemented.
+// Impact: May affect simulation accuracy.
+// TODO: Replace with validated implementation.
