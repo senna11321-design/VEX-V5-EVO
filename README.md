@@ -1,32 +1,39 @@
-# VEX-V5-EVO
+# EVO Simulator
 
-VEX-V5-EVO is an unofficial cross-platform desktop project for designing, testing, and competing with robots for VEX V5 Classroom Superkit systems.
+An unofficial, web-first simulator project for designing and testing
+competition-style robots. The application is not affiliated with or endorsed
+by VEX Robotics. No vendor logos, manuals, or CAD files are included.
 
-## Project status
+## Status
 
-The repository is currently at architecture Step 0. It contains:
+Step 0 provides a TypeScript workspace, minimal web shell, headless core
+boundary, platform ports, architecture decisions, and cross-platform CI
+configuration. Physics, CAD, game rules, robot assembly, and controller
+integration have not been implemented. The scaffold passes CI on Ubuntu,
+Windows, and macOS in [run 46179006096](https://github.com/senna11321-design/VEX-V5-EVO/actions/runs/46179006096).
 
-- A minimal Rust workspace
-- A headless core crate
-- Architecture and ADR documentation
-- Data-format and coordinate conventions
-- Windows, macOS, and Linux CI
+## Requirements
 
-No simulation, CAD, robot builder, game, scripting, or controller feature is implemented yet.
-
-## Internal development rules
-
-- Internal units are SI.
-- Physics uses a fixed 240 Hz timestep.
-- Rendering is independent of simulation timing.
-- Physical values belong in versioned data files.
-- All formats carry `schemaVersion`.
-- Every feature requires tests.
-- VEX rules and scores must come only from official manuals and official Q&A.
+- Node.js 24
+- npm (bundled with Node.js)
 
 ## Development
 
-```bash
-cargo fmt --all -- --check
-cargo clippy --workspace --all-targets --all-features -- -D warnings
-cargo test --workspace --all-targets
+```sh
+npm ci
+npm run check
+npm run dev --workspace @evo/web
+```
+
+`npm run check` runs linting, TypeScript checks, tests, and the web build.
+
+## Architecture
+
+- `packages/core` is headless TypeScript; it must not import browser, Node, or
+  desktop host APIs.
+- `apps/web` is the first application shell.
+- `platform` contains host ports and web/desktop adapters.
+- `docs/ARCHITECTURE.md` and `docs/adr/` describe boundaries and decisions.
+
+The desktop wrapper, controller access, physics engine, and CAD kernel remain
+unimplemented and unverified. See [`docs/LIMITATIONS.md`](docs/LIMITATIONS.md).

@@ -1,42 +1,63 @@
 # Conventions
 
-## Coordinate system
+## Coordinate system and handedness
 
-Use a right-handed coordinate system:
+Use one right-handed world frame throughout the application:
 
 - `+X`: field length direction
 - `+Y`: field width direction
-- `+Z`: up
+- `+Z`: vertically upward
 
-A position is `(x, y, z)`. Rotations use right-handed radians about X, Y, and Z.
+Positions and directions are ordered `(x, y, z)`. Positive rotations follow the
+right-hand rule. `rotation_xyz_rad` in serialized transforms means intrinsic
+X-then-Y-then-Z Euler rotations, in radians; prefer quaternions internally
+where interpolation or composition requires them. Define any format-specific
+rotation mapping explicitly rather than inferring it from a library default.
 
 ## Internal units
 
-Internal values use SI units:
+Use SI units internally and in canonical data:
 
-- Length: metres
-- Mass: kilograms
-- Time: seconds
-- Force: newtons
-- Torque: newton-metres
-- Angle: radians
-- Angular speed: radians per second
+- Length: metres (`m`)
+- Mass: kilograms (`kg`)
+- Time: seconds (`s`)
+- Force: newtons (`N`)
+- Torque: newton-metres (`N m`)
+- Angle: radians (`rad`)
+- Angular speed: radians per second (`rad/s`)
+- Stress/modulus: pascals (`Pa`)
+- Current: amperes (`A`)
+- Voltage: volts (`V`)
+- Energy: joules (`J`)
 
-Convert to inches only in UI, import/export boundaries, or user-facing diagnostics.
+Use unit suffixes in serialized property names. Convert to inches only at UI,
+import/export, or user-facing diagnostic boundaries. Unit conversions must be
+explicit and tested.
 
-## Fixed timestep
+## Simulation and rendering timing
 
-Physics uses a fixed step of `1 / 240` seconds by default. Rendering runs independently at a 60 Hz target and interpolates between snapshots.
+The planned default physics step is exactly `1/240 s`; the render target is
+60 Hz and is independent of physics. Render interpolation must not mutate
+authoritative simulation state. These loops are design targets only; the
+Step 0 scaffold does not implement them.
 
-## Approximations
+## Data and numeric policy
 
-Every approximation must be explicitly documented.
+Every persisted format includes an integer `schemaVersion`. Use finite values
+and validate semantic relationships (for example kinetic friction must not
+exceed static friction where the chosen model requires that relationship).
+JSON Schema handles structural constraints; domain validators handle
+cross-field and physical constraints.
 
-Use this comment format:
+## Approximation policy
 
-```rust
+Do not present an unvalidated model or measurement as exact. For every
+approximation in implementation code, use this marker and list the behavior in
+`docs/LIMITATIONS.md`:
+
+```ts
 // APPROXIMATION:
-// Description: Simplified physical behavior.
-// Reason: Full physical model is not implemented.
-// Impact: May affect simulation accuracy.
-// TODO: Replace with validated implementation.
+// Description: ...
+// Reason: ...
+// Impact: ...
+```
