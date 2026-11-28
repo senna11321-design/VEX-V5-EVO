@@ -1,22 +1,26 @@
 # ADR 0003: CAD kernel
 
-- Status: Proposed for Step 2 evaluation.
-- Decision: Evaluate OpenCascade behind a narrow CAD adapter.
+- Status: Accepted as a Step 2 evaluation direction; production adoption is
+  conditional on a browser and export prototype.
+- Decision: Evaluate OpenCascade.js first, behind a modeler-owned CAD adapter.
+  No CAD dependency is added in Step 0.
 
-## Alternatives considered
+## Options considered
 
-| Option | Advantages | Risks |
+| Option | Benefits | Risks to resolve |
 |---|---|---|
-| OpenCascade | Native CAD kernel with exchange formats | Binding, licensing, and packaging complexity |
-| CadQuery | OpenCascade-based Python API | Runtime and cross-language integration |
-| build123d | Modern Python API over OpenCascade | Runtime and maturity/distribution must be verified |
+| OpenCascade.js | OpenCascade kernel capabilities can potentially run in a browser/WASM workflow and share the web-first deployment | Verify project maintenance, license, browser memory/performance, supported operations, and STEP/STL/3MF export coverage |
+| CadQuery | High-level parametric API built around OpenCascade | Python runtime and browser integration boundary; verify packaging and interactive latency |
+| build123d | Modern Python modeling API over OpenCascade | Python runtime and browser integration boundary; verify required operation/export support, maturity, and packaging |
 
-## Rationale
+## Rationale and acceptance gate
 
-OpenCascade avoids a Python runtime in the core desktop stack and permits a kernel-specific adapter. Its final adoption requires a prototype covering parametric operations and STEP/STL/3MF output.
+OpenCascade.js is the first candidate because a browser-compatible kernel best
+fits the web-first modeler. This is not a claim that the current binding
+supports every requested operation or export. Before Step 2 adopts it, verify
+license obligations, sketch/extrude/cut/fillet operations, robust booleans,
+valid STL and 3MF output, round-trip loading, and a representative laptop
+memory/performance budget. Revisit this ADR if it fails.
 
-## Consequences
-
-- No CAD dependency is added in Step 0.
-- Native CAD types stay in the modeler/CAD boundary.
-- Licensing and packaging must be reviewed before integration.
+Kernel-specific geometry stays behind the modeler adapter; neither the headless
+core nor builder data contracts should expose kernel-native types.

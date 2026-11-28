@@ -8,8 +8,8 @@ permissions:
   contents: read
 
 jobs:
-  rust:
-    name: Rust (${{ matrix.os }})
+  typescript:
+    name: TypeScript (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
 
     strategy:
@@ -23,16 +23,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install stable Rust
-        uses: dtolnay/rust-toolchain@stable
+      - name: Install Node.js
+        uses: actions/setup-node@v4
         with:
-          components: rustfmt, clippy
+          node-version: 24
+          cache: npm
 
-      - name: Check formatting
-        run: cargo fmt --all -- --check
+      - name: Install dependencies
+        run: npm ci
 
-      - name: Lint
-        run: cargo clippy --workspace --all-targets --all-features -- -D warnings
-
-      - name: Test
-        run: cargo test --workspace --all-targets
+      - name: Lint, typecheck, test, and build
+        run: npm run check

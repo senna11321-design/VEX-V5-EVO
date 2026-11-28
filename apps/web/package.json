@@ -1,0 +1,15 @@
+{
+  "name": "@evo/web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@evo/core": "0.1.0",
+    "@evo/platform": "0.1.0"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "dev": "vite",
+    "build": "vite build"
+  }
+}

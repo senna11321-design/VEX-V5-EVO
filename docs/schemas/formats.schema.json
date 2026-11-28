@@ -1,0 +1,456 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://evo-simulator.invalid/schemas/formats.schema.json",
+  "title": "EVO simulator document formats",
+  "$defs": {
+    "identifier": {
+      "type": "string",
+      "minLength": 1
+    },
+    "schemaVersion": {
+      "type": "integer",
+      "const": 1
+    },
+    "positive": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "nonNegative": {
+      "type": "number",
+      "minimum": 0
+    },
+    "vector3": {
+      "type": "array",
+      "prefixItems": [
+        { "type": "number" },
+        { "type": "number" },
+        { "type": "number" }
+      ],
+      "items": false,
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "transform": {
+      "type": "object",
+      "required": ["position_m", "rotation_xyz_rad"],
+      "properties": {
+        "position_m": { "$ref": "#/$defs/vector3" },
+        "rotation_xyz_rad": { "$ref": "#/$defs/vector3" }
+      },
+      "additionalProperties": false
+    },
+    "material": {
+      "type": "object",
+      "required": [
+        "id",
+        "density_kg_m3",
+        "yieldStrength_Pa",
+        "ultimateTensileStrength_Pa",
+        "ultimateShearStrength_Pa"
+      ],
+      "properties": {
+        "id": { "$ref": "#/$defs/identifier" },
+        "density_kg_m3": { "$ref": "#/$defs/positive" },
+        "youngsModulus_Pa": { "$ref": "#/$defs/positive" },
+        "yieldStrength_Pa": { "$ref": "#/$defs/positive" },
+        "ultimateTensileStrength_Pa": { "$ref": "#/$defs/positive" },
+        "ultimateShearStrength_Pa": { "$ref": "#/$defs/positive" }
+      },
+      "additionalProperties": false
+    },
+    "dimensions3d": {
+      "type": "object",
+      "required": ["length_m", "width_m", "height_m"],
+      "properties": {
+        "length_m": { "$ref": "#/$defs/positive" },
+        "width_m": { "$ref": "#/$defs/positive" },
+        "height_m": { "$ref": "#/$defs/positive" }
+      },
+      "additionalProperties": false
+    },
+    "damageThresholds": {
+      "type": "object",
+      "required": ["yieldStress_Pa", "breakStress_Pa", "bendMoment_Nm"],
+      "properties": {
+        "yieldStress_Pa": { "$ref": "#/$defs/positive" },
+        "breakStress_Pa": { "$ref": "#/$defs/positive" },
+        "bendMoment_Nm": { "$ref": "#/$defs/positive" }
+      },
+      "additionalProperties": false
+    },
+    "fastenerStrength": {
+      "type": "object",
+      "required": ["tension_N", "shear_N", "torque_Nm"],
+      "properties": {
+        "tension_N": { "$ref": "#/$defs/positive" },
+        "shear_N": { "$ref": "#/$defs/positive" },
+        "torque_Nm": { "$ref": "#/$defs/positive" }
+      },
+      "additionalProperties": false
+    },
+    "friction": {
+      "type": "object",
+      "required": ["staticCoefficient", "kineticCoefficient"],
+      "properties": {
+        "staticCoefficient": { "$ref": "#/$defs/nonNegative" },
+        "kineticCoefficient": { "$ref": "#/$defs/nonNegative" }
+      },
+      "additionalProperties": false
+    },
+    "motorCurve": {
+      "type": "object",
+      "required": [
+        "stallTorque_Nm",
+        "freeSpeed_rad_s",
+        "currentLimit_A",
+        "torqueSpeedCurve",
+        "thermalParameters"
+      ],
+      "properties": {
+        "stallTorque_Nm": { "$ref": "#/$defs/positive" },
+        "freeSpeed_rad_s": { "$ref": "#/$defs/positive" },
+        "currentLimit_A": { "$ref": "#/$defs/positive" },
+        "torqueSpeedCurve": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "object",
+            "required": ["speed_rad_s", "torque_Nm"],
+            "properties": {
+              "speed_rad_s": { "$ref": "#/$defs/nonNegative" },
+              "torque_Nm": { "$ref": "#/$defs/nonNegative" }
+            },
+            "additionalProperties": false
+          }
+        },
+        "thermalParameters": {
+          "type": "object",
+          "required": ["capacity_J_per_K", "resistance_K_per_W"],
+          "properties": {
+            "capacity_J_per_K": { "$ref": "#/$defs/positive" },
+            "resistance_K_per_W": { "$ref": "#/$defs/positive" }
+          },
+          "additionalProperties": false
+        },
+        "nominalVoltage_V": { "$ref": "#/$defs/positive" },
+        "internalResistance_ohm": { "$ref": "#/$defs/nonNegative" }
+      },
+      "additionalProperties": false
+    },
+    "part": {
+      "type": "object",
+      "required": [
+        "schemaVersion",
+        "id",
+        "name",
+        "dimensions_m",
+        "mass_kg",
+        "material",
+        "damageThresholds"
+      ],
+      "properties": {
+        "schemaVersion": { "$ref": "#/$defs/schemaVersion" },
+        "id": { "$ref": "#/$defs/identifier" },
+        "name": { "type": "string", "minLength": 1 },
+        "dimensions_m": { "$ref": "#/$defs/dimensions3d" },
+        "mass_kg": { "$ref": "#/$defs/positive" },
+        "material": { "$ref": "#/$defs/material" },
+        "damageThresholds": { "$ref": "#/$defs/damageThresholds" },
+        "geometry": {
+          "type": "object",
+          "properties": {
+            "format": { "type": "string", "enum": ["stl", "3mf", "step"] },
+            "assetId": { "$ref": "#/$defs/identifier" }
+          },
+          "required": ["format", "assetId"],
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "fastener": {
+      "type": "object",
+      "required": [
+        "schemaVersion",
+        "id",
+        "kind",
+        "dimensions_m",
+        "mass_kg",
+        "material",
+        "strengthThresholds"
+      ],
+      "properties": {
+        "schemaVersion": { "$ref": "#/$defs/schemaVersion" },
+        "id": { "$ref": "#/$defs/identifier" },
+        "kind": {
+          "type": "string",
+          "enum": ["screw", "nut", "standoff", "other"]
+        },
+        "dimensions_m": {
+          "type": "object",
+          "required": ["diameter_m", "length_m"],
+          "properties": {
+            "diameter_m": { "$ref": "#/$defs/positive" },
+            "length_m": { "$ref": "#/$defs/positive" }
+          },
+          "additionalProperties": false
+        },
+        "mass_kg": { "$ref": "#/$defs/positive" },
+        "material": { "$ref": "#/$defs/material" },
+        "strengthThresholds": { "$ref": "#/$defs/fastenerStrength" }
+      },
+      "additionalProperties": false
+    },
+    "robot": {
+      "type": "object",
+      "required": [
+        "schemaVersion",
+        "id",
+        "partInstances",
+        "connections",
+        "motors"
+      ],
+      "properties": {
+        "schemaVersion": { "$ref": "#/$defs/schemaVersion" },
+        "id": { "$ref": "#/$defs/identifier" },
+        "partInstances": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["instanceId", "partDefinitionId", "transform"],
+            "properties": {
+              "instanceId": { "$ref": "#/$defs/identifier" },
+              "partDefinitionId": { "$ref": "#/$defs/identifier" },
+              "transform": { "$ref": "#/$defs/transform" }
+            },
+            "additionalProperties": false
+          }
+        },
+        "connections": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "partInstanceA",
+              "partInstanceB",
+              "jointType",
+              "fastenerIds"
+            ],
+            "properties": {
+              "id": { "$ref": "#/$defs/identifier" },
+              "partInstanceA": { "$ref": "#/$defs/identifier" },
+              "partInstanceB": { "$ref": "#/$defs/identifier" },
+              "jointType": {
+                "type": "string",
+                "enum": ["fixed", "revolute", "prismatic"]
+              },
+              "fastenerIds": {
+                "type": "array",
+                "items": { "$ref": "#/$defs/identifier" }
+              },
+              "strengthThresholds": {
+                "$ref": "#/$defs/fastenerStrength"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "motors": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "mountedPartInstanceId",
+              "model",
+              "gearRatio"
+            ],
+            "properties": {
+              "id": { "$ref": "#/$defs/identifier" },
+              "mountedPartInstanceId": { "$ref": "#/$defs/identifier" },
+              "model": { "$ref": "#/$defs/motorCurve" },
+              "gearRatio": {
+                "type": "object",
+                "required": ["motorToOutput"],
+                "properties": {
+                  "motorToOutput": { "$ref": "#/$defs/positive" }
+                },
+                "additionalProperties": false
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "field": {
+      "type": "object",
+      "required": [
+        "schemaVersion",
+        "id",
+        "dimensions_m",
+        "surfaces",
+        "fixtures",
+        "frictionPairs"
+      ],
+      "properties": {
+        "schemaVersion": { "$ref": "#/$defs/schemaVersion" },
+        "id": { "$ref": "#/$defs/identifier" },
+        "dimensions_m": {
+          "type": "object",
+          "required": ["length_m", "width_m"],
+          "properties": {
+            "length_m": { "$ref": "#/$defs/positive" },
+            "width_m": { "$ref": "#/$defs/positive" }
+          },
+          "additionalProperties": false
+        },
+        "surfaces": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "materialId"],
+            "properties": {
+              "id": { "$ref": "#/$defs/identifier" },
+              "materialId": { "$ref": "#/$defs/identifier" }
+            },
+            "additionalProperties": false
+          }
+        },
+        "fixtures": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "partDefinitionId", "transform"],
+            "properties": {
+              "id": { "$ref": "#/$defs/identifier" },
+              "partDefinitionId": { "$ref": "#/$defs/identifier" },
+              "transform": { "$ref": "#/$defs/transform" }
+            },
+            "additionalProperties": false
+          }
+        },
+        "frictionPairs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["materialIdA", "materialIdB", "coefficients"],
+            "properties": {
+              "materialIdA": { "$ref": "#/$defs/identifier" },
+              "materialIdB": { "$ref": "#/$defs/identifier" },
+              "coefficients": { "$ref": "#/$defs/friction" }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "game": {
+      "type": "object",
+      "required": [
+        "schemaVersion",
+        "id",
+        "fieldDefinitionId",
+        "objects",
+        "matchPhases",
+        "scoringRules"
+      ],
+      "properties": {
+        "schemaVersion": { "$ref": "#/$defs/schemaVersion" },
+        "id": { "$ref": "#/$defs/identifier" },
+        "fieldDefinitionId": { "$ref": "#/$defs/identifier" },
+        "objects": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "partDefinitionId", "initialTransform"],
+            "properties": {
+              "id": { "$ref": "#/$defs/identifier" },
+              "partDefinitionId": { "$ref": "#/$defs/identifier" },
+              "initialTransform": { "$ref": "#/$defs/transform" }
+            },
+            "additionalProperties": false
+          }
+        },
+        "matchPhases": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "duration_s"],
+            "properties": {
+              "id": { "$ref": "#/$defs/identifier" },
+              "duration_s": { "$ref": "#/$defs/positive" }
+            },
+            "additionalProperties": false
+          }
+        },
+        "scoringRules": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["ruleId", "source", "evaluator"],
+            "properties": {
+              "ruleId": { "$ref": "#/$defs/identifier" },
+              "source": {
+                "type": "object",
+                "required": ["documentId", "sectionId"],
+                "properties": {
+                  "documentId": { "$ref": "#/$defs/identifier" },
+                  "sectionId": { "$ref": "#/$defs/identifier" },
+                  "url": { "type": "string", "minLength": 1 }
+                },
+                "additionalProperties": false
+              },
+              "evaluator": {
+                "type": "object",
+                "required": ["id", "parameters"],
+                "properties": {
+                  "id": { "$ref": "#/$defs/identifier" },
+                  "parameters": { "type": "object" }
+                },
+                "additionalProperties": false
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "replay": {
+      "type": "object",
+      "required": [
+        "schemaVersion",
+        "simulationVersion",
+        "fixedTimestep_s",
+        "randomSeed",
+        "initialStateDocumentId",
+        "inputs"
+      ],
+      "properties": {
+        "schemaVersion": { "$ref": "#/$defs/schemaVersion" },
+        "simulationVersion": { "type": "string", "minLength": 1 },
+        "fixedTimestep_s": { "$ref": "#/$defs/positive" },
+        "randomSeed": { "type": "integer", "minimum": 0 },
+        "initialStateDocumentId": { "$ref": "#/$defs/identifier" },
+        "inputs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["tick", "controlId", "value"],
+            "properties": {
+              "tick": { "type": "integer", "minimum": 0 },
+              "controlId": { "$ref": "#/$defs/identifier" },
+              "value": {}
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

@@ -1,21 +1,29 @@
 # ADR 0002: Physics engine
 
-- Status: Proposed for Step 1 evaluation.
-- Decision: Evaluate MuJoCo behind a narrow adapter.
+- Status: Accepted as a Step 1 evaluation direction; production adoption is
+  conditional on the integration spike.
+- Decision: Evaluate Rapier 3D through its JavaScript/WASM interface first,
+  behind a narrow engine adapter. Do not add it to the Step 0 dependencies.
 
-## Alternatives considered
+## Options considered
 
-| Option | Advantages | Risks |
+| Option | Benefits | Risks to resolve |
 |---|---|---|
-| Rapier | Rust-native; 2D/3D support | Robotics/contact behavior must be tested |
-| MuJoCo | Robotics-oriented; headless; joint and contact support | Native integration and distribution must be verified |
-| Bullet | Mature rigid-body ecosystem | C++ bindings and packaging add complexity |
-| Custom engine | Full control | High correctness and maintenance cost |
+| Rapier (WASM) | Browser-oriented bindings and a TypeScript integration path; rigid-body and joint feature set | Verify contact stability, joint behavior, supported constraints, reproducibility, browser performance, and data interchange for this use case |
+| MuJoCo | Robotics-oriented modeling and simulation capabilities | Verify TypeScript/browser bindings, WASM/native packaging, license, required contact behavior, and determinism |
+| Bullet | Mature rigid-body engine with a broad ecosystem | C++/WASM integration and packaging; verify joints, contacts, reproducibility, and maintenance of the selected binding |
+| Custom engine | Complete control over the desired abstractions | Highest implementation, validation, and maintenance burden; not preferred absent a demonstrated engine gap |
 
-## Rationale
+## Rationale and acceptance gate
 
-MuJoCo is suitable for a robotics-oriented candidate, but no engine dependency is approved or installed in Step 0.
+Rapier's WASM path is the most direct candidate for a TypeScript web-first
+application, but suitability has not been demonstrated. Before Step 1 commits
+to it, run a small headless prototype covering fixed-step execution, a jointed
+mechanism, stacked contacts, fastener removal, cross-platform repeatability,
+and licensing/distribution. Compare measured results against hand-calculated
+tests. If the prototype fails a required behavior, revise this ADR before
+building the physics layer.
 
-Before Step 1 relies on it, verify the license, native bindings, cross-platform builds, fixed-step behavior, determinism, contacts, joints, and test support.
-
-VEX-specific motor, gear, fastener, and damage behavior must be separate from engine internals.
+VEX-specific motor, gearing, sensor, fastener, and damage models remain
+application-owned data and logic; an engine must not silently define those
+semantics.
