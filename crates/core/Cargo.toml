@@ -1,11 +1,11 @@
-//! Headless application core crate.
-//!
-//! Step 0 intentionally contains no simulation or product functionality.
+[package]
+name = "vex-v5-evo-core"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
 
-#[cfg(test)]
-mod scaffold_tests {
-    #[test]
-    fn test_harness_runs() {
-        assert!(true);
-    }
-}
+[dependencies]
+
+[lints]
+workspace = true
