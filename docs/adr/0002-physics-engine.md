@@ -21,8 +21,8 @@ application. The Step 1 headless prototype now covers fixed-step execution,
 joint creation/removal, stable stacked contacts, an off-center toppling force,
 local same-world snapshot repeatability, and hand-calculated motor, drivetrain,
 wheel, battery, impulse, and momentum cases. Rapier is MIT/Apache-2.0 licensed;
-the package is an ordinary npm dependency. The three-OS CI run remains a release
-gate for Step 1 and is pending at the time of this update.
+the package is an ordinary npm dependency. The integration checks passed on
+Ubuntu, Windows, and macOS in [CI run 46182724811](https://github.com/senna11321-design/VEX-V5-EVO/actions/runs/46182724811).
 
 The adapter deliberately treats VEX-specific behavior as application-owned data.
 See [`PHYSICS.md`](../PHYSICS.md) for the equations and

@@ -21,9 +21,11 @@
 - Sensor noise is seeded uniform noise. No calibrated V5 sensor noise
   distributions are claimed; gyro is an optional generic model because the
   Classroom Super Kit contents do not list an inertial sensor.
-- Replay uses fixed ticks, explicit initialization and a seeded PRNG. A local
-  identical-world snapshot regression passes, but cross-platform numerical
-  identity remains subject to CI verification and Rapier/WASM/runtime changes.
+- Replay uses fixed ticks, explicit initialization and a seeded PRNG. Identical
+  local snapshots and the project test suite pass on Ubuntu, Windows, and macOS
+  in [CI run 46182724811](https://github.com/senna11321-design/VEX-V5-EVO/actions/runs/46182724811).
+  Cross-platform numerical identity remains subject to Rapier/WASM/runtime
+  changes and ongoing regression checks.
 - No VEX controller connection, VEXcode VR synchronization, WebSerial, WebHID,
   real-world calibration workflow, CAD kernel, or production installer is
   implemented.

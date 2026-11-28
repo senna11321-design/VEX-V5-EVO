@@ -1,7 +1,7 @@
 # Roadmap
 
 - [x] Step 0 — Architecture and scaffold (complete; Ubuntu, Windows, and macOS CI passed in [run 46179006096](https://github.com/senna11321-design/VEX-V5-EVO/actions/runs/46179006096))
-- [x] Step 1 — Physics core (implemented and validated locally; all-OS CI pending)
+- [x] Step 1 — Physics core (complete; Ubuntu, Windows, and macOS CI passed in [run 46182724811](https://github.com/senna11321-design/VEX-V5-EVO/actions/runs/46182724811))
 - [ ] Step 2 — Part modeler
 - [ ] Step 3 — Robot assembly and buildability
 - [ ] Step 4 — Data-driven game platform
@@ -73,7 +73,7 @@ as JSON. It is an executable engine example, not a calibrated VEX prediction.
 - `npm run physics:demo` runs headlessly with the V5 profile and reports the
   configured synthetic status.
 - `npm audit --audit-level=moderate` reports no vulnerabilities.
-- Linux, Windows, and macOS CI results are pending for this branch.
+- The same check passed on Ubuntu, Windows, and macOS in [CI run 46182724811](https://github.com/senna11321-design/VEX-V5-EVO/actions/runs/46182724811).
 
 ### Known limitations
 
