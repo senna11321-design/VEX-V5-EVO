@@ -131,7 +131,7 @@ simulator with the current editable part. `VITE_MODELER_URL` and
   closed mesh edges, STL units/length, 3MF package contents, schema validation,
   and Rapier center-of-mass placement.
 - Both dev servers returned their app and transformed TypeScript entry points.
-- Cross-platform CI for this in-progress Step 2 branch is pending.
+- Ubuntu, Windows, and macOS CI pass for this in-progress Step 2 branch in [run 46186385318](https://github.com/senna11321-design/VEX-V5-EVO/actions/runs/46186385318).
 
 ### Known limitations
 
