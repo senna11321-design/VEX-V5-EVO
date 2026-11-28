@@ -1,10 +1,3 @@
-# Data formats
-
-## Common rules
-
-All persisted JSON documents for parts, fasteners, robots, fields, games, and replays contain:
-
-```json
 {
   "schemaVersion": 1
 }{
