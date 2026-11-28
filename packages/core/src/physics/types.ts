@@ -5,6 +5,14 @@ export interface Vector3 {
   readonly z: number;
 }
 
+/** Kernel-neutral physical result for a modeled part; dimensions are its bounds. */
+export interface PhysicsPartDescriptor {
+  readonly id: string;
+  readonly mass_kg: number;
+  readonly dimensions_m: Vector3;
+  readonly centerOfMassOffset_m: Vector3;
+}
+
 /** Configuration passed to every physics world; timestep and gravity are SI. */
 export interface PhysicsWorldConfig {
   readonly schemaVersion: 1;

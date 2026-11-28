@@ -2,9 +2,9 @@
 
 ## Scope and status
 
-Step 0 establishes a web-first TypeScript scaffold and module boundaries only.
-Physics, CAD operations, robot assembly, game logic, and controller integration
-are not implemented here.
+Step 0 established the web-first TypeScript scaffold, Step 1 added the headless
+physics engine, and Step 2 is building an independent part modeler. Robot
+assembly, game logic, and controller integration remain future steps.
 
 ## Module diagram
 
@@ -34,12 +34,16 @@ desktop shells compose implementations at startup.
 
 - `packages/core`: headless, deterministic domain and simulation code. It may
   depend on pure TypeScript libraries and data, but never on host APIs.
-- `apps/web`: Vite web entry point and UI shell. A desktop wrapper will host
-  this same web application rather than fork its UI or core.
+- `apps/web`: Vite simulator UI shell. A desktop wrapper will host this same
+  web application rather than fork its UI or core.
+- `apps/modeler`: independently runnable browser modeler. It persists
+  parametric documents locally, exports standard meshes, and transfers part
+  documents to `apps/web`; it depends on core contracts, not simulator UI code.
+  It has a separate Vite entry point and can be deployed independently.
 - `platform`: host ports and their web and desktop adapters. Browser APIs and
   desktop IPC stay in this boundary.
-- `builder`, `modeler`, `game`, `scripting`, and `input`: future feature modules;
-  they are not implemented in the Step 0 scaffold.
+- `apps/modeler` and the headless modeler contracts are in Step 2 progress;
+  builder, game, scripting, and input remain future modules.
 
 ## Headless core and host boundary
 
@@ -55,10 +59,10 @@ desktop build or any V5 controller is supported.
 
 ## Timing and replay policy
 
-The intended physics timestep is fixed at 1/240 second and the intended render
-target is 60 Hz with interpolation. Neither loop exists in Step 0. Physics is
-to consume ordered inputs and explicit initial state for replay. Determinism,
-including cross-platform identity, must be tested before it is promised.
+The physics timestep is fixed at 1/240 second. The render target is 60 Hz with
+interpolation. Physics consumes ordered inputs and explicit initial state for
+replay. Determinism, including cross-platform identity, must be tested before
+it is promised.
 
 ## Data and migration boundary
 

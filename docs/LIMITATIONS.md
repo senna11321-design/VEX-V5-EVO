@@ -27,8 +27,36 @@
   Cross-platform numerical identity remains subject to Rapier/WASM/runtime
   changes and ongoing regression checks.
 - No VEX controller connection, VEXcode VR synchronization, WebSerial, WebHID,
-  real-world calibration workflow, CAD kernel, or production installer is
-  implemented.
+  real-world calibration workflow, or production installer is implemented.
+
+## Step 2 part modeler (in progress)
+
+- The separate Part Lab app currently supports a centered rectangular sketch,
+  linear extrusion, and circular through-hole patterns. General sketch curves,
+  arbitrary cuts, fillets, STEP export/import, assemblies, and B-rep editing are
+  not implemented yet.
+- STL and 3MF exports are triangulated meshes. Circular holes use polygon
+  tessellation, so their edges are faceted. The modeler does not yet ingest or
+  export a native CAD-kernel document.
+- Calculated mass, center of mass, and inertia diagonals account for modeled
+  holes with uniform density. Products of inertia are not passed into Rapier.
+  Collision uses the full rectangular bounding box, filling holes; contact can
+  therefore differ until kernel-derived collision geometry is added.
+- Physics clients that provide a center-of-mass offset without explicit inertia
+  get a box-based inertia approximation.
+- PLA/PETG/nylon material profiles and the starter plate are illustrative,
+  editable examples, not measured print or VEX part properties. Strength also
+  depends on print orientation, infill, manufacturer, and settings.
+- Print checks cover an adjustable extrusion thickness threshold and hole-edge
+  clearance. Overhang analysis reports `not-analyzed`; slicer-specific support,
+  bridges, screw clearance, and machine settings are not modeled.
+- One-click simulator import transfers compact parametric JSON in a URL
+  fragment. Configure `VITE_MODELER_URL` and `VITE_SIMULATOR_URL` for deployment.
+  Oversized payloads use the simulator's `.evopart.json` file import control.
+  The simulator stores imported parts locally but does not yet assemble them
+  into a robot.
+- The modeler and simulator are independently built web apps. No desktop
+  installer or offline/PWA package is included yet.
 
 ## Remaining platform and product work
 

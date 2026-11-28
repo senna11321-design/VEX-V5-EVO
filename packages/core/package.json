@@ -12,6 +12,8 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@dimforge/rapier3d-compat": "^0.21.0"
+    "@dimforge/rapier3d-compat": "^0.21.0",
+    "earcut": "^3.2.4",
+    "fflate": "^0.8.3"
   }
 }
