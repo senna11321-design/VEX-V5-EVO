@@ -17,6 +17,11 @@ import {
   torqueAtSpeed,
   transmitMotorOutput,
   validateReplay,
+  calculatePartMassProperties,
+  createDefaultPartDesign,
+  illustrativeMaterials,
+  makeVexHalfInchPattern,
+  toPhysicsBodySpec,
   type BatteryModel,
   type DamagePreset,
   type FrictionCoefficients,
@@ -436,6 +441,47 @@ describe("Rapier WASM engine adapter", () => {
     expect(state.linearVelocity_m_s.x).toBeCloseTo(5 / 12, 5);
     expect(state.position_m.x).toBeGreaterThan(0.414);
     expect(state.position_m.x).toBeLessThan(0.417);
+    world.dispose();
+  });
+
+  it("keeps a modeled part's geometric origin fixed while offsetting its center of mass", async () => {
+    const world = await RapierPhysicsWorld.create(worldConfig);
+    world.createBody({
+      id: "asymmetric-part",
+      motion: "dynamic",
+      position_m: { x: 1, y: 2, z: 3 },
+      mass_kg: 1,
+      shape: { type: "box", halfExtents_m: { x: 0.1, y: 0.1, z: 0.1 } },
+      centerOfMassOffset_m: { x: -0.02, y: 0, z: 0 },
+      frictionCoefficient: 0,
+      restitutionCoefficient: 0,
+    });
+    expect(world.bodyState("asymmetric-part").position_m.x).toBeCloseTo(1);
+    expect(world.bodyState("asymmetric-part").centerOfMass_m.x).toBeCloseTo(0.98);
+    world.dispose();
+  });
+
+  it("passes calculated part mass properties into Rapier without moving its geometry", async () => {
+    const base = createDefaultPartDesign();
+    const design = {
+      ...base,
+      holePatterns: [{
+        ...makeVexHalfInchPattern("one-offset-hole", 1, 1, 0.006),
+        offsetX_m: 0.025,
+      }],
+    };
+    const expected = calculatePartMassProperties(design, illustrativeMaterials[0]!);
+    const world = await RapierPhysicsWorld.create(worldConfig);
+    world.createBody(toPhysicsBodySpec(
+      design,
+      illustrativeMaterials[0]!,
+      { x: 1, y: 0, z: 0 },
+      0.4,
+    ));
+    const state = world.bodyState(design.id);
+    expect(state.position_m.x).toBe(1);
+    expect(state.centerOfMass_m.x).toBeCloseTo(1 + expected.centerOfMass_m.x, 6);
+    expect(state.centerOfMass_m.x).toBeLessThan(1);
     world.dispose();
   });
 

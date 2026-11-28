@@ -1,0 +1,15 @@
+{
+  "name": "@evo/modeler",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@evo/core": "0.1.0",
+    "fflate": "^0.8.3"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "dev": "vite --host 127.0.0.1 --port 5174 --strictPort",
+    "build": "vite build"
+  }
+}

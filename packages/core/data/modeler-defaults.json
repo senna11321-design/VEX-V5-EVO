@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "calibrationStatus": "illustrative-template",
+  "defaultPlate": {
+    "id": "user.custom-plate",
+    "name": "Custom plate",
+    "materialId": "sample.pla",
+    "width_m": 0.1016,
+    "height_m": 0.0508,
+    "thickness_m": 0.00635
+  },
+  "defaultHoleDiameter_m": 0.00635,
+  "defaultMinimumWallThickness_m": 0.0012,
+  "holeMeshSegments": 48
+}

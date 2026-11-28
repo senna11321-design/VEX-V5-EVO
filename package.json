@@ -6,14 +6,17 @@
   "type": "module",
   "workspaces": [
     "apps/web",
+    "apps/modeler",
     "packages/core",
     "platform"
   ],
   "scripts": {
-    "lint": "eslint apps/web/src packages/core/src packages/core/test platform/src platform/test tools",
+    "lint": "eslint apps/web/src apps/modeler/src packages/core/src packages/core/test platform/src platform/test tools",
     "typecheck": "npm run typecheck --workspaces --if-present && tsc --noEmit -p tools/tsconfig.json",
     "test": "npm run test --workspaces --if-present",
-    "build": "npm run build --workspace @evo/web",
+    "build": "npm run build --workspace @evo/web && npm run build --workspace @evo/modeler",
+    "dev": "npm run dev --workspace @evo/web",
+    "modeler": "npm run dev --workspace @evo/modeler",
     "physics:demo": "tsx tools/physics-demo.ts",
     "check": "npm run lint && npm run typecheck && npm test && npm run build"
   },

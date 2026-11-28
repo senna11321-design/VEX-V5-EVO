@@ -19,6 +19,12 @@ The demo prints JSON with robot/pin travel, current, terminal voltage, motor
 temperature, and contact events. Its model status is `synthetic-example`; it is
 for exercising the engine, not a calibrated prediction of a physical robot.
 
+Modeled parts feed data-driven mass properties through the kernel-neutral
+modeler bridge. Rapier keeps the part origin separate from its world-space
+center of mass and accepts diagonal inertia values. The current modeler exports
+an analytic hole-adjusted inertia diagonal, while collision still uses its
+rectangular bounding box. See the modeler limitations for the consequences.
+
 ## V5 Classroom Super Kit data
 
 `packages/core/data/v5-classroom-super-kit.json` contains sourced product facts

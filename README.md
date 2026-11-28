@@ -6,11 +6,11 @@ by VEX Robotics. No vendor logos, manuals, or CAD files are included.
 
 ## Status
 
-Step 0 provides a TypeScript workspace, minimal web shell, headless core
-boundary, platform ports, architecture decisions, and cross-platform CI
-configuration. Physics, CAD, game rules, robot assembly, and controller
-integration have not been implemented. The scaffold passes CI on Ubuntu,
-Windows, and macOS in [run 46179006096](https://github.com/senna11321-design/VEX-V5-EVO/actions/runs/46179006096).
+Step 0 scaffold and Step 1 physics core are complete. Step 2 is in progress:
+EVO Part Lab is an independently runnable browser app with parametric plate
+editing, hole patterns, material overrides, local autosave, undo/redo, STL/3MF
+exports, and one-click transfer into the simulator. General CAD operations and
+kernel selection remain in progress.
 
 ## Requirements
 
@@ -25,7 +25,8 @@ npm run check
 npm run dev --workspace @evo/web
 ```
 
-`npm run check` runs linting, TypeScript checks, tests, and the web build.
+`npm run check` runs linting, TypeScript checks, tests, and production builds for
+the simulator and standalone modeler.
 
 Run the V5-oriented, headless physics example with:
 
@@ -37,6 +38,12 @@ The example uses synthetic chassis, friction, and thermal data alongside sourced
 V5 motor/battery facts; it is a runnable integration sample, not a calibrated
 robot prediction. See [`docs/PHYSICS.md`](docs/PHYSICS.md).
 
+Run the standalone part modeler in another terminal with `npm run modeler`.
+See [`docs/MODELER.md`](docs/MODELER.md) for its workflow and import/export details.
+The default simulator/modeler addresses are localhost ports 5173 and 5174. In
+Part Lab, click **Import in simulator** to transfer the editable part in one
+click. The simulator also has **Import part file** for `.evopart.json` files.
+
 ## Architecture
 
 - `packages/core` is headless TypeScript; it must not import browser, Node, or
@@ -45,5 +52,5 @@ robot prediction. See [`docs/PHYSICS.md`](docs/PHYSICS.md).
 - `platform` contains host ports and web/desktop adapters.
 - `docs/ARCHITECTURE.md` and `docs/adr/` describe boundaries and decisions.
 
-The desktop wrapper, controller access, physics engine, and CAD kernel remain
-unimplemented and unverified. See [`docs/LIMITATIONS.md`](docs/LIMITATIONS.md).
+The desktop wrapper, controller access, general-purpose CAD kernel, and robot
+builder remain unimplemented or unverified. See [`docs/LIMITATIONS.md`](docs/LIMITATIONS.md).

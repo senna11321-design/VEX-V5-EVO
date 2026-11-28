@@ -25,6 +25,10 @@ export interface BodySpec {
   readonly position_m: Vector3;
   readonly mass_kg: number;
   readonly shape: ColliderShape;
+  /** Offset from the geometric origin to the center of mass, in metres. */
+  readonly centerOfMassOffset_m?: Vector3;
+  /** Principal inertia values about the center of mass, in kg m^2. */
+  readonly inertia_kg_m2?: Vector3;
   readonly frictionCoefficient: number;
   readonly restitutionCoefficient: number;
 }
@@ -44,7 +48,10 @@ export interface JointSpec {
 }
 
 export interface BodyState {
+  /** Rapier rigid-body origin, which stays on the modeled geometry origin. */
   readonly position_m: Vector3;
+  /** World-space center of mass; it may differ from the rigid-body origin. */
+  readonly centerOfMass_m: Vector3;
   readonly rotationQuaternion: {
     readonly x: number;
     readonly y: number;
@@ -127,6 +134,14 @@ export class RapierPhysicsWorld {
       throw new RangeError("restitutionCoefficient must be between zero and one");
     }
     validateVector(spec.position_m, "position_m");
+    const centerOfMassOffset_m = spec.centerOfMassOffset_m ?? { x: 0, y: 0, z: 0 };
+    validateVector(centerOfMassOffset_m, "centerOfMassOffset_m");
+    if (spec.inertia_kg_m2 !== undefined) {
+      validateVector(spec.inertia_kg_m2, "inertia_kg_m2");
+      assertPositive(spec.inertia_kg_m2.x, "inertia_kg_m2.x");
+      assertPositive(spec.inertia_kg_m2.y, "inertia_kg_m2.y");
+      assertPositive(spec.inertia_kg_m2.z, "inertia_kg_m2.z");
+    }
     if (spec.motion === "dynamic") assertPositive(spec.mass_kg, "dynamic body mass_kg");
 
     const bodyDescription =
@@ -142,7 +157,15 @@ export class RapierPhysicsWorld {
     );
     const body = this.world.createRigidBody(bodyDescription);
     const collider = this.colliderDescription(spec);
-    if (spec.motion === "dynamic") collider.setMass(spec.mass_kg);
+    if (spec.motion === "dynamic") {
+      if (spec.centerOfMassOffset_m !== undefined || spec.inertia_kg_m2 !== undefined) {
+        // APPROXIMATION: Missing modeled inertia is derived from the bounding box, which fills holes and omits products of inertia.
+        const inertia = spec.inertia_kg_m2 ?? boxInertia(spec.mass_kg, spec.shape);
+        collider.setMassProperties(spec.mass_kg, centerOfMassOffset_m, inertia, identityRotation);
+      } else {
+        collider.setMass(spec.mass_kg);
+      }
+    }
     collider.setFriction(spec.frictionCoefficient);
     collider.setRestitution(spec.restitutionCoefficient);
     collider.setActiveEvents(RAPIER.ActiveEvents.CONTACT_FORCE_EVENTS);
@@ -256,6 +279,7 @@ export class RapierPhysicsWorld {
     const body = this.requireBody(bodyId);
     return {
       position_m: body.translation(),
+      centerOfMass_m: body.worldCom(),
       rotationQuaternion: body.rotation(),
       linearVelocity_m_s: body.linvel(),
       angularVelocity_rad_s: body.angvel(),
@@ -357,6 +381,17 @@ export class RapierPhysicsWorld {
 }
 
 const identityRotation = { x: 0, y: 0, z: 0, w: 1 };
+
+function boxInertia(mass_kg: number, shape: ColliderShape): Vector3 {
+  const x = shape.type === "box" ? shape.halfExtents_m.x * 2 : shape.radius_m * 2;
+  const y = shape.type === "box" ? shape.halfExtents_m.y * 2 : shape.radius_m * 2;
+  const z = shape.type === "box" ? shape.halfExtents_m.z * 2 : shape.radius_m * 2;
+  return {
+    x: (mass_kg * (y ** 2 + z ** 2)) / 12,
+    y: (mass_kg * (x ** 2 + z ** 2)) / 12,
+    z: (mass_kg * (x ** 2 + y ** 2)) / 12,
+  };
+}
 
 function validateVector(value: Vector3, name: string): void {
   if (![value.x, value.y, value.z].every(Number.isFinite)) {

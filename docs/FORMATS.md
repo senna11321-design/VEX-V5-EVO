@@ -40,6 +40,13 @@ The V5 profile keeps official product facts separate from synthetic demo
 calibration; new physics document formats must also use sequential migration
 helpers before their schema version changes.
 
+The editable part model uses a separate versioned parametric document described
+by [`schemas/modeler.schema.json`](./schemas/modeler.schema.json). It stores a
+sketch profile, extrusion parameters, hole-pattern features, material references
+and optional material overrides. Namespaced `extensions` and additional feature
+properties leave room for future tools without coupling saved parts to a CAD
+kernel. Parametric part JSON is separate from STL/3MF mesh exports.
+
 The following examples demonstrate shape only. Their values are illustrative,
 not measured VEX part specifications, calibrated physical presets, or game
 rules.

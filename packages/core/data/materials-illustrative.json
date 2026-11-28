@@ -1,0 +1,29 @@
+[
+  {
+    "id": "sample.pla",
+    "name": "PLA (editable example)",
+    "density_kg_m3": 1240,
+    "yieldStrength_Pa": 35000000,
+    "ultimateTensileStrength_Pa": 50000000,
+    "ultimateShearStrength_Pa": 25000000,
+    "calibrationStatus": "illustrative"
+  },
+  {
+    "id": "sample.petg",
+    "name": "PETG (editable example)",
+    "density_kg_m3": 1270,
+    "yieldStrength_Pa": 25000000,
+    "ultimateTensileStrength_Pa": 45000000,
+    "ultimateShearStrength_Pa": 22000000,
+    "calibrationStatus": "illustrative"
+  },
+  {
+    "id": "sample.nylon",
+    "name": "Nylon (editable example)",
+    "density_kg_m3": 1140,
+    "yieldStrength_Pa": 45000000,
+    "ultimateTensileStrength_Pa": 70000000,
+    "ultimateShearStrength_Pa": 35000000,
+    "calibrationStatus": "illustrative"
+  }
+]

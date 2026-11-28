@@ -36,10 +36,10 @@ explicit and tested.
 
 ## Simulation and rendering timing
 
-The planned default physics step is exactly `1/240 s`; the render target is
-60 Hz and is independent of physics. Render interpolation must not mutate
-authoritative simulation state. These loops are design targets only; the
-Step 0 scaffold does not implement them.
+The default physics step is exactly `1/240 s`; the render target is 60 Hz and is
+independent of physics. Render interpolation must not mutate authoritative
+simulation state. The headless physics loop is implemented; a rendered
+simulation loop remains future UI work.
 
 ## Data and numeric policy
 
