@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "id": "vex.v5-classroom-super-kit",
+  "sourceUrls": [
+    "https://www.vexrobotics.com/v5-classroom-super-kit.html",
+    "https://kb.vex.com/hc/en-us/articles/360044325872-Understanding-V5-Smart-Motor-11W-Performance",
+    "https://kb.vex.com/hc/en-us/articles/360060529912-Understanding-the-V5-Robot-Battery"
+  ],
+  "motors": {
+    "count": 6,
+    "ratedOutputPower_W": 11,
+    "cartridgeNoLoadSpeed_rpm_approx": [100, 200, 600],
+    "stallTorque_100rpmCartridge_Nm": 2.1,
+    "stallCurrentLimit_A": 2.5,
+    "encoderTicksPerRevolution": {
+      "36to1": 1800,
+      "18to1": 900,
+      "6to1": 300
+    }
+  },
+  "battery": {
+    "count": 1,
+    "chemistry": "LiFePO4",
+    "nominalVoltage_V": 12.8,
+    "maximumCurrent_A": 20,
+    "maximumOutputPower_W": 256,
+    "capacity_Wh": 12.8,
+    "lowBatteryMotorOutputPercent": 100,
+    "simulationMode": "regulated"
+  },
+  "wheelDiameters_m": [0.06985, 0.08255, 0.1016],
+  "driveGearToothCounts": [12, 36, 60, 84],
+  "chainSprocketToothCounts": [6, 12, 18, 24, 30],
+  "sensorCounts": {
+    "bumperSwitchV2": 4,
+    "aiVisionSensor": 1,
+    "ultrasonicRangeFinder": 1,
+    "potentiometer": 2
+  }
+}

@@ -60,8 +60,11 @@ const examples = {
         mountedPartInstanceId: "base",
         model: {
           stallTorque_Nm: 2,
+          stallCurrent_A: 2,
           freeSpeed_rad_s: 100,
+          nominalVoltage_V: 12,
           currentLimit_A: 2,
+          windingResistance_ohm: 0.5,
           torqueSpeedCurve: [
             { speed_rad_s: 0, torque_Nm: 2 },
             { speed_rad_s: 100, torque_Nm: 0 },
@@ -74,6 +77,14 @@ const examples = {
         gearRatio: { motorToOutput: 5 },
       },
     ],
+    battery: {
+      outputMode: "regulated",
+      nominalVoltage_V: 12,
+      internalResistance_ohm: 0,
+      currentLimit_A: 20,
+      minimumVoltage_V: 12,
+      voltageSolverIterations: 2,
+    },
   },
   field: {
     schemaVersion: 1,

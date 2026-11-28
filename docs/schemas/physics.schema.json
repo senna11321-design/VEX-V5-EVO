@@ -1,0 +1,299 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://evo-simulator.invalid/schemas/physics.schema.json",
+  "title": "EVO physics and kit profile documents",
+  "$defs": {
+    "positive": { "type": "number", "exclusiveMinimum": 0 },
+    "nonNegative": { "type": "number", "minimum": 0 },
+    "vector3": {
+      "type": "object",
+      "required": ["x", "y", "z"],
+      "properties": {
+        "x": { "type": "number" },
+        "y": { "type": "number" },
+        "z": { "type": "number" }
+      },
+      "additionalProperties": false
+    },
+    "friction": {
+      "type": "object",
+      "required": ["staticCoefficient", "kineticCoefficient"],
+      "properties": {
+        "staticCoefficient": { "$ref": "#/$defs/nonNegative" },
+        "kineticCoefficient": { "$ref": "#/$defs/nonNegative" }
+      },
+      "additionalProperties": false
+    },
+    "motorModel": {
+      "type": "object",
+      "required": [
+        "id",
+        "nominalVoltage_V",
+        "stallTorque_Nm",
+        "stallCurrent_A",
+        "freeSpeed_rad_s",
+        "currentLimit_A",
+        "windingResistance_ohm",
+        "torqueSpeedCurve",
+        "thermalParameters"
+      ],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "nominalVoltage_V": { "$ref": "#/$defs/positive" },
+        "stallTorque_Nm": { "$ref": "#/$defs/positive" },
+        "stallCurrent_A": { "$ref": "#/$defs/positive" },
+        "freeSpeed_rad_s": { "$ref": "#/$defs/positive" },
+        "currentLimit_A": { "$ref": "#/$defs/positive" },
+        "windingResistance_ohm": { "$ref": "#/$defs/positive" },
+        "torqueSpeedCurve": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "object",
+            "required": ["speed_rad_s", "torque_Nm"],
+            "properties": {
+              "speed_rad_s": { "$ref": "#/$defs/nonNegative" },
+              "torque_Nm": { "$ref": "#/$defs/nonNegative" }
+            },
+            "additionalProperties": false
+          }
+        },
+        "thermalParameters": {
+          "type": "object",
+          "required": ["capacity_J_per_K", "resistance_K_per_W"],
+          "properties": {
+            "capacity_J_per_K": { "$ref": "#/$defs/positive" },
+            "resistance_K_per_W": { "$ref": "#/$defs/positive" },
+            "currentDeratingLevels": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["temperature_K", "currentFraction"],
+                "properties": {
+                  "temperature_K": { "$ref": "#/$defs/positive" },
+                  "currentFraction": { "type": "number", "minimum": 0, "maximum": 1 }
+                },
+                "additionalProperties": false
+              }
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "batteryModel": {
+      "type": "object",
+      "required": [
+        "outputMode",
+        "nominalVoltage_V",
+        "internalResistance_ohm",
+        "currentLimit_A",
+        "minimumVoltage_V",
+        "voltageSolverIterations"
+      ],
+      "properties": {
+        "outputMode": { "enum": ["regulated", "thevenin"] },
+        "nominalVoltage_V": { "$ref": "#/$defs/positive" },
+        "internalResistance_ohm": { "$ref": "#/$defs/nonNegative" },
+        "currentLimit_A": { "$ref": "#/$defs/positive" },
+        "minimumVoltage_V": { "$ref": "#/$defs/nonNegative" },
+        "voltageSolverIterations": { "type": "integer", "minimum": 1 }
+      },
+      "additionalProperties": false
+    },
+    "kitProfile": {
+      "type": "object",
+      "required": [
+        "schemaVersion",
+        "id",
+        "sourceUrls",
+        "motors",
+        "battery",
+        "wheelDiameters_m",
+        "driveGearToothCounts",
+        "chainSprocketToothCounts",
+        "sensorCounts"
+      ],
+      "properties": {
+        "schemaVersion": { "const": 1 },
+        "id": { "type": "string", "minLength": 1 },
+        "sourceUrls": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "motors": {
+          "type": "object",
+          "required": [
+            "count",
+            "ratedOutputPower_W",
+            "cartridgeNoLoadSpeed_rpm_approx",
+            "stallTorque_100rpmCartridge_Nm",
+            "stallCurrentLimit_A",
+            "encoderTicksPerRevolution"
+          ],
+          "properties": {
+            "count": { "type": "integer", "minimum": 1 },
+            "ratedOutputPower_W": { "$ref": "#/$defs/positive" },
+            "cartridgeNoLoadSpeed_rpm_approx": {
+              "type": "array",
+              "minItems": 1,
+              "items": { "$ref": "#/$defs/positive" }
+            },
+            "stallTorque_100rpmCartridge_Nm": { "$ref": "#/$defs/positive" },
+            "stallCurrentLimit_A": { "$ref": "#/$defs/positive" },
+            "encoderTicksPerRevolution": {
+              "type": "object",
+              "additionalProperties": { "type": "integer", "minimum": 1 }
+            }
+          },
+          "additionalProperties": false
+        },
+        "battery": {
+          "type": "object",
+          "required": [
+            "count",
+            "chemistry",
+            "nominalVoltage_V",
+            "maximumCurrent_A",
+            "maximumOutputPower_W",
+            "capacity_Wh",
+            "lowBatteryMotorOutputPercent",
+            "simulationMode"
+          ],
+          "properties": {
+            "count": { "type": "integer", "minimum": 1 },
+            "chemistry": { "type": "string", "minLength": 1 },
+            "nominalVoltage_V": { "$ref": "#/$defs/positive" },
+            "maximumCurrent_A": { "$ref": "#/$defs/positive" },
+            "maximumOutputPower_W": { "$ref": "#/$defs/positive" },
+            "capacity_Wh": { "$ref": "#/$defs/positive" },
+            "lowBatteryMotorOutputPercent": { "type": "number", "minimum": 0, "maximum": 100 },
+            "simulationMode": { "enum": ["regulated", "thevenin"] }
+          },
+          "additionalProperties": false
+        },
+        "wheelDiameters_m": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/positive" }
+        },
+        "driveGearToothCounts": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "integer", "minimum": 1 }
+        },
+        "chainSprocketToothCounts": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "integer", "minimum": 1 }
+        },
+        "sensorCounts": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": { "type": "integer", "minimum": 0 }
+        }
+      },
+      "additionalProperties": false
+    },
+    "physicsDemo": {
+      "type": "object",
+      "required": ["schemaVersion", "id", "calibrationStatus", "simulation", "robot", "pin", "modelNotes"],
+      "properties": {
+        "schemaVersion": { "const": 1 },
+        "id": { "type": "string", "minLength": 1 },
+        "calibrationStatus": { "const": "synthetic-example" },
+        "simulation": {
+          "type": "object",
+          "required": ["fixedTimestep_s", "gravity_m_s2", "solverIterations", "maxCcdSubsteps", "ambientTemperature_K", "duration_s", "floor"],
+          "properties": {
+            "fixedTimestep_s": { "$ref": "#/$defs/positive" },
+            "gravity_m_s2": { "$ref": "#/$defs/vector3" },
+            "solverIterations": { "type": "integer", "minimum": 1 },
+            "maxCcdSubsteps": { "type": "integer", "minimum": 1 },
+            "ambientTemperature_K": { "$ref": "#/$defs/positive" },
+            "duration_s": { "$ref": "#/$defs/positive" },
+            "floor": {
+              "type": "object",
+              "required": ["position_m", "halfExtents_m", "frictionCoefficient"],
+              "properties": {
+                "position_m": { "$ref": "#/$defs/vector3" },
+                "halfExtents_m": { "$ref": "#/$defs/vector3" },
+                "frictionCoefficient": { "$ref": "#/$defs/nonNegative" }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        "robot": {
+          "type": "object",
+          "required": ["mass_kg", "wheelCount", "motorCount", "motorCommand", "initialPosition_m", "chassisHalfExtents_m", "contactFrictionCoefficient", "wheelRadius_m", "wheelFriction", "motor", "battery", "externalTransmission"],
+          "properties": {
+            "mass_kg": { "$ref": "#/$defs/positive" },
+            "wheelCount": { "type": "integer", "minimum": 1 },
+            "motorCount": { "type": "integer", "minimum": 1 },
+            "motorCommand": { "type": "number", "minimum": -1, "maximum": 1 },
+            "initialPosition_m": { "$ref": "#/$defs/vector3" },
+            "chassisHalfExtents_m": { "$ref": "#/$defs/vector3" },
+            "contactFrictionCoefficient": { "$ref": "#/$defs/nonNegative" },
+            "wheelRadius_m": { "$ref": "#/$defs/positive" },
+            "wheelFriction": { "$ref": "#/$defs/friction" },
+            "motor": { "$ref": "#/$defs/motorModel" },
+            "battery": { "$ref": "#/$defs/batteryModel" },
+            "externalTransmission": {
+              "type": "object",
+              "required": ["kind", "motorToOutput", "efficiency"],
+              "properties": {
+                "kind": { "enum": ["gear", "chain", "belt"] },
+                "motorToOutput": { "$ref": "#/$defs/positive" },
+                "efficiency": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        "pin": {
+          "type": "object",
+          "required": ["mass_kg", "radius_m", "frictionCoefficient", "restitutionCoefficient", "initialPosition_m"],
+          "properties": {
+            "mass_kg": { "$ref": "#/$defs/positive" },
+            "radius_m": { "$ref": "#/$defs/positive" },
+            "frictionCoefficient": { "$ref": "#/$defs/nonNegative" },
+            "restitutionCoefficient": { "type": "number", "minimum": 0, "maximum": 1 },
+            "initialPosition_m": { "$ref": "#/$defs/vector3" }
+          },
+          "additionalProperties": false
+        },
+        "modelNotes": { "type": "array", "items": { "type": "string" } }
+      },
+      "additionalProperties": false
+    },
+    "damagePresets": {
+      "type": "object",
+      "required": ["schemaVersion", "id", "presets", "notes"],
+      "properties": {
+        "schemaVersion": { "const": 1 },
+        "id": { "type": "string", "minLength": 1 },
+        "presets": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "object",
+            "required": ["id", "strengthMultiplier", "warningFraction"],
+            "properties": {
+              "id": { "enum": ["arcade", "realistic"] },
+              "strengthMultiplier": { "$ref": "#/$defs/positive" },
+              "warningFraction": { "type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 1 }
+            },
+            "additionalProperties": false
+          }
+        },
+        "notes": { "type": "array", "items": { "type": "string" } }
+      },
+      "additionalProperties": false
+    }
+  }
+}

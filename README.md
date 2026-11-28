@@ -27,10 +27,20 @@ npm run dev --workspace @evo/web
 
 `npm run check` runs linting, TypeScript checks, tests, and the web build.
 
+Run the V5-oriented, headless physics example with:
+
+```sh
+npm run physics:demo
+```
+
+The example uses synthetic chassis, friction, and thermal data alongside sourced
+V5 motor/battery facts; it is a runnable integration sample, not a calibrated
+robot prediction. See [`docs/PHYSICS.md`](docs/PHYSICS.md).
+
 ## Architecture
 
 - `packages/core` is headless TypeScript; it must not import browser, Node, or
-  desktop host APIs.
+  desktop host APIs. Rapier WASM is initialized through the physics adapter.
 - `apps/web` is the first application shell.
 - `platform` contains host ports and web/desktop adapters.
 - `docs/ARCHITECTURE.md` and `docs/adr/` describe boundaries and decisions.

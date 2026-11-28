@@ -1,7 +1,7 @@
 # ADR 0002: Physics engine
 
-- Status: Accepted as a Step 1 evaluation direction; production adoption is
-  conditional on the integration spike.
+- Status: Rapier 3D WASM selected for the Step 1 headless physics core. Revisit
+  if the listed limitations block later product requirements.
 - Decision: Evaluate Rapier 3D through its JavaScript/WASM interface first,
   behind a narrow engine adapter. Do not add it to the Step 0 dependencies.
 
@@ -17,12 +17,17 @@
 ## Rationale and acceptance gate
 
 Rapier's WASM path is the most direct candidate for a TypeScript web-first
-application, but suitability has not been demonstrated. Before Step 1 commits
-to it, run a small headless prototype covering fixed-step execution, a jointed
-mechanism, stacked contacts, fastener removal, cross-platform repeatability,
-and licensing/distribution. Compare measured results against hand-calculated
-tests. If the prototype fails a required behavior, revise this ADR before
-building the physics layer.
+application. The Step 1 headless prototype now covers fixed-step execution,
+joint creation/removal, stable stacked contacts, an off-center toppling force,
+local same-world snapshot repeatability, and hand-calculated motor, drivetrain,
+wheel, battery, impulse, and momentum cases. Rapier is MIT/Apache-2.0 licensed;
+the package is an ordinary npm dependency. The three-OS CI run remains a release
+gate for Step 1 and is pending at the time of this update.
+
+The adapter deliberately treats VEX-specific behavior as application-owned data.
+See [`PHYSICS.md`](../PHYSICS.md) for the equations and
+[`LIMITATIONS.md`](../LIMITATIONS.md) for known limits, including joint-load
+reporting not exposed by the JS binding.
 
 VEX-specific motor, gearing, sensor, fastener, and damage models remain
 application-owned data and logic; an engine must not silently define those

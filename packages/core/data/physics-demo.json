@@ -1,0 +1,80 @@
+{
+  "schemaVersion": 1,
+  "id": "demo.v5-super-kit-physics",
+  "calibrationStatus": "synthetic-example",
+  "simulation": {
+    "fixedTimestep_s": 0.004166666666666667,
+    "gravity_m_s2": { "x": 0, "y": 0, "z": -9.80665 },
+    "solverIterations": 8,
+    "maxCcdSubsteps": 1,
+    "ambientTemperature_K": 293.15,
+    "duration_s": 1.5,
+    "floor": {
+      "position_m": { "x": 0, "y": 0, "z": -0.05 },
+      "halfExtents_m": { "x": 2, "y": 1, "z": 0.05 },
+      "frictionCoefficient": 0.5
+    }
+  },
+  "robot": {
+    "mass_kg": 2,
+    "wheelCount": 4,
+    "motorCount": 4,
+    "motorCommand": 1,
+    "initialPosition_m": { "x": 0, "y": 0, "z": 0.1 },
+    "chassisHalfExtents_m": { "x": 0.18, "y": 0.15, "z": 0.1 },
+    "contactFrictionCoefficient": 0.5,
+    "wheelRadius_m": 0.0508,
+    "wheelFriction": {
+      "staticCoefficient": 0.8,
+      "kineticCoefficient": 0.6
+    },
+    "motor": {
+      "id": "demo.v5-11w-100rpm-cartridge",
+      "nominalVoltage_V": 12.8,
+      "stallTorque_Nm": 2.1,
+      "stallCurrent_A": 2.5,
+      "freeSpeed_rad_s": 10.471975511965978,
+      "currentLimit_A": 2.5,
+      "windingResistance_ohm": 5.12,
+      "torqueSpeedCurve": [
+        { "speed_rad_s": 0, "torque_Nm": 2.1 },
+        { "speed_rad_s": 10.471975511965978, "torque_Nm": 0 }
+      ],
+      "thermalParameters": {
+        "capacity_J_per_K": 12,
+        "resistance_K_per_W": 0.8,
+        "currentDeratingLevels": [
+          { "temperature_K": 333.15, "currentFraction": 0.5 },
+          { "temperature_K": 343.15, "currentFraction": 0.25 },
+          { "temperature_K": 353.15, "currentFraction": 0.125 },
+          { "temperature_K": 363.15, "currentFraction": 0 }
+        ]
+      }
+    },
+    "battery": {
+      "outputMode": "regulated",
+      "nominalVoltage_V": 12.8,
+      "internalResistance_ohm": 0,
+      "currentLimit_A": 20,
+      "minimumVoltage_V": 12.8,
+      "voltageSolverIterations": 2
+    },
+    "externalTransmission": {
+      "kind": "gear",
+      "motorToOutput": 1,
+      "efficiency": 1
+    }
+  },
+  "pin": {
+    "mass_kg": 0.1,
+    "radius_m": 0.025,
+    "frictionCoefficient": 0.4,
+    "restitutionCoefficient": 0,
+    "initialPosition_m": { "x": 0.45, "y": 0, "z": 0.025 }
+  },
+  "modelNotes": [
+    "The motor stall torque, current limit, nominal voltage, and 100 rpm cartridge speed are official V5 Smart Motor specifications.",
+    "The straight-line torque-speed curve, winding resistance, thermal thresholds and parameters, chassis mass, pin mass, and friction coefficients are synthetic examples, not measured VEX values.",
+    "The regulated battery profile models the documented consistent motor output and current limit; it is not a battery-management-system electrical model."
+  ]
+}
