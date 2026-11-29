@@ -9,11 +9,13 @@ export interface DesktopBridge {
   readonly input: {
     readGamepads(): Promise<readonly GamepadState[]>;
   };
+  readonly files: PlatformServices["files"];
 }
 
 export function createDesktopPlatform(bridge: DesktopBridge): PlatformServices {
   return {
     storage: bridge.storage,
     input: bridge.input,
+    files: bridge.files,
   };
 }

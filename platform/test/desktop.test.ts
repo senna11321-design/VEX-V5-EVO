@@ -14,6 +14,10 @@ describe("desktop platform bridge", () => {
           { id: "test-pad", axes: [0], buttons: [1] },
         ]),
       },
+      files: {
+        open: vi.fn(async () => null),
+        save: vi.fn(async () => undefined),
+      },
     };
     const platform = createDesktopPlatform(bridge);
 
@@ -23,5 +27,7 @@ describe("desktop platform bridge", () => {
     ]);
     expect(bridge.storage.read).toHaveBeenCalledWith("robot");
     expect(bridge.input.readGamepads).toHaveBeenCalledOnce();
+    await expect(platform.files.open({ accept: [".json"] })).resolves.toBeNull();
+    expect(bridge.files.open).toHaveBeenCalledWith({ accept: [".json"] });
   });
 });

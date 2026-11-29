@@ -1,3 +1,7 @@
+import { createWebFilePort, type FilePort, type WebFileHost } from "./files.js";
+
+export * from "./files.js";
+
 export interface StoragePort {
   read(key: string): Promise<string | null>;
   write(key: string, value: string): Promise<void>;
@@ -17,6 +21,7 @@ export interface InputPort {
 export interface PlatformServices {
   readonly storage: StoragePort;
   readonly input: InputPort;
+  readonly files: FilePort;
 }
 
 export interface WebStorage {
@@ -38,8 +43,10 @@ export interface WebGamepad {
 export function createWebPlatform(
   storage: WebStorage = window.localStorage,
   gamepadSource: WebGamepadSource = navigator,
+  fileHost?: WebFileHost,
 ): PlatformServices {
   return {
+    files: createWebFilePort(fileHost),
     storage: {
       async read(key) {
         return storage.getItem(key);

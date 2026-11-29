@@ -3,5 +3,8 @@
   "compilerOptions": {
     "resolveJsonModule": true
   },
-  "include": ["physics-demo.ts"]
+  "include": [
+    "physics-demo.ts",
+    "modeler-benchmark.ts"
+  ]
 }

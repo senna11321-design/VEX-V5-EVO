@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://evo-simulator.invalid/schemas/modeler.v1.schema.json",
+  "title": "EVO parametric part document, schema version 1 (read-only; migrated on load)",
+  "type": "object",
+  "required": ["schemaVersion", "documentType", "id", "name", "materialId", "sketch", "extrusion", "holePatterns"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "documentType": { "const": "evo-parametric-part" },
+    "id": { "type": "string", "minLength": 1 },
+    "name": { "type": "string", "minLength": 1 },
+    "materialId": { "type": "string", "minLength": 1 },
+    "sketch": {
+      "type": "object",
+      "required": ["profile", "width_m", "height_m"],
+      "properties": {
+        "profile": { "const": "rectangle" },
+        "width_m": { "type": "number", "exclusiveMinimum": 0 },
+        "height_m": { "type": "number", "exclusiveMinimum": 0 }
+      },
+      "additionalProperties": true
+    },
+    "extrusion": {
+      "type": "object",
+      "required": ["thickness_m"],
+      "properties": { "thickness_m": { "type": "number", "exclusiveMinimum": 0 } },
+      "additionalProperties": true
+    },
+    "holePatterns": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "columns", "rows", "pitchX_m", "pitchY_m", "holeDiameter_m", "offsetX_m", "offsetY_m"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "name": { "type": "string", "minLength": 1 },
+          "columns": { "type": "integer", "minimum": 1, "maximum": 100 },
+          "rows": { "type": "integer", "minimum": 1, "maximum": 100 },
+          "pitchX_m": { "type": "number", "exclusiveMinimum": 0 },
+          "pitchY_m": { "type": "number", "exclusiveMinimum": 0 },
+          "holeDiameter_m": { "type": "number", "exclusiveMinimum": 0 },
+          "offsetX_m": { "type": "number" },
+          "offsetY_m": { "type": "number" }
+        },
+        "additionalProperties": true
+      }
+    },
+    "materialOverrides": {
+      "type": "object",
+      "properties": {
+        "density_kg_m3": { "type": "number", "exclusiveMinimum": 0 },
+        "yieldStrength_Pa": { "type": "number", "exclusiveMinimum": 0 },
+        "ultimateTensileStrength_Pa": { "type": "number", "exclusiveMinimum": 0 },
+        "ultimateShearStrength_Pa": { "type": "number", "exclusiveMinimum": 0 }
+      },
+      "additionalProperties": true
+    },
+    "extensions": { "type": "object", "additionalProperties": true }
+  },
+  "additionalProperties": true
+}

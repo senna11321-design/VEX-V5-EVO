@@ -19,7 +19,7 @@ Web UI shell (now) / desktop shell (later)
         -> headless core contracts and domain logic
         -> platform ports (types only)
 
-CAD adapter -------------------- implements modeler CAD port
+geometry kernel adapter -------- implements PartGeometryBackend (manifold-3d; Earcut fallback)
 physics-engine adapter -------- implements core physics port
 platform/web ------------------ implements platform ports
 platform/desktop -------------- adapts a restricted desktop preload bridge
@@ -40,16 +40,19 @@ desktop shells compose implementations at startup.
   parametric documents locally, exports standard meshes, and transfers part
   documents to `apps/web`; it depends on core contracts, not simulator UI code.
   It has a separate Vite entry point and can be deployed independently.
-- `platform`: host ports and their web and desktop adapters. Browser APIs and
-  desktop IPC stay in this boundary.
-- `apps/modeler` and the headless modeler contracts are in Step 2 progress;
-  builder, game, scripting, and input remain future modules.
+- `platform`: host ports (`StoragePort`, `InputPort`, `FilePort`) and their
+  web and desktop adapters. Browser APIs and desktop IPC stay in this
+  boundary. `FilePort` opens and saves only through user-mediated pickers and
+  downloads.
+- Builder, game, scripting, and input remain future modules.
 
 ## Headless core and host boundary
 
 The core receives commands, configuration, and data through typed interfaces
 and returns state/events. It has no access to the browser or desktop runtime.
-Platform adapters implement storage and input ports; desktop host capabilities
+Platform adapters implement storage, file, and input ports, and an ESLint rule
+(`eslint.config.js`) rejects direct `localStorage`, `sessionStorage`,
+`indexedDB`, file-picker, and object-URL use in `apps/*`; desktop host capabilities
 must be exposed through an explicit, restricted preload bridge, never
 unrestricted IPC.
 

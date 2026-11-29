@@ -5,7 +5,8 @@
   "type": "module",
   "dependencies": {
     "@evo/core": "0.1.0",
-    "@evo/platform": "0.1.0"
+    "@evo/platform": "0.1.0",
+    "manifold-3d": "^3.5.5"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json",

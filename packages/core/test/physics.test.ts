@@ -21,6 +21,7 @@ import {
   createDefaultPartDesign,
   illustrativeMaterials,
   makeVexHalfInchPattern,
+  PolygonExtrusionBackend,
   toPhysicsBodySpec,
   type BatteryModel,
   type DamagePreset,
@@ -465,16 +466,19 @@ describe("Rapier WASM engine adapter", () => {
     const base = createDefaultPartDesign();
     const design = {
       ...base,
-      holePatterns: [{
+      features: [...base.features, {
         ...makeVexHalfInchPattern("one-offset-hole", 1, 1, 0.006),
         offsetX_m: 0.025,
       }],
     };
-    const expected = calculatePartMassProperties(design, illustrativeMaterials[0]!);
+    const backend = new PolygonExtrusionBackend();
+    const expected = calculatePartMassProperties(design, illustrativeMaterials[0]!, backend);
     const world = await RapierPhysicsWorld.create(worldConfig);
+    // The plate is centred in x and y, so the body origin (bounding-box centre) is at x = 0 in part coordinates.
     world.createBody(toPhysicsBodySpec(
       design,
       illustrativeMaterials[0]!,
+      backend,
       { x: 1, y: 0, z: 0 },
       0.4,
     ));

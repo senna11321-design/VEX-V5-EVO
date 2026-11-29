@@ -5,11 +5,13 @@
   "type": "module",
   "dependencies": {
     "@evo/core": "0.1.0",
-    "fflate": "^0.8.3"
+    "@evo/platform": "0.1.0",
+    "manifold-3d": "^3.5.5"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "dev": "vite --host 127.0.0.1 --port 5174 --strictPort",
-    "build": "vite build"
+    "build": "vite build",
+    "test": "vitest run"
   }
 }
