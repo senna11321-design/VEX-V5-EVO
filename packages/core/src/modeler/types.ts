@@ -8,6 +8,8 @@ export interface MaterialProfile {
   readonly ultimateTensileStrength_Pa: number;
   readonly ultimateShearStrength_Pa: number;
   readonly calibrationStatus: "measured" | "published" | "illustrative";
+  /** Plastic type for V5RC R24 custom plastic, when the material is on the R24 list. */
+  readonly r24PlasticType?: string;
   readonly source?: string;
   readonly extensions?: Readonly<Record<string, JsonValue>>;
 }
@@ -18,21 +20,31 @@ export type MaterialOverrides = Partial<Pick<
 >>;
 
 /**
- * Current editable part document (schema version 2): a kernel-neutral list of
+ * How a custom part is made. V5RC R18 prohibits 3D printed Robot parts; R24
+ * allows limited cut sheets of listed plastics.
+ */
+export type PartManufacturing = "3d-print" | "sheet-plastic";
+
+/**
+ * Current editable part document (schema version 3): a kernel-neutral list of
  * 2D sketches on the part's XY plane and an ordered list of prismatic
  * features along +Z. Lengths are metres. Extrudes start at z = 0.
  */
 export interface PartDesign {
-  readonly schemaVersion: 2;
+  readonly schemaVersion: 3;
   readonly documentType: "evo-parametric-part";
   readonly id: string;
   readonly name: string;
   readonly materialId: string;
+  readonly manufacturing: PartManufacturing;
   readonly sketches: readonly Sketch[];
   readonly features: readonly PartFeature[];
   readonly materialOverrides?: MaterialOverrides;
   readonly extensions?: Readonly<Record<string, JsonValue>>;
 }
+
+/** Schema version 2 (Step 2): as v3 without `manufacturing`. */
+export type PartDesignV2 = Omit<PartDesign, "schemaVersion" | "manufacturing"> & { readonly schemaVersion: 2 };
 
 /** Schema version 1 (first Step 2 release): rectangle, extrusion, and through-hole patterns. */
 export interface PartDesignV1 {

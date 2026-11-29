@@ -19,18 +19,19 @@ export const vexHalfInchPitch_m = halfInchPatternData.pitch_m;
 
 export const illustrativeMaterials = materialData as readonly MaterialProfile[];
 export const modelerDefaults = defaults;
-export const currentPartSchemaVersion = 2;
+export const currentPartSchemaVersion = 3;
 
 export const throughDepth: FeatureDepth = { kind: "through" };
 
 export function createDefaultPartDesign(): PartDesign {
   const plate = defaults.defaultPlate;
   return {
-    schemaVersion: 2,
+    schemaVersion: 3,
     documentType: "evo-parametric-part",
     id: plate.id,
     name: plate.name,
     materialId: plate.materialId,
+    manufacturing: "3d-print",
     sketches: [rectangleSketch("sketch-1", "Base sketch", plate.width_m, plate.height_m)],
     features: [{ id: "extrude-1", name: "Extrude", type: "extrude", sketchId: "sketch-1", depth_m: plate.thickness_m }],
     extensions: {},
@@ -44,6 +45,9 @@ export function validatePartDesign(design: PartDesign): void {
   }
   if (!design.id.trim() || !design.name.trim() || !design.materialId.trim()) {
     throw new RangeError("part id, name, and materialId must not be empty");
+  }
+  if (design.manufacturing !== "3d-print" && design.manufacturing !== "sheet-plastic") {
+    throw new RangeError('manufacturing must be "3d-print" or "sheet-plastic"');
   }
   for (const [key, value] of Object.entries(design.materialOverrides ?? {})) {
     assertPositive(value, `materialOverrides.${key}`);

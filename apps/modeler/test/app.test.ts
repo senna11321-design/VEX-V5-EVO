@@ -126,7 +126,8 @@ describe("Part Lab editor", () => {
       sketch: { profile: "rectangle", width_m: 0.05, height_m: 0.03 }, extrusion: { thickness_m: 0.003 }, holePatterns: [],
     };
     const memory = await mount({ "evo.part-lab.autosave.v1": JSON.stringify(v1) });
-    expect(memory.handle.history.design.schemaVersion).toBe(2);
+    expect(memory.handle.history.design.schemaVersion).toBe(3);
+    expect(memory.handle.history.design.manufacturing).toBe("3d-print");
     expect(memory.handle.history.design.name).toBe("Old plate");
   });
 });

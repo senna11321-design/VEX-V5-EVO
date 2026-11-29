@@ -11,7 +11,7 @@
     "platform"
   ],
   "scripts": {
-    "lint": "eslint apps/web/src apps/modeler/src apps/modeler/test packages/core/src packages/core/test platform/src platform/test tools",
+    "lint": "eslint apps/web/src apps/web/test apps/modeler/src apps/modeler/test packages/core/src packages/core/test platform/src platform/test tools",
     "typecheck": "npm run typecheck --workspaces --if-present && tsc --noEmit -p tools/tsconfig.json",
     "test": "npm run test --workspaces --if-present",
     "build": "npm run build --workspace @evo/web && npm run build --workspace @evo/modeler",

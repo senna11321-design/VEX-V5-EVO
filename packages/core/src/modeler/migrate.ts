@@ -1,7 +1,7 @@
 import { migrateDocument, type MigrationTable, type VersionedDocument } from "../migrations.js";
 import { currentPartSchemaVersion, throughDepth, validatePartDesign } from "./part.js";
 import { rectangleSketch } from "./sketch.js";
-import type { PartDesign, PartDesignV1 } from "./types.js";
+import type { PartDesign, PartDesignV1, PartDesignV2 } from "./types.js";
 
 /**
  * v1 → v2: the centred rectangle becomes a constrained four-line sketch and
@@ -10,7 +10,7 @@ import type { PartDesign, PartDesignV1 } from "./types.js";
  * shape translated by half its thickness, so mass, volume, and inertia about
  * the centre of mass are unchanged.
  */
-export function migratePartV1ToV2(document: PartDesignV1): PartDesign {
+export function migratePartV1ToV2(document: PartDesignV1): PartDesignV2 {
   const sketchId = "sketch-1";
   const { sketch, extrusion, holePatterns, ...rest } = document;
   return {
@@ -24,8 +24,18 @@ export function migratePartV1ToV2(document: PartDesignV1): PartDesign {
   };
 }
 
+/**
+ * v2 → v3: adds `manufacturing`. Every v2 part came from the 3D-print
+ * workflow, so the default is "3d-print"; switch to "sheet-plastic" in Part
+ * Lab for R24 custom plastic.
+ */
+export function migratePartV2ToV3(document: PartDesignV2): PartDesign {
+  return { ...document, schemaVersion: 3, manufacturing: "3d-print" };
+}
+
 const partMigrations: MigrationTable = {
   1: (document) => migratePartV1ToV2(document as unknown as PartDesignV1) as unknown as VersionedDocument,
+  2: (document) => migratePartV2ToV3(document as unknown as PartDesignV2) as unknown as VersionedDocument,
 };
 
 /** Upgrades any supported part document to the current schema and validates it. */
