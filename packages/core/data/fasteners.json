@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "fasteners": [
+    {
+      "id": "vex.screw.8-32",
+      "name": "#8-32 screw (VEX V5 structure)",
+      "threadMajorDiameter_m": 0.0041656,
+      "threadsPerInch": 32,
+      "calibrationStatus": "published",
+      "source": "VEX Library, Overview of VEX Screws: #8 thread diameter is 0.164 in (https://kb.vex.com/hc/en-us/articles/7107240154260-Overview-of-VEX-Screws). 0.164 in x 0.0254 m/in = 0.0041656 m.",
+      "clearanceDiameter_m": 0.0044958,
+      "clearanceStatus": "illustrative",
+      "clearanceSource": "Free-fit clearance 0.1770 in from a secondary drill chart (https://medesign.seas.upenn.edu/index.php/Guides.TapDrillChart); not checked against ASME B18.2.8. 3D-printed holes usually print undersize, so measure and edit."
+    }
+  ]
+}

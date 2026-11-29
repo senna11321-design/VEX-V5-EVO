@@ -1,93 +1,92 @@
 import earcut from "earcut";
 import { strToU8, zipSync } from "fflate";
 import { assertPositive } from "../physics/types.js";
-import { holeCenters, validatePartDesign } from "./part.js";
+import { evaluatePart } from "./features.js";
+import { validatePartDesign } from "./part.js";
+import { insideRegion, polygonArea, type Polygon2 } from "./sketch.js";
 import type { PartDesign, PartGeometryBackend, TriangleMesh } from "./types.js";
-import { modelerDefaults } from "./part.js";
 
-/** Builds an extruded rectangular sketch with circular through-holes. */
+/**
+ * No-WASM fallback: one extrude whose profile has outer loops with at most
+ * one level of inner loops, plus through holes, hole patterns, and cuts
+ * whose loops lie inside the profile without overlapping. Anything else
+ * needs the manifold kernel.
+ */
 export class PolygonExtrusionBackend implements PartGeometryBackend {
-  public readonly id = "evo.polygon-extrusion.v1";
+  public readonly id = "evo.polygon-extrusion.v2";
 
   public buildMesh(design: PartDesign): TriangleMesh {
     validatePartDesign(design);
-    const { width_m, height_m } = design.sketch;
-    const thickness_m = design.extrusion.thickness_m;
-    const outline: [number, number][] = [
-      [-width_m / 2, -height_m / 2],
-      [width_m / 2, -height_m / 2],
-      [width_m / 2, height_m / 2],
-      [-width_m / 2, height_m / 2],
-    ];
-    const holeRings = design.holePatterns.flatMap((feature) =>
-      holeCenters(feature).map((center) => {
-        const radius = feature.holeDiameter_m / 2;
-        // APPROXIMATION: Circular CAD holes use a configurable polygonal mesh for portable STL/3MF output.
-        const segments = modelerDefaults.holeMeshSegments;
-        return Array.from({ length: segments }, (_, index) => {
-          const angle = (2 * Math.PI * index) / segments;
-          return [
-            center.x_m + radius * Math.cos(angle),
-            center.y_m + radius * Math.sin(angle),
-          ] as [number, number];
-        });
-      }),
-    );
-    const rings = [outline, ...holeRings];
-    const coordinates = rings.flatMap((ring) => ring.flat());
-    const holeIndices: number[] = [];
-    let vertexOffset = outline.length;
-    for (const ring of holeRings) {
-      holeIndices.push(vertexOffset);
-      vertexOffset += ring.length;
-    }
-    const capTriangles = earcut(coordinates, holeIndices, 2);
-    if (capTriangles.length === 0) throw new RangeError("part profile could not be triangulated");
-
-    const vertices_m = coordinates.reduce<{ x: number; y: number; z: number }[]>(
-      (result, _value, index) => {
-        if (index % 2 === 0) {
-          const x = coordinates[index]!;
-          const y = coordinates[index + 1]!;
-          result.push({ x, y, z: 0 });
-          result.push({ x, y, z: thickness_m });
-        }
-        return result;
-      },
-      [],
-    );
-    const triangles: [number, number, number][] = [];
-    for (let index = 0; index < capTriangles.length; index += 3) {
-      const a = capTriangles[index]! * 2;
-      const b = capTriangles[index + 1]! * 2;
-      const c = capTriangles[index + 2]! * 2;
-      triangles.push([a + 1, b + 1, c + 1], [c, b, a]);
-    }
-
-    let start = 0;
-    for (let ringIndex = 0; ringIndex < rings.length; ringIndex += 1) {
-      const ring = rings[ringIndex]!;
-      for (let index = 0; index < ring.length; index += 1) {
-        const next = (index + 1) % ring.length;
-        const a = (start + index) * 2;
-        const b = (start + next) * 2;
-        if (ringIndex === 0) {
-          triangles.push([a, b, b + 1], [a, b + 1, a + 1]);
-        } else {
-          triangles.push([a, b + 1, b], [a, a + 1, b + 1]);
-        }
-      }
-      start += ring.length;
-    }
-
-    return {
-      vertices_m: vertices_m.map((vertex) => ({
-        ...vertex,
-        z: vertex.z - thickness_m / 2,
-      })),
-      triangles,
+    const { operations, top_m } = evaluatePart(design);
+    const unsupported = (detail: string): never => {
+      throw new RangeError(`${detail} needs the manifold geometry kernel, which is not loaded. Reload the page to retry loading it.`);
     };
+    const adds = operations.filter((operation) => operation.kind === "add");
+    if (adds.length !== 1) unsupported("more than one extrude");
+    const extrude = adds[0]!;
+    const innerLoops: Polygon2[] = [];
+    for (const operation of operations) {
+      if (operation.kind === "add") continue;
+      if (operation.z0_m > 0 || operation.z1_m < top_m) unsupported("a blind cut or hole");
+      innerLoops.push(...operation.loops);
+    }
+    const outers: { ring: Polygon2; holes: Polygon2[] }[] = [];
+    const profileHoles: Polygon2[] = [];
+    for (const loop of extrude.loops) {
+      const others = extrude.loops.filter((other) => other !== loop);
+      const depth = others.filter((other) => insideRegion(loop[0]!, [other])).length;
+      if (depth === 0) outers.push({ ring: ccw(loop), holes: [] });
+      else if (depth === 1) profileHoles.push(loop);
+      else unsupported("a profile with islands inside holes");
+    }
+    for (const hole of [...profileHoles, ...innerLoops]) {
+      const owner = outers.find((outer) => hole.every((point) => insideRegion(point, [outer.ring])));
+      if (owner === undefined) unsupported("a cut that crosses the part outline");
+      owner!.holes.push(ccw(hole));
+    }
+    const vertices_m: { x: number; y: number; z: number }[] = [];
+    const triangles: [number, number, number][] = [];
+    for (const outer of outers) {
+      const rings = [outer.ring, ...outer.holes];
+      const base = vertices_m.length;
+      const coordinates = rings.flatMap((ring) => ring.flatMap((point) => [point.x, point.y]));
+      const holeIndices: number[] = [];
+      let offset = outer.ring.length;
+      for (const ring of outer.holes) {
+        holeIndices.push(offset);
+        offset += ring.length;
+      }
+      const cap = earcut(coordinates, holeIndices, 2);
+      if (cap.length === 0) throw new RangeError("part profile could not be triangulated; check for self-crossing edges");
+      for (let index = 0; index < coordinates.length; index += 2) {
+        vertices_m.push({ x: coordinates[index]!, y: coordinates[index + 1]!, z: 0 });
+        vertices_m.push({ x: coordinates[index]!, y: coordinates[index + 1]!, z: extrude.z1_m });
+      }
+      for (let index = 0; index < cap.length; index += 3) {
+        const a = cap[index]!;
+        let b = cap[index + 1]!, c = cap[index + 2]!;
+        const area = (coordinates[b * 2]! - coordinates[a * 2]!) * (coordinates[c * 2 + 1]! - coordinates[a * 2 + 1]!) -
+          (coordinates[c * 2]! - coordinates[a * 2]!) * (coordinates[b * 2 + 1]! - coordinates[a * 2 + 1]!);
+        if (area < 0) [b, c] = [c, b];
+        triangles.push([base + a * 2 + 1, base + b * 2 + 1, base + c * 2 + 1], [base + c * 2, base + b * 2, base + a * 2]);
+      }
+      let start = 0;
+      rings.forEach((ring, ringIndex) => {
+        for (let index = 0; index < ring.length; index += 1) {
+          const a = base + (start + index) * 2;
+          const b = base + (start + ((index + 1) % ring.length)) * 2;
+          if (ringIndex === 0) triangles.push([a, b, b + 1], [a, b + 1, a + 1]);
+          else triangles.push([a, b + 1, b], [a, a + 1, b + 1]);
+        }
+        start += ring.length;
+      });
+    }
+    return { vertices_m, triangles };
   }
+}
+
+function ccw(loop: Polygon2): Polygon2 {
+  return polygonArea(loop) >= 0 ? loop : [...loop].reverse();
 }
 
 export function exportBinaryStl(mesh: TriangleMesh): Uint8Array {

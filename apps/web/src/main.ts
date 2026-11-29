@@ -1,11 +1,17 @@
 import {
-  calculatePartMassProperties,
   decodePartHandoffToken,
   illustrativeMaterials,
-  validatePartDesign,
+  loadManifoldBackend,
+  loadPartDocument,
+  meshBounds,
+  meshMassProperties,
+  PolygonExtrusionBackend,
+  resolveMaterial,
   type PartDesign,
+  type PartGeometryBackend,
 } from "@evo/core";
 import { createWebPlatform, fileText } from "@evo/platform";
+import manifoldWasmUrl from "manifold-3d/manifold.wasm?url";
 import "./style.css";
 
 const app = document.querySelector<HTMLElement>("#app");
@@ -30,12 +36,21 @@ let importedPart: PartDesign | null = null;
 try {
   const saved = await platform.storage.read(importStorageKey);
   if (saved !== null) {
-    importedPart = JSON.parse(saved) as PartDesign;
-    validatePartDesign(importedPart);
+    importedPart = loadPartDocument(JSON.parse(saved));
   }
 } catch {
   await platform.storage.remove(importStorageKey);
   importedPart = null;
+}
+
+// Geometry is only needed when a part has been imported; load the kernel lazily.
+let backend: PartGeometryBackend | null = null;
+if (importedPart !== null) {
+  try {
+    backend = await loadManifoldBackend({ locateFile: () => manifoldWasmUrl });
+  } catch {
+    backend = new PolygonExtrusionBackend();
+  }
 }
 
 const configuredModelerUrl = import.meta.env.VITE_MODELER_URL as string | undefined;
@@ -62,8 +77,7 @@ app.querySelector<HTMLButtonElement>("#import-file")?.addEventListener("click", 
   const file = await platform.files.open({ accept: [".evopart.json", ".json"] });
   if (file === null) return;
   try {
-    const part = JSON.parse(fileText(file)) as PartDesign;
-    validatePartDesign(part);
+    const part = loadPartDocument(JSON.parse(fileText(file)));
     await platform.storage.write(importStorageKey, JSON.stringify(part));
     window.location.reload();
   } catch (error) {
@@ -76,10 +90,18 @@ app.querySelector<HTMLButtonElement>("#import-file")?.addEventListener("click", 
 });
 
 function importedPartCard(part: PartDesign): string {
-  const material = illustrativeMaterials.find((profile) => profile.id === part.materialId) ?? illustrativeMaterials[0]!;
-  const properties = calculatePartMassProperties(part, material);
-  const holeCount = part.holePatterns.reduce((sum, feature) => sum + feature.rows * feature.columns, 0);
-  return `<article class="import-card"><div class="part-glyph">▱<span>⊙</span></div><div class="import-info"><div class="import-title"><h3>${escapeHtml(part.name)}</h3><span class="success-pill">IMPORTED</span></div><p>${(part.sketch.width_m * 1000).toFixed(1)} × ${(part.sketch.height_m * 1000).toFixed(1)} × ${(part.extrusion.thickness_m * 1000).toFixed(1)} mm · ${holeCount} holes · ${(properties.mass_kg * 1000).toFixed(2)} g</p><small>Material: ${escapeHtml(material.name)} · Parametric source kept for edits</small></div><a class="button secondary" href="${modelerUrl}" target="_blank" rel="noreferrer">Edit in Part Lab</a></article>`;
+  const material = resolveMaterial(part, illustrativeMaterials.find((profile) => profile.id === part.materialId) ?? illustrativeMaterials[0]!);
+  let summary: string;
+  try {
+    const mesh = backend!.buildMesh(part);
+    const properties = meshMassProperties(mesh, material.density_kg_m3);
+    const { min, max } = meshBounds(mesh);
+    const size = (low: number, high: number) => ((high - low) * 1000).toFixed(1);
+    summary = `${size(min.x, max.x)} × ${size(min.y, max.y)} × ${size(min.z, max.z)} mm · ${part.features.length} features · ${(properties.mass_kg * 1000).toFixed(2)} g`;
+  } catch (error) {
+    summary = `Geometry unavailable: ${escapeHtml(error instanceof Error ? error.message : "unknown error")}`;
+  }
+  return `<article class="import-card"><div class="part-glyph" aria-hidden="true">▱<span>⊙</span></div><div class="import-info"><div class="import-title"><h3>${escapeHtml(part.name)}</h3><span class="success-pill">IMPORTED</span></div><p>${summary}</p><small>Material: ${escapeHtml(material.name)} · Parametric source kept for edits</small></div><a class="button secondary" href="${modelerUrl}" target="_blank" rel="noreferrer">Edit in Part Lab</a></article>`;
 }
 
 function escapeHtml(value: string): string {

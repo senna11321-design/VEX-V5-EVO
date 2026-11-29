@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "calibrationStatus": "illustrative-template",
   "defaultPlate": {
     "id": "user.custom-plate",
@@ -11,5 +11,21 @@
   },
   "defaultHoleDiameter_m": 0.00635,
   "defaultMinimumWallThickness_m": 0.0012,
-  "holeMeshSegments": 48
+  "holeMeshSegments": 48,
+  "arcSegmentsPerTurn": 48,
+  "solver": {
+    "tolerance_m": 1e-10,
+    "maxIterations": 100,
+    "jacobianStep_m": 1e-7,
+    "initialDamping": 1e-6,
+    "rankTolerance": 1e-9
+  },
+  "geometryTolerance_m": 1e-9,
+  "print": {
+    "defaultMaxOverhangAngle_rad": 0.7853981633974483,
+    "defaultMinimumWeb_m": 0.0012,
+    "defaultOrientation": "flat",
+    "bedContactTolerance_m": 1e-6,
+    "note": "Overhang angle (45 degrees) and minimum web are illustrative slicer-style defaults; edit them for your printer."
+  }
 }

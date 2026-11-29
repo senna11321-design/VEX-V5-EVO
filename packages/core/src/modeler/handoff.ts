@@ -1,4 +1,5 @@
 import { strFromU8, strToU8 } from "fflate";
+import { loadPartDocument } from "./migrate.js";
 import { validatePartDesign } from "./part.js";
 import type { PartDesign } from "./types.js";
 
@@ -46,7 +47,5 @@ export function decodePartHandoffToken(token: string): PartDesign {
   if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
     throw new RangeError("part handoff does not contain a part document");
   }
-  const design = parsed as PartDesign;
-  validatePartDesign(design);
-  return design;
+  return loadPartDocument(parsed);
 }
