@@ -83,6 +83,16 @@ constraints allow it, and the rest of the sketch follows.
   - yield stress = σ_y and break stress = σ_UTS, from the material
   - a bending limit M = σ_y · b t² / 6, over the weakest plate section
 
+## Manufacturing (V5RC)
+
+Each part has a `manufacturing` setting:
+
+- **3D print:** V5RC R18 prohibits 3D printed Robot parts, so the robot
+  builder fails them in competition mode and only warns in practice mode.
+- **Cut plastic sheet:** for V5RC R24. The builder checks thickness
+  (≤ 0.070 in), sheet size (4 × 8 in), material (an R24 plastic; nylon among
+  the current presets), and the 12-piece limit.
+
 ## 3D-print checks
 
 All thresholds can be edited in the Print check tab. The defaults are

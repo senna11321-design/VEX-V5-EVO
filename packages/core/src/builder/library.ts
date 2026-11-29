@@ -1,5 +1,6 @@
 import partData from "../../data/parts/v5-parts.json";
 import kitData from "../../data/kits/v5-classroom-super-kit-276-7120.json";
+import defaultsData from "../../data/builder-defaults.json";
 import type { Vector3 } from "../physics/types.js";
 
 export type ValueStatus = "published" | "derived" | "placeholder";
@@ -53,6 +54,8 @@ export interface KitItem {
 export const partLibrary = partData.parts as readonly PartDefinition[];
 export const kitContents = kitData as { readonly sku: string; readonly name: string; readonly source: string; readonly items: readonly KitItem[] };
 export const holePitch_m = partData.pitch_m.value;
+/** Builder tolerances and grid step (data/builder-defaults.json). */
+export const builderDefaults = defaultsData;
 export const holeSize_m = partData.holeSize_m.value;
 
 const byId = new Map(partLibrary.map((part) => [part.id, part]));

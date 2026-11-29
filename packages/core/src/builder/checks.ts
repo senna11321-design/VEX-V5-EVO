@@ -203,6 +203,10 @@ export function checkAssembly(assembly: RobotAssembly, backend?: PartGeometryBac
       rule("R3", `Starting size is ${inches(size.x)} × ${inches(size.y)} × ${inches(size.z)}; it must fit ${inches(mx!)} × ${inches(my!)} × ${inches(mz!)}.`, "Fold or shorten mechanisms for the start, or cut structure.");
     }
     // SG2 / SG3: every declared pose (and the start).
+    // APPROXIMATION: Expansion is checked only at the starting pose and the
+    // poses the user declares (Description); the builder has no joint motion
+    // model yet (Reason). An intermediate position of a swinging mechanism
+    // that sticks out further is missed unless declared as a pose (Impact).
     const ground = start.min.z;
     for (const pose of [undefined, ...assembly.poses.map((entry) => entry.id)]) {
       const label = pose === undefined ? "starting pose" : `pose ${pose}`;
@@ -259,6 +263,7 @@ export function checkAssembly(assembly: RobotAssembly, backend?: PartGeometryBac
     const untagged = motors.filter((item) => item.instance.subsystem === undefined);
     if (untagged.length > 0) rule("R11", `${untagged.length} motor(s) have no subsystem, so R11 cannot be checked: ${untagged.map((item) => item.instance.id).join(", ")}.`, "Set each motor's subsystem: 2 for drive motors, 3 for mechanisms.", untagged.map((item) => item.instance.id));
     const drive = motors.filter((item) => item.instance.subsystem === 2);
+    if (drive.length > 0) rule("R11", "Check by hand that Subsystem 2 (drive) motors cannot be engaged to power anything except the mobile base; the builder does not model power transmission.", "Keep drive motors connected only to wheels or tracks.", drive.map((item) => item.instance.id), "info");
     const drivePower = power(drive);
     if (drivePower > limits.R11.maxSubsystem2Power_W) rule("R11", `Drive (Subsystem 2) motors total ${drivePower} W; the limit is ${limits.R11.maxSubsystem2Power_W} W.`, "Move a motor to a mechanism or use 5.5 W drive motors.", drive.map((item) => item.instance.id));
     // R16: only V5 parts.

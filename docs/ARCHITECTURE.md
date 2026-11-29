@@ -44,7 +44,16 @@ desktop shells compose implementations at startup.
   web and desktop adapters. Browser APIs and desktop IPC stay in this
   boundary. `FilePort` opens and saves only through user-mediated pickers and
   downloads.
-- Builder, game, scripting, and input remain future modules.
+- `packages/core/src/builder`: headless robot assembly with:
+  - the part library and kit data
+  - placement on hole grids
+  - fasteners and shafts
+  - physical and V5RC rule checks
+  - BOM, build order, mass, tipping, and drawing outputs
+
+  The UI lives in `apps/web/src/builder` (simulator `#/builder` route), with
+  a lazily loaded three.js view ([ADR 0004](./adr/0004-3d-renderer.md)).
+- Game, scripting, and input remain future modules.
 
 ## Headless core and host boundary
 

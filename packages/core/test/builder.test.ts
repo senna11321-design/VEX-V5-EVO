@@ -331,3 +331,23 @@ describe("part library data", () => {
     expect(Math.abs((areal * 4 * 25) / 0.252 - 1)).toBeLessThan(0.11);
   });
 });
+
+describe("attach helpers (keyboard attach path)", () => {
+  it("finds the motor mount screw position and suggests the shortest kit screw", async () => {
+    const { findAttachCandidates, findShaftCandidates } = await import("../src/index.js");
+    // Remove the lift motor's screw, then ask for candidates on the motor.
+    const robot = { ...sample, fasteners: sample.fasteners.filter((fastener) => fastener.id !== "screw-motor-lift") };
+    const candidates = findAttachCandidates(robot, "motor-lift");
+    const mount = candidates.find((candidate) => candidate.holes.some((ref) => ref.instance === "base" && ref.hole === "p8-5"));
+    expect(mount).toBeDefined();
+    // Head side is the base plate hole; the motor's threaded insert is the far end.
+    expect(mount!.holes).toEqual([{ instance: "base", hole: "p8-5" }, { instance: "motor-lift", hole: "m0" }]);
+    expect(mount!.threadedEnd).toBe(true);
+    expect(mount!.screwPartId).toBe("kit.no8-32-x-1-4in-star-drive-screws");
+    const fixed = { ...robot, fasteners: [...robot.fasteners, { id: "new", screwPartId: mount!.screwPartId!, holes: mount!.holes }] };
+    expect(checkAssembly(fixed).buildable).toBe(true);
+    // Shaft candidates: the front-right axle passes the motor socket and wheel hub.
+    const shaftHoles = findShaftCandidates({ ...sample, shafts: [] }, "shaft-wheel-front-right").map((candidate) => `${candidate.hole.instance}:${candidate.hole.hole}`);
+    expect(shaftHoles).toEqual(expect.arrayContaining(["motor-front-right:out", "wheel-front-right:hub"]));
+  });
+});

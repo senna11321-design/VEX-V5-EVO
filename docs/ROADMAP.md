@@ -2,8 +2,8 @@
 
 - [x] Step 0 — Architecture and scaffold (complete; Ubuntu, Windows, and macOS CI passed in [run 46179006096](https://github.com/senna11321-design/VEX-V5-EVO/actions/runs/46179006096))
 - [x] Step 1 — Physics core (complete; Ubuntu, Windows, and macOS CI passed in [run 46182724811](https://github.com/senna11321-design/VEX-V5-EVO/actions/runs/46182724811))
-- [ ] Step 2 — Part modeler (implementation complete; Ubuntu, Windows, and macOS CI passed in [run 46271329323](https://github.com/senna11321-design/VEX-V5-EVO/actions/runs/46271329323); awaiting owner review)
-- [ ] Step 3 — Robot assembly and buildability
+- [x] Step 2 — Part modeler (complete; merged in PR #4; Ubuntu, Windows, and macOS CI passed in [run 46271329323](https://github.com/senna11321-design/VEX-V5-EVO/actions/runs/46271329323))
+- [ ] Step 3 — Robot assembly and buildability (implementation complete; awaiting 3-OS CI and owner review)
 - [ ] Step 4 — Data-driven game platform
 - [ ] Step 5 — Coding API and controls
 - [ ] Step 6 — Calibration, packaging, and distribution
@@ -174,3 +174,99 @@ See [`LIMITATIONS.md`](./LIMITATIONS.md):
    propose the assembly, part-library, and buildability-checker design.
 3. Replace the bounding-box collider with kernel-mesh convex decomposition (or
    a compound of boxes) so holes and cuts affect contact.
+
+## Step 3 completion record
+
+### Summary
+
+- **Rule source:** the V5RC *Override* Game Manual v2.1 (2026-10-08),
+  Section 4 Robot rules and SG2/SG3, read from manuals.vex.com.
+- **Kit and part data:**
+  - The official contents list for kit 276-7120 is transcribed.
+  - Part geometry and masses come from VEX product pages, and every value is
+    tagged published, derived, or placeholder (see `BUILDER.md`).
+- **Battery check:** the Step 1 battery data was confirmed against VEX's spec
+  table (LiFePO4, 12.8 V).
+- **Part schema v3:** adds `manufacturing`, with a tested migration, because
+  R18 bans 3D printed Robot parts.
+  - Part Lab now explains R18 and R24.
+  - The builder checks sheet plastic against R24.
+- **Headless builder** (`packages/core/src/builder`):
+  - part library with holes on the 0.5 in grid, and a cut tool
+  - robot schema v2 with a v1 migration
+  - screws and shafts linked to specific holes
+  - attach suggestions
+- **Checks:**
+  - physical: hole alignment, screw grip, termination, shafts, floating
+    parts, interference, kit quantities, unmeasured data
+  - Override v2.1 rules: R3, SG2, SG3, R4, R6, R7 (manual), R10, R11, R12,
+    R16, R18, R22, R24, R28
+  - competition or practice mode
+- **Outputs:** BOM (CSV), build order, mass and centre of mass, static tipping
+  estimate, dimensioned SVG drawing, assembly STL. STEP is explained as
+  unavailable (ADR 0003).
+- **Builder UI** at simulator `#/builder`:
+  - three.js view ([ADR 0004](./adr/0004-3d-renderer.md))
+  - keyboard placement, attach dialog, navigable check results with manual
+    links
+  - undo/redo and autosave through ports
+- **Sample robot:** a sample drive base built by hole mating; it validates
+  buildable and legal.
+
+### How to run
+
+```sh
+npm ci
+npm run check
+npm run dev    # then open http://localhost:5173/#/builder
+```
+
+### What is tested
+
+`npm run check` passes locally: lint, typecheck, 124 tests, and both builds.
+`npm audit` reports 0 vulnerabilities.
+
+- **Rules:** one test per automated rule, including pass and fail cases where
+  the library allows them. R16 and R22 are data guards because no library
+  part violates them.
+- **Physical checks:** misaligned holes, short screw, missing nut, floating
+  part, overlap, over kit quantity, cut on electronics.
+- **Sample robot:** acceptance (buildable, legal, BOM counts checked by hand),
+  plus BOM/mass consistency.
+- **Tipping:** a hand-calculated base-plate case.
+- **Build order and outputs:** build order completeness, drawing, STL, STEP
+  explanation.
+- **Formats:** robot v1 → v2 and part v2 → v3 migrations, both JSON schemas.
+- **Attach helper.**
+- **Builder UI:** axe on every panel, plus keyboard select/move/rotate/attach/undo
+  with focus retention, the navigable checker, kit limits, autosave, exports,
+  and R18 on an imported part.
+- **Browser check:** the 3D view renders the sample, clicking a part selects
+  it, and real keyboard moves keep focus.
+- **CI:** Ubuntu, Windows, and macOS results are pending; they will be
+  recorded here once the pull request run completes.
+
+### Known limitations
+
+See [`LIMITATIONS.md`](./LIMITATIONS.md):
+
+- box geometry
+- placeholder part data, notably the 11 W motor's mass and size
+- static tipping estimate
+- expansion checked only at declared poses
+- many kit parts not yet modelled
+- R7 and the R11 drive-only clause checked by hand
+- no Q&A rulings or Legal Parts List import
+
+### Next three tasks
+
+1. Owner review of the Step 3 pull request and measurement of the placeholder
+   part values (motor, standoffs, nuts, wheels), so mass and tipping become
+   verified.
+2. Model the remaining kit parts (gussets, bearing blocks, sprockets and
+   chain, slides, sensors), and add hinge joints so poses come from joint
+   ranges.
+3. Step 4 Phase A: ask the owner to paste the Override Scoring and Specific
+   Game Rules sections and the field dimensions, then propose the game
+   platform design.
+

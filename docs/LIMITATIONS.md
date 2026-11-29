@@ -95,6 +95,71 @@
   included yet. Automated axe checks run in jsdom, so colour contrast and
   screen-reader behaviour still need the manual pass planned for Step 6.
 
+## Step 3 robot builder
+
+- **Box geometry.** APPROXIMATION in `builder/library.ts`: library parts are
+  unions of axis-aligned boxes. Holes are not carved, and bends have sharp
+  corners. Interference near bends and around shafts is conservative; shafts
+  linked through a part are exempt from the overlap check.
+- **Custom part shape.** APPROXIMATION in `builder/assembly.ts`: a Part Lab
+  part is its bounding box for size and interference. Material inside
+  cut-outs can be over-reported.
+- **Tipping estimate.** APPROXIMATION in `builder/outputs.ts`: static, for a
+  rigid robot on flat ground. It ignores suspension, wheel compliance, and
+  dynamic load transfer, so real robots can tip earlier under jerky driving.
+- **Expansion checks.** APPROXIMATION in `builder/checks.ts`: SG2/SG3 are
+  checked only at the starting pose and at user-declared poses. There is no
+  joint-motion model yet.
+- **Placeholder part data.** Values without a published source are marked
+  `placeholder` in `data/parts/v5-parts.json`, and the checker lists every
+  part that uses one. Main gaps:
+  - **11 W motor:** net mass and body size (only a 0.35 lb shipping weight,
+    including packaging, is published), plus its mounting-hole and output
+    positions
+  - **Hardware:** standoff, spacer, and shaft cross-sections; nut heights;
+    screw and hardware masses
+  - **Wheels and gears:** wheel widths, gear pitch diameters, and the 3.25 in
+    traction wheel mass
+  - **Radio:** size
+  - **License plate:** dimensions
+  - **Mounting holes:** every electronic part's mount uses one placeholder
+    threaded socket on the 0.5 in grid
+
+  Results that depend on these values are estimates; the sample robot's mass
+  is about 32 % placeholder. **Measure and replace these values.**
+- **Derived masses.** These are calculated rather than published:
+  - 1x2x1x15 and 1x2x1x25 steel C-channels: the published 1x2x1x35 mass
+    scaled by length
+  - 2x2x20 steel angle: the published 2x2x25 mass scaled by length
+  - 2x2x2x20 steel U-channel and 1x1x25 steel angle: areal steel mass derived
+    from the 1x5x1x25 C-channel; applied to the 2x2x25 angle, this method is
+    10 % above its published mass
+- **Kit motors.** The kit list says "V5 Smart Motors" without a wattage; they
+  are modelled as 11 W (276-4840). The 5.5 W motor (276-4842) and license
+  plates are offered as extras outside the kit.
+- **Parts not yet in the library.** Many kit lines have no geometry yet, so
+  they are not offered in the builder, for example:
+  - gussets, bearing blocks, sprockets and chain
+  - slides and claw
+  - lead screw, turntables, sensors
+  - the 2x2x14x20 angle
+  - cables
+- **Rule coverage.**
+  - Rules checked automatically: R3, SG2, SG3, R4, R6, R10, R11 (power and
+    subsystem tags), R12, R16, R18, R22, R24, R28.
+  - R7 and the R11 rule that drive motors only power the base are manual
+    inspection items.
+  - R16 relies on the library's `v5Legal` flag; the official V5 Legal Parts
+    List is not imported.
+  - No official Q&A rulings are applied.
+  - Rule data comes from manual v2.1 and must be updated when VEX publishes a
+    new version.
+- **Fastener tolerances.** Screw grip checks use placeholder nut heights. Hole
+  alignment allows 0.5 mm (`builder-defaults.json`).
+- **3D view.** The view needs WebGL; without it, every action still works from
+  the lists and inspector. Outline thickness may render as one pixel on some
+  GPUs, so selection is also shown in the placed-parts list and the inspector.
+
 ## Remaining platform and product work
 
 - The desktop platform adapter defines a restricted preload bridge contract;

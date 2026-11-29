@@ -1,0 +1,100 @@
+# Robot builder
+
+Open the simulator (`npm run dev`) and choose **Robot builder**, or go to
+`http://localhost:5173/#/builder`. On first open it loads a sample drive
+base; **New** starts empty.
+
+## Data sources
+
+| Data | File | Source |
+|---|---|---|
+| Kit contents (129 lines) | `packages/core/data/kits/v5-classroom-super-kit-276-7120.json` | Official Kit Contents list for 276-7120, read 2026-11-29 |
+| Part geometry and mass | `packages/core/data/parts/v5-parts.json` | VEX product pages (see each value's `source`) |
+| Rule limits | `packages/core/data/rules/v5rc-override-v2.1.json` | V5RC *Override* Game Manual v2.1 (2026-10-08): Section 4 and SG2/SG3 |
+| Tolerances | `packages/core/data/builder-defaults.json` | Project choices, documented in the file |
+
+Every physical value carries a status:
+
+- **published:** printed on the cited VEX page, for example:
+  - 0.046 in steel
+  - 0.182 in square holes on a 0.500 in pitch
+  - Brain 285 g and 4.0 × 5.5 × 1.3 in
+  - battery 350 g
+  - wheel and gear masses
+- **derived:** calculated from published values, with the method in the note.
+  - Example: 1x2x1x25 C-channel mass is the published 1x2x1x35 mass scaled by length.
+- **placeholder:** no source was found. It is used only so the geometry works.
+  - The checker lists every part that uses one, and mass outputs show the unmeasured share.
+  - Examples: 11 W motor mass and size, standoff width, nut height, wheel width, gear diameter.
+
+The rule file stores only rule IDs, numbers, one-line paraphrases, and links.
+Read the manual for the authoritative wording. No official Q&A rulings are
+applied yet.
+
+## Model
+
+- **Parts** are unions of boxes in part coordinates, with holes on the 0.5 in
+  grid (`w`, `a`, `b`, `p` hole ids) and threaded or shaft sockets.
+- **Placement:**
+  - Positions in metres; rotations in 90° steps (X, then Y, then Z).
+  - The keyboard moves one grid step (1/8 in) or one pitch (0.5 in with Shift).
+  - Moves are relative, so parts mated by holes stay aligned.
+- **Screws** are objects that pass through specific holes from the head side,
+  ending in a nut or a threaded socket.
+- **Shafts** are placed parts linked to the holes and sockets on their axis.
+- **Cut tool:** structure can be cut on 0.5 in increments, and mass scales with
+  length. Electronics cannot be cut (R28).
+- **Custom parts:**
+  - Part Lab parts are added from the simulator's imported part.
+  - 3D-printed parts fail R18 in competition mode.
+  - `sheet-plastic` parts are checked against R24: at most 12 pieces, each at most 0.070 in thick and 4 × 8 in, in a listed plastic.
+
+## Checks
+
+**Physical:**
+- hole alignment within 0.5 mm
+- screw grip length, and nut or threaded end
+- shaft alignment
+- parts not connected to the Brain's structure
+- overlapping parts
+- kit quantities
+- unmeasured data
+
+**Rules** (Override v2.1):
+- automated: R3, SG2, SG3, R4, R6, R10, R11 (power and subsystem tags), R12, R16, R18, R22, R24, R28
+- manual inspection notes: R7, and the R11 drive-only clause
+
+**Modes:** in practice mode, rule failures become warnings; physical and kit
+errors stay errors.
+
+## Outputs
+
+- **Bill of materials** (CSV): quantity used against the kit quantity; cut parts are listed separately.
+- **Build order:** breadth-first from the base structure over screws and shafts.
+- **Mass and centre of mass:** includes screws and nuts.
+- **Tipping risk:** for each edge of the ground-contact convex hull, θ = atan(d/h) and a = g·d/h (static; see `LIMITATIONS.md`).
+- **Dimensioned drawing** (SVG): top, front, and side views with overall sizes.
+- **Assembly STL:** box meshes in millimetres.
+- **STEP:** not available. ADR 0003 chose a mesh kernel with no B-rep.
+
+## Accessibility
+
+- Everything works without the 3D view: part list, placed-parts list,
+  inspector buttons, and keys.
+- **Keys** (with a placed part focused):
+  - arrows: move X/Y
+  - Page Up / Page Down: move Z
+  - Shift with a move key: steps of 0.5 in
+  - R / Shift+R / Alt+R: rotate about Z / X / Y
+  - F: attach (lists aligned holes with a suggested screw)
+  - Delete: delete
+  - Ctrl/Cmd+Z: undo; Ctrl/Cmd+Shift+Z: redo
+- Focus stays on the control you used after each edit.
+- Check results form a list. Choosing one selects the affected part and links
+  to the rule in the manual.
+- Severity is shown by symbol and text (✕ Error, ! Warning, ℹ Note) and by
+  border style, not by colour alone.
+- Edits and their check results are announced in a live region.
+- `apps/web/test/builder.test.ts` runs axe on every panel and covers the
+  keyboard path. Colour contrast and screen readers need the Step 6 manual
+  pass.

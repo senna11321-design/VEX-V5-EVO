@@ -53,6 +53,28 @@ leave room for future tools without coupling saved parts to a CAD kernel.
 Parametric part JSON is separate from STL/3MF mesh exports. See
 [`MODELER.md`](./MODELER.md).
 
+Part schema version 3 adds `manufacturing` (`"3d-print"` or
+`"sheet-plastic"`), because V5RC R18 prohibits 3D printed Robot parts and R24
+limits cut plastic sheet. `migratePartV2ToV3` defaults older parts to
+`"3d-print"`. The v2 schema is kept as
+[`schemas/modeler.v2.schema.json`](./schemas/modeler.v2.schema.json).
+
+Robot assemblies use schema version 2,
+[`schemas/robot-assembly.schema.json`](./schemas/robot-assembly.schema.json):
+
+- placed parts on a 90° rotation grid
+- screws through specific holes (`{instance, hole}` from the head side, plus
+  an optional nut)
+- shafts through holes
+- embedded custom parts
+- poses for expansion checks
+- a `competition` or `practice` rules mode
+
+`loadRobotAssembly` migrates the version 1 `robot` format above. Rotations
+must be multiples of 90°; v1 connections had no hole references, so they are
+kept under `extensions["evo.v1"]` and the parts show as unfastened. See
+[`BUILDER.md`](./BUILDER.md).
+
 The following examples demonstrate shape only. Their values are illustrative,
 not measured VEX part specifications, calibrated physical presets, or game
 rules.
