@@ -2,7 +2,7 @@
 
 - [x] Step 0 — Architecture and scaffold (complete; Ubuntu, Windows, and macOS CI passed in [run 46179006096](https://github.com/senna11321-design/VEX-V5-EVO/actions/runs/46179006096))
 - [x] Step 1 — Physics core (complete; Ubuntu, Windows, and macOS CI passed in [run 46182724811](https://github.com/senna11321-design/VEX-V5-EVO/actions/runs/46182724811))
-- [ ] Step 2 — Part modeler (implementation complete; awaiting 3-OS CI and owner review)
+- [ ] Step 2 — Part modeler (implementation complete; Ubuntu, Windows, and macOS CI passed in [run 46271329323](https://github.com/senna11321-design/VEX-V5-EVO/actions/runs/46271329323); awaiting owner review)
 - [ ] Step 3 — Robot assembly and buildability
 - [ ] Step 4 — Data-driven game platform
 - [ ] Step 5 — Coding API and controls
@@ -152,8 +152,8 @@ npm run modeler:benchmark  # kernel gate timing
 - **Browser check:** a filleted, pocketed, holed part was built in Part Lab
   and imported into the simulator. Mass agreed with the hand calculation
   (40.39 g).
-- **CI:** Ubuntu, Windows, and macOS results are pending; they will be
-  recorded here once the pull request run completes.
+- **CI:** the same check passed on Ubuntu, Windows, and macOS in
+  [CI run 46271329323](https://github.com/senna11321-design/VEX-V5-EVO/actions/runs/46271329323).
 
 ### Known limitations
 
@@ -169,7 +169,7 @@ See [`LIMITATIONS.md`](./LIMITATIONS.md):
 
 ### Next three tasks
 
-1. Owner review of the Step 2 pull request; record the green 3-OS CI run here.
+1. Owner review and merge of the Step 2 pull request.
 2. Step 3 Phase A: ask the owner to paste the current V5RC Robot rules, then
    propose the assembly, part-library, and buildability-checker design.
 3. Replace the bounding-box collider with kernel-mesh convex decomposition (or
