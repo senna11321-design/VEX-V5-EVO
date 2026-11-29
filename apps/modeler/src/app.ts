@@ -3,6 +3,7 @@ import {
   createDefaultPartDesign,
   defaultPrintCheckOptions,
   encodePartHandoffToken,
+  estimatePartDamageThresholds,
   evaluatePart,
   export3mf,
   exportBinaryStl,
@@ -329,7 +330,7 @@ export async function mountPartLab(options: PartLabOptions): Promise<PartLabHand
     let metrics = `<p class="helper-card">Mass properties are unavailable until the part builds.</p>`;
     if (mesh !== null) {
       const properties = meshMassProperties(mesh, material.density_kg_m3);
-      metrics = `<dl class="metric-grid"><div class="metric"><dt>Mass</dt><dd id="mass">${(properties.mass_kg * 1000).toFixed(2)} g</dd></div><div class="metric"><dt>Volume</dt><dd id="volume">${(properties.volume_m3 * 1e6).toFixed(3)} cm³</dd></div><div class="metric"><dt>Centre of mass</dt><dd id="com">${fmt(properties.centerOfMass_m.x)}, ${fmt(properties.centerOfMass_m.y)}, ${fmt(properties.centerOfMass_m.z)} mm</dd></div><div class="metric"><dt>I<sub>zz</sub></dt><dd>${(properties.inertia_kg_m2.zz * 1e6).toFixed(3)} kg·mm²</dd></div></dl>`;
+      metrics = `<dl class="metric-grid"><div class="metric"><dt>Mass</dt><dd id="mass">${(properties.mass_kg * 1000).toFixed(2)} g</dd></div><div class="metric"><dt>Volume</dt><dd id="volume">${(properties.volume_m3 * 1e6).toFixed(3)} cm³</dd></div><div class="metric"><dt>Centre of mass</dt><dd id="com">${fmt(properties.centerOfMass_m.x)}, ${fmt(properties.centerOfMass_m.y)}, ${fmt(properties.centerOfMass_m.z)} mm</dd></div><div class="metric"><dt>I<sub>zz</sub></dt><dd>${(properties.inertia_kg_m2.zz * 1e6).toFixed(3)} kg·mm²</dd></div></dl>${damageSummary(current, base)}`;
     }
     return `<div class="section-heading"><div><h2>Part properties</h2><p>Parametric part · ${current.features.length} features</p></div></div>
       <label class="field"><span>Part name</span><input data-edit="part-name" value="${escapeHtml(current.name)}" /></label>
@@ -962,6 +963,15 @@ function constraintRefs(constraint: SketchConstraint): string[] {
     case "vertical": return [constraint.line];
     case "radius": return [constraint.entity];
     default: return [constraint.a, constraint.b];
+  }
+}
+
+function damageSummary(design: PartDesign, material: Parameters<typeof estimatePartDamageThresholds>[1]): string {
+  try {
+    const estimate = estimatePartDamageThresholds(design, material);
+    return `<p class="helper-card">Damage model input (estimate): yields at ${(estimate.thresholds.yieldStress_Pa / 1e6).toFixed(1)} MPa, breaks at ${(estimate.thresholds.breakStress_Pa / 1e6).toFixed(1)} MPa, bending limit ${estimate.thresholds.bendMoment_Nm.toFixed(2)} N·m across the weakest ${fmt(estimate.section.netWidth_m)} × ${fmt(estimate.section.thickness_m)} mm section.</p>`;
+  } catch (error) {
+    return `<p class="helper-card">Damage limits unavailable: ${escapeHtml(errorMessage(error, "unknown error"))}</p>`;
   }
 }
 

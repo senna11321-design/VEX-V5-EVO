@@ -7,6 +7,7 @@ import {
   createDefaultPartDesign,
   decodePartHandoffToken,
   encodePartHandoffToken,
+  estimatePartDamageThresholds,
   holeCentersOf,
   illustrativeMaterials,
   loadManifoldBackend,
@@ -191,6 +192,23 @@ describe("part document v2", () => {
     expectClose(descriptor.dimensions_m.z, 0.00635);
     expectClose(descriptor.centerOfMassOffset_m!.z, 0, 0, 1e-8);
     expectClose(descriptor.mass_kg, calculatePartMassProperties(design, pla, manifold).mass_kg);
+  });
+});
+
+describe("material strength feeds the damage model", () => {
+  it("uses σ_y, σ_UTS and M = σ_y · b t² / 6 for the weakest section", () => {
+    // Default plate 101.6 × 50.8 × 6.35 mm, PLA σ_y = 35 MPa, σ_UTS = 50 MPa (illustrative).
+    // Weakest section: width 50.8 mm (bending about the long axis).
+    // S = 0.0508 · 0.00635² / 6 = 3.41394e-7 m³; M = 35e6 · S = 11.949 N·m
+    const plain = estimatePartDamageThresholds(createDefaultPartDesign(), pla);
+    expect(plain.thresholds.yieldStress_Pa).toBe(35e6);
+    expect(plain.thresholds.breakStress_Pa).toBe(50e6);
+    expect(plain.thresholds.bendMoment_Nm).toBeCloseTo((35e6 * 0.0508 * 0.00635 ** 2) / 6, 9);
+    // A 1 × 3 column of Ø4.5 mm holes along Y removes 3 · 4.5 = 13.5 mm from that section:
+    // b = 50.8 − 13.5 = 37.3 mm; M = 35e6 · 0.0373 · 0.00635² / 6 = 8.7735 N·m
+    const holed = estimatePartDamageThresholds(plate(0.1016, 0.0508, 0.00635, [makeVexHalfInchPattern("col", 1, 3, 0.0045)]), pla);
+    expect(holed.section.netWidth_m).toBeCloseTo(0.0373, 12);
+    expect(holed.thresholds.bendMoment_Nm).toBeCloseTo((35e6 * 0.0373 * 0.00635 ** 2) / 6, 9);
   });
 });
 

@@ -9,4 +9,5 @@ export * from "./manifold-backend.js";
 export * from "./printability.js";
 export * from "./migrate.js";
 export * from "./physics-bridge.js";
+export * from "./damage-bridge.js";
 export * from "./handoff.js";
