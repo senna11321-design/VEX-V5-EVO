@@ -999,9 +999,9 @@
       "cuttable": false,
       "size_m": [
         {
-          "value": 0.1143,
+          "value": 0.10795,
           "status": "placeholder",
-          "note": "Within R4: 4.0-4.5 in wide; set to your plate"
+          "note": "4.25 in, mid-range of R4 custom width 4.0-4.5 in; set to your plate"
         },
         {
           "value": 0.00318,

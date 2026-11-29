@@ -1,0 +1,94 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://evo-simulator.invalid/schemas/robot-assembly.schema.json",
+  "title": "EVO robot assembly, schema version 2",
+  "description": "Placed kit and custom parts on a 90-degree rotation grid, screws through specific holes, and shafts through specific holes. Lengths in metres. Version 1 robot documents (formats.schema.json `robot`) migrate with loadRobotAssembly.",
+  "type": "object",
+  "required": ["schemaVersion", "documentType", "id", "name", "ruleset", "mode", "instances", "fasteners", "shafts", "customParts", "poses"],
+  "properties": {
+    "schemaVersion": { "const": 2 },
+    "documentType": { "const": "evo-robot-assembly" },
+    "id": { "$ref": "#/$defs/id" },
+    "name": { "type": "string", "minLength": 1 },
+    "ruleset": { "const": "v5rc.override.v2.1" },
+    "mode": { "enum": ["competition", "practice"] },
+    "instances": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "partId", "position_m", "rotation"],
+        "properties": {
+          "id": { "$ref": "#/$defs/id" },
+          "partId": { "$ref": "#/$defs/id" },
+          "position_m": { "$ref": "#/$defs/vector" },
+          "rotation": { "$ref": "#/$defs/turns" },
+          "cutToHoles": { "type": "integer", "minimum": 1 },
+          "subsystem": { "enum": [1, 2, 3] },
+          "label": { "type": "string" }
+        },
+        "additionalProperties": false
+      }
+    },
+    "fasteners": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "screwPartId", "holes"],
+        "properties": {
+          "id": { "$ref": "#/$defs/id" },
+          "screwPartId": { "$ref": "#/$defs/id" },
+          "holes": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/holeRef" } },
+          "nutPartId": { "$ref": "#/$defs/id" }
+        },
+        "additionalProperties": false
+      }
+    },
+    "shafts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "shaftInstance", "holes"],
+        "properties": {
+          "id": { "$ref": "#/$defs/id" },
+          "shaftInstance": { "$ref": "#/$defs/id" },
+          "holes": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/holeRef" } }
+        },
+        "additionalProperties": false
+      }
+    },
+    "customParts": {
+      "type": "array",
+      "items": { "type": "object", "required": ["id", "design"], "properties": { "id": { "$ref": "#/$defs/id" }, "design": { "type": "object" } }, "additionalProperties": false }
+    },
+    "poses": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "overrides"],
+        "properties": {
+          "id": { "$ref": "#/$defs/id" },
+          "name": { "type": "string" },
+          "overrides": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["instance", "position_m", "rotation"],
+              "properties": { "instance": { "$ref": "#/$defs/id" }, "position_m": { "$ref": "#/$defs/vector" }, "rotation": { "$ref": "#/$defs/turns" } },
+              "additionalProperties": false
+            }
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "battery": { "type": "object" },
+    "extensions": { "type": "object" }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "id": { "type": "string", "minLength": 1 },
+    "vector": { "type": "object", "required": ["x", "y", "z"], "properties": { "x": { "type": "number" }, "y": { "type": "number" }, "z": { "type": "number" } }, "additionalProperties": false },
+    "turns": { "type": "array", "prefixItems": [{ "enum": [0, 1, 2, 3] }, { "enum": [0, 1, 2, 3] }, { "enum": [0, 1, 2, 3] }], "items": false, "minItems": 3 },
+    "holeRef": { "type": "object", "required": ["instance", "hole"], "properties": { "instance": { "$ref": "#/$defs/id" }, "hole": { "type": "string", "minLength": 1 } }, "additionalProperties": false }
+  }
+}
