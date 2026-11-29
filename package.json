@@ -18,6 +18,7 @@
     "dev": "npm run dev --workspace @evo/web",
     "modeler": "npm run dev --workspace @evo/modeler",
     "physics:demo": "tsx tools/physics-demo.ts",
+    "modeler:benchmark": "tsx tools/modeler-benchmark.ts",
     "check": "npm run lint && npm run typecheck && npm test && npm run build"
   },
   "devDependencies": {

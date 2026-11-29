@@ -44,6 +44,16 @@ export class ManifoldBackend implements PartGeometryBackend {
       return value;
     };
     try {
+      // Fast path: one extrude and only through cuts is a single 2D boolean
+      // followed by one extrusion; it gives the same solid as the 3D path.
+      const adds = operations.filter((operation) => operation.kind === "add");
+      if (adds.length === 1 && operations.every((operation) => operation.kind === "add" || (operation.z0_m <= 0 && operation.z1_m >= adds[0]!.z1_m))) {
+        const base = keep(new this.kernel.CrossSection(adds[0]!.loops.map(toContour), "EvenOdd"));
+        const tools = operations.filter((operation) => operation.kind === "subtract")
+          .map((operation) => keep(new this.kernel.CrossSection(operation.loops.map(toContour), "EvenOdd")));
+        const profile = tools.length === 0 ? base : keep(base.subtract(keep(this.kernel.CrossSection.union(tools))));
+        return toTriangleMesh(keep(profile.extrude(adds[0]!.z1_m * MM_PER_M)));
+      }
       let solid: Manifold | undefined;
       let pending: Manifold[] = [];
       const flush = (): void => {
@@ -66,24 +76,29 @@ export class ManifoldBackend implements PartGeometryBackend {
       if (solid === undefined || solid.isEmpty()) {
         throw new RangeError("the features remove the whole part; reduce the cuts or enlarge the extrude");
       }
-      const mesh = solid.getMesh();
-      const stride = mesh.numProp;
-      const vertices_m = Array.from({ length: mesh.vertProperties.length / stride }, (_, index) => ({
-        x: mesh.vertProperties[index * stride]! / MM_PER_M,
-        y: mesh.vertProperties[index * stride + 1]! / MM_PER_M,
-        z: mesh.vertProperties[index * stride + 2]! / MM_PER_M,
-      }));
-      const triangles = Array.from({ length: mesh.triVerts.length / 3 }, (_, index) => [
-        mesh.triVerts[index * 3]!,
-        mesh.triVerts[index * 3 + 1]!,
-        mesh.triVerts[index * 3 + 2]!,
-      ] as const);
-      return { vertices_m, triangles };
+      return toTriangleMesh(solid);
     } finally {
       // WASM objects are not garbage-collected; free every intermediate.
       for (const value of owned) value.delete();
     }
   }
+}
+
+function toTriangleMesh(solid: Manifold): TriangleMesh {
+  if (solid.isEmpty()) throw new RangeError("the features remove the whole part; reduce the cuts or enlarge the extrude");
+  const mesh = solid.getMesh();
+  const stride = mesh.numProp;
+  const vertices_m = Array.from({ length: mesh.vertProperties.length / stride }, (_, index) => ({
+    x: mesh.vertProperties[index * stride]! / MM_PER_M,
+    y: mesh.vertProperties[index * stride + 1]! / MM_PER_M,
+    z: mesh.vertProperties[index * stride + 2]! / MM_PER_M,
+  }));
+  const triangles = Array.from({ length: mesh.triVerts.length / 3 }, (_, index) => [
+    mesh.triVerts[index * 3]!,
+    mesh.triVerts[index * 3 + 1]!,
+    mesh.triVerts[index * 3 + 2]!,
+  ] as const);
+  return { vertices_m, triangles };
 }
 
 function toContour(loop: Polygon2): [number, number][] {
