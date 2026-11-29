@@ -15,15 +15,17 @@ import {
   type HolePatternFeature,
   type PartDesign,
 } from "@evo/core";
+import { createWebPlatform, fileText, textBytes } from "@evo/platform";
 import { unzipSync } from "fflate";
 import "./style.css";
 
 const AUTOSAVE_KEY = "evo.part-lab.autosave.v1";
+const platform = createWebPlatform();
 const modeler = new PolygonExtrusionBackend();
 const root = document.querySelector<HTMLElement>("#app");
 if (root === null) throw new Error("Part modeler root is missing");
 
-let design = loadAutosave();
+let design = createDefaultPartDesign();
 let activeFeatureId: string | null = null;
 const undoStack: PartDesign[] = [];
 let redoStack: PartDesign[] = [];
@@ -40,7 +42,6 @@ root.innerHTML = `
       <button class="button secondary" id="open-file">Open part</button>
       <button class="button secondary" id="save-file">Save part</button>
       <button class="button primary" id="import-simulator">↗ Import in simulator</button>
-      <input id="file-input" type="file" accept=".evopart.json,.json" hidden />
     </div>
   </header>
   <div class="workspace">
@@ -108,7 +109,6 @@ const $ = <T extends Element>(selector: string): T => {
 const mm = (meters: number): string => (meters * 1000).toFixed(2).replace(/\.00$/, "");
 const materialFor = (id: string) => illustrativeMaterials.find((material) => material.id === id) ?? illustrativeMaterials[0]!;
 const setInput = (id: string, value: string) => { $<HTMLInputElement>(`#${id}`).value = value; };
-const fileImport = $<HTMLInputElement>("#file-input");
 
 function render(): void {
   validatePartDesign(design);
@@ -232,24 +232,24 @@ function updateFeature(update: (feature: HolePatternFeature) => HolePatternFeatu
   }));
 }
 
-function saveFile(): void {
-  download(new Blob([JSON.stringify(design, null, 2)], { type: "application/vnd.evo.part+json" }), `${slug(design.name)}.evopart.json`);
+async function saveFile(): Promise<void> {
+  await platform.files.save({ suggestedName: `${slug(design.name)}.evopart.json`, mimeType: "application/vnd.evo.part+json", bytes: textBytes(JSON.stringify(design, null, 2)) });
   toast("Editable part file saved");
 }
 
-function exportStl(): void {
+async function exportStl(): Promise<void> {
   const mesh = modeler.buildMesh(design);
   const bytes = exportBinaryStl(mesh);
-  download(new Blob([Uint8Array.from(bytes).buffer], { type: "model/stl" }), `${slug(design.name)}.stl`);
+  await platform.files.save({ suggestedName: `${slug(design.name)}.stl`, mimeType: "model/stl", bytes });
   toast(`STL exported · ${mesh.triangles.length.toLocaleString()} triangles`);
 }
 
-function export3mfFile(): void {
+async function export3mfFile(): Promise<void> {
   const mesh = modeler.buildMesh(design);
   const bytes = export3mf(mesh, design.name);
   const archive = unzipSync(bytes);
   if (archive["3D/3dmodel.model"] === undefined) throw new Error("3MF package validation failed");
-  download(new Blob([Uint8Array.from(bytes).buffer], { type: "model/3mf" }), `${slug(design.name)}.3mf`);
+  await platform.files.save({ suggestedName: `${slug(design.name)}.3mf`, mimeType: "model/3mf", bytes });
   toast(`3MF exported · ${mesh.triangles.length.toLocaleString()} triangles`);
 }
 
@@ -276,34 +276,27 @@ function simulatorUrl(): string {
   return fallback.toString();
 }
 
-function download(blob: Blob, fileName: string): void {
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = fileName;
-  anchor.click();
-  URL.revokeObjectURL(url);
-}
-
 function queueAutosave(): void {
   window.clearTimeout(saveTimer);
   $<HTMLElement>("#save-status").textContent = "Saving…";
   saveTimer = window.setTimeout(() => {
-    localStorage.setItem(AUTOSAVE_KEY, JSON.stringify(design));
-    $<HTMLElement>("#save-status").textContent = "Saved locally";
+    platform.storage.write(AUTOSAVE_KEY, JSON.stringify(design)).then(
+      () => { $<HTMLElement>("#save-status").textContent = "Saved locally"; },
+      () => { $<HTMLElement>("#save-status").textContent = "Not saved: browser storage is full or blocked. Save the part file to keep your work."; },
+    );
   }, 350);
 }
 
-function loadAutosave(): PartDesign {
+async function loadAutosave(): Promise<PartDesign> {
   try {
-    const stored = localStorage.getItem(AUTOSAVE_KEY);
+    const stored = await platform.storage.read(AUTOSAVE_KEY);
     if (stored !== null) {
       const parsed = JSON.parse(stored) as PartDesign;
       validatePartDesign(parsed);
       return parsed;
     }
   } catch {
-    localStorage.removeItem(AUTOSAVE_KEY);
+    await platform.storage.remove(AUTOSAVE_KEY);
   }
   return createDefaultPartDesign();
 }
@@ -423,12 +416,11 @@ document.addEventListener("keydown", (event) => {
     $<HTMLElement>("#redo").click();
   }
 });
-$<HTMLElement>("#open-file").addEventListener("click", () => fileImport.click());
-fileImport.addEventListener("change", async () => {
-  const file = fileImport.files?.[0];
-  if (file === undefined) return;
+$<HTMLElement>("#open-file").addEventListener("click", async () => {
+  const file = await platform.files.open({ accept: [".evopart.json", ".json"] });
+  if (file === null) return;
   try {
-    const opened = JSON.parse(await file.text()) as PartDesign;
+    const opened = JSON.parse(fileText(file)) as PartDesign;
     validatePartDesign(opened);
     pushUndo();
     design = opened;
@@ -438,11 +430,12 @@ fileImport.addEventListener("change", async () => {
   } catch (error) {
     toast(error instanceof Error ? error.message : "Could not open this part file");
   }
-  fileImport.value = "";
 });
-$<HTMLElement>("#save-file").addEventListener("click", saveFile);
-$<HTMLElement>("#export-stl").addEventListener("click", exportStl);
-$<HTMLElement>("#export-3mf").addEventListener("click", export3mfFile);
+for (const [id, action] of [["#save-file", saveFile], ["#export-stl", exportStl], ["#export-3mf", export3mfFile]] as const) {
+  $<HTMLElement>(id).addEventListener("click", () => {
+    action().catch((error: unknown) => toast(`Could not save the file: ${error instanceof Error ? error.message : "unknown error"}. Check browser download permissions and try again.`));
+  });
+}
 $<HTMLElement>("#import-simulator").addEventListener("click", importInSimulator);
 $<HTMLElement>("#tab-print").addEventListener("click", (event) => {
   root!.querySelectorAll(".tab").forEach((tab) => tab.classList.remove("selected"));
@@ -468,5 +461,8 @@ let zoom = 1;
 $<HTMLElement>("#zoom-in").addEventListener("click", () => { zoom = Math.min(zoom * 1.15, 2.5); $<SVGSVGElement>("#part-view").style.transform = `scale(${zoom})`; });
 $<HTMLElement>("#zoom-out").addEventListener("click", () => { zoom = Math.max(zoom / 1.15, 0.5); $<SVGSVGElement>("#part-view").style.transform = `scale(${zoom})`; });
 $<HTMLElement>("#zoom-reset").addEventListener("click", () => { zoom = 1; $<SVGSVGElement>("#part-view").style.transform = ""; });
-render();
-updateHistoryButtons();
+void loadAutosave().then((restored) => {
+  design = restored;
+  render();
+  updateHistoryButtons();
+});
