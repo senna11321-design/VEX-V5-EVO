@@ -3,7 +3,7 @@
 - [x] Step 0 — Architecture and scaffold (complete; Ubuntu, Windows, and macOS CI passed in [run 46179006096](https://github.com/senna11321-design/VEX-V5-EVO/actions/runs/46179006096))
 - [x] Step 1 — Physics core (complete; Ubuntu, Windows, and macOS CI passed in [run 46182724811](https://github.com/senna11321-design/VEX-V5-EVO/actions/runs/46182724811))
 - [x] Step 2 — Part modeler (complete; merged in PR #4; Ubuntu, Windows, and macOS CI passed in [run 46271329323](https://github.com/senna11321-design/VEX-V5-EVO/actions/runs/46271329323))
-- [ ] Step 3 — Robot assembly and buildability (implementation complete; awaiting 3-OS CI and owner review)
+- [ ] Step 3 — Robot assembly and buildability (implementation complete; Ubuntu, Windows, and macOS CI passed in [run 46275351084](https://github.com/senna11321-design/VEX-V5-EVO/actions/runs/46275351084); awaiting owner review)
 - [ ] Step 4 — Data-driven game platform
 - [ ] Step 5 — Coding API and controls
 - [ ] Step 6 — Calibration, packaging, and distribution
@@ -243,8 +243,8 @@ npm run dev    # then open http://localhost:5173/#/builder
   and R18 on an imported part.
 - **Browser check:** the 3D view renders the sample, clicking a part selects
   it, and real keyboard moves keep focus.
-- **CI:** Ubuntu, Windows, and macOS results are pending; they will be
-  recorded here once the pull request run completes.
+- **CI:** the same check passed on Ubuntu, Windows, and macOS in
+  [CI run 46275351084](https://github.com/senna11321-design/VEX-V5-EVO/actions/runs/46275351084).
 
 ### Known limitations
 
