@@ -2,7 +2,7 @@
 
 - [x] Step 0 — Architecture and scaffold (complete; Ubuntu, Windows, and macOS CI passed in [run 46179006096](https://github.com/senna11321-design/VEX-V5-EVO/actions/runs/46179006096))
 - [x] Step 1 — Physics core (complete; Ubuntu, Windows, and macOS CI passed in [run 46182724811](https://github.com/senna11321-design/VEX-V5-EVO/actions/runs/46182724811))
-- [ ] Step 2 — Part modeler (in progress; standalone app and starter geometry workflow implemented)
+- [ ] Step 2 — Part modeler (implementation complete; awaiting 3-OS CI and owner review)
 - [ ] Step 3 — Robot assembly and buildability
 - [ ] Step 4 — Data-driven game platform
 - [ ] Step 5 — Coding API and controls
@@ -91,64 +91,86 @@ ongoing regression checks.
    data to replace synthetic fixture parameters.
 3. Step 2 modeler consumes the kernel-neutral mass/center-of-mass boundary added to the physics core.
 
-## Step 2 progress record
+## Step 2 completion record
 
 ### Summary
 
-Started an independent `@evo/modeler` browser app with editable rectangle sketch
-dimensions, extrusion, VEX 0.5-inch-pitch hole patterns, material presets and
-overrides, mass properties, undo/redo, local autosave, part JSON open/save,
-binary STL and 3MF export, and adjustable wall/hole-clearance checks. Its
-versioned parametric part file preserves namespaced extension data. The EVO
-Simulator accepts the design from the modeler's one-click import button and
-lists its dimensions and mass.
-
-Added a kernel-neutral triangle mesh / geometry-backend contract and a part to
-physics adapter. Step 1's body adapter now accepts part mass, center-of-mass
-offset, and diagonal inertia while keeping the collider aligned to the geometry
-origin.
+- **Kernel decision (ADR 0003).** The OpenCascade candidate passed licence,
+  size, and feature checks. It failed the approved 500 ms rebuild target at
+  2.45–3.04 s for a 200-hole plate. Part Lab therefore uses the documented
+  fallback: manifold-3d (Apache-2.0), lazy-loaded, with the Earcut backend as
+  a no-WASM fallback.
+- **Part format v2.** Parts are kernel-neutral: constrained sketches (lines,
+  arcs, circles), then extrude, through or blind cut, hole, hole pattern
+  (VEX 0.5 in helper), and sketch-corner fillet features. A tested v1 → v2
+  migration is included.
+- **Sketch solver.** It reports degrees of freedom and redundant or
+  conflicting constraints. A moved point is held where you put it.
+- **Calculated properties.** Mass, centre of mass, and inertia come from the
+  mesh. Hole volumes are exact (area-preserving circles).
+- **Damage limits.** Material strength now feeds damage-model thresholds.
+- **Print checks.** Wall/floor thickness, minimum web, overhang by print
+  orientation, and #8-32 screw clearance. The thread diameter is sourced; the
+  clearance diameter is illustrative.
+- **Files and storage.** `FilePort` added. Both apps now store and load files
+  only through platform ports, and an ESLint rule enforces this.
+- **Part Lab rebuilt.** It now uses the feature graph, with:
+  - a sketch editor and feature inspector
+  - keyboard point nudging and tab navigation
+  - live-region announcements
+  - undo/redo and autosave
+- **Simulator.** It migrates imported parts and shows mesh-derived dimensions
+  and mass.
 
 ### How to run
 
-Run the simulator and modeler independently in separate terminals:
-
 ```sh
-npm run dev
-npm run modeler
+npm ci
+npm run check
+npm run modeler            # http://localhost:5174
+npm run dev                # simulator, http://localhost:5173
+npm run modeler:benchmark  # kernel gate timing
 ```
-
-The simulator runs at `http://localhost:5173`; EVO Part Lab runs at
-`http://localhost:5174`. In Part Lab, click **Import in simulator** to open the
-simulator with the current editable part. `VITE_MODELER_URL` and
-`VITE_SIMULATOR_URL` can set deployment URLs. `npm run check` builds both apps.
 
 ### What is tested
 
-- The current local suite passes lint, typecheck, 51 tests, and both production
-  builds. It also passes the dependency audit.
-- Hand-calculated checks cover volume, material-based mass, center of mass,
-  inertia, and removed hole volume. Other tests check hole pitch and overlap,
-  closed mesh edges, STL units/length, 3MF package contents, schema validation,
-  and Rapier center-of-mass placement.
-- Both dev servers returned their app and transformed TypeScript entry points.
-- Ubuntu, Windows, and macOS CI pass for this in-progress Step 2 branch in [run 46186385318](https://github.com/senna11321-design/VEX-V5-EVO/actions/runs/46186385318).
+`npm run check` passes locally: lint, typecheck, 83 tests, and both builds.
+
+- **Hand-calculated geometry:** plate volume, mass, and box inertia; hole
+  volume and centre-of-mass shift; L-shape centroid; blind-pocket centroid;
+  fillet area loss; circle-cut equals hole.
+- **Damage limits:** bending limits.
+- **Solver:** states, drag semantics, and determinism.
+- **Formats:** v1 → v2 migration, both JSON schemas, and save → load
+  identity.
+- **Exports:** STL and 3MF re-parsed with three.js and with JSZip +
+  fast-xml-parser, with volume and bounds compared.
+- **Print checks:** each check.
+- **Editor:** axe-core runs on every panel, plus keyboard tab, nudge, and
+  undo/redo paths, an invalid-edit rejection, autosave/file ports, and a v1
+  autosave restore.
+- **Browser check:** a filleted, pocketed, holed part was built in Part Lab
+  and imported into the simulator. Mass agreed with the hand calculation
+  (40.39 g).
+- **CI:** Ubuntu, Windows, and macOS results are pending; they will be
+  recorded here once the pull request run completes.
 
 ### Known limitations
 
-See [`LIMITATIONS.md`](./LIMITATIONS.md). The current modeler supports a
-rectangular plate extruded through thickness with circular through-hole
-patterns. It does not yet provide a general sketch editor, cuts, fillets, STEP
-export, arbitrary solids, or kernel-backed B-rep geometry. Printability checks
-are partial; overhang analysis is explicitly marked not analyzed. Material
-presets are illustrative, editable values, not verified printer/material test
-data. Imported parts are cataloged by the simulator shell; robot assembly is
-Step 3.
+See [`LIMITATIONS.md`](./LIMITATIONS.md):
+
+- prismatic features only
+- no STEP export
+- bounding-box collider
+- illustrative print and material values
+- estimated bending limit
+- form-driven sketch editing (no freehand drawing yet)
+- manual contrast and screen-reader pass deferred to Step 6
 
 ### Next three tasks
 
-1. Evaluate and select a CAD kernel after verifying licensing, browser bundle
-   size, sketch/extrude/cut/fillet APIs, and export coverage.
-2. Extend the editable feature graph with sketch entities, cutouts, and fillets
-   while preserving the versioned document and undo/redo contracts.
-3. Replace the bounding-box physics collider with kernel-derived collision
-   geometry and verify exported geometry round-trips in independent tooling.
+1. Owner review of the Step 2 pull request; record the green 3-OS CI run here.
+2. Step 3 Phase A: ask the owner to paste the current V5RC Robot rules, then
+   propose the assembly, part-library, and buildability-checker design.
+3. Replace the bounding-box collider with kernel-mesh convex decomposition (or
+   a compound of boxes) so holes and cuts affect contact.

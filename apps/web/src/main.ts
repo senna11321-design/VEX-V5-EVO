@@ -96,7 +96,7 @@ function importedPartCard(part: PartDesign): string {
     const mesh = backend!.buildMesh(part);
     const properties = meshMassProperties(mesh, material.density_kg_m3);
     const { min, max } = meshBounds(mesh);
-    const size = (low: number, high: number) => ((high - low) * 1000).toFixed(1);
+    const size = (low: number, high: number) => ((high - low) * 1000).toFixed(2);
     summary = `${size(min.x, max.x)} × ${size(min.y, max.y)} × ${size(min.z, max.z)} mm · ${part.features.length} features · ${(properties.mass_kg * 1000).toFixed(2)} g`;
   } catch (error) {
     summary = `Geometry unavailable: ${escapeHtml(error instanceof Error ? error.message : "unknown error")}`;

@@ -29,34 +29,71 @@
 - No VEX controller connection, VEXcode VR synchronization, WebSerial, WebHID,
   real-world calibration workflow, or production installer is implemented.
 
-## Step 2 part modeler (in progress)
+## Step 2 part modeler
 
-- The separate Part Lab app currently supports a centered rectangular sketch,
-  linear extrusion, and circular through-hole patterns. General sketch curves,
-  arbitrary cuts, fillets, STEP export/import, assemblies, and B-rep editing are
-  not implemented yet.
-- STL and 3MF exports are triangulated meshes. Circular holes use polygon
-  tessellation, so their edges are faceted. The modeler does not yet ingest or
-  export a native CAD-kernel document.
-- Calculated mass, center of mass, and inertia diagonals account for modeled
-  holes with uniform density. Products of inertia are not passed into Rapier.
-  Collision uses the full rectangular bounding box, filling holes; contact can
-  therefore differ until kernel-derived collision geometry is added.
-- Physics clients that provide a center-of-mass offset without explicit inertia
-  get a box-based inertia approximation.
-- PLA/PETG/nylon material profiles and the starter plate are illustrative,
-  editable examples, not measured print or VEX part properties. Strength also
-  depends on print orientation, infill, manufacturer, and settings.
-- Print checks cover an adjustable extrusion thickness threshold and hole-edge
-  clearance. Overhang analysis reports `not-analyzed`; slicer-specific support,
-  bridges, screw clearance, and machine settings are not modeled.
-- One-click simulator import transfers compact parametric JSON in a URL
-  fragment. Configure `VITE_MODELER_URL` and `VITE_SIMULATOR_URL` for deployment.
-  Oversized payloads use the simulator's `.evopart.json` file import control.
-  The simulator stores imported parts locally but does not yet assemble them
-  into a robot.
-- The modeler and simulator are independently built web apps. No desktop
-  installer or offline/PWA package is included yet.
+- **Kernel scope (ADR 0003).** The OpenCascade gate failed on rebuild time,
+  so Part Lab uses manifold-3d. Every feature is prismatic along +Z: extrude,
+  through or blind cut, hole, hole pattern, and sketch-corner fillet.
+  - Not supported: revolves, lofts, sweeps, 3D edge fillets or chamfers,
+    drafts, and shells.
+  - Not supported: STEP import or export, and B-rep editing.
+  - Not supported: sketches on planes other than XY.
+- **No-WASM fallback.** If the manifold kernel fails to load, the Earcut
+  fallback supports only one extrude with through holes and through cuts. The
+  app shows a warning.
+- **Arc tessellation.** APPROXIMATION in `sketch.ts`: arcs are meshed with 48
+  chords per full turn. A region loses at most the sagitta r(1 − cos(π/48)),
+  about 0.2 % of r, per chord.
+- **Circle tessellation.** APPROXIMATION in `sketch.ts`: circles are meshed as
+  48-sided area-preserving polygons.
+  - Volume and mass are exact.
+  - Second moments differ from a true circle by under 0.1 %.
+  - The boundary deviates by at most r(√(θ/sin θ) − cos(θ/2)), θ = 2π/48,
+    about 0.16 % of r.
+- **Float32 vertices.** The kernel returns float32 vertices, so mesh-derived
+  properties carry a relative error of about 1e-7. Tests use a stated 1e-6
+  relative tolerance.
+- **Collision shape.** APPROXIMATION in `physics-bridge.ts`: Rapier receives
+  the part's bounding box, so holes and cuts are filled for contact.
+- **Inertia products.** APPROXIMATION in `physics-bridge.ts`: only the inertia
+  diagonal is passed to Rapier; products of inertia are dropped.
+- **Box-based inertia.** APPROXIMATION in `rapier-world.ts`: physics clients
+  that give a centre-of-mass offset without explicit inertia get a box-based
+  inertia.
+- **Damage limits.** APPROXIMATION in `damage-bridge.ts`: the damage model's
+  bending limit uses M = σ_y · b t² / 6 over an estimated weakest plate
+  section.
+  - Ignored: notches, fillets, layer adhesion, in-plane bending, and hole
+    bearing/tear-out.
+  - Real printed parts can fail earlier. FEA is out of scope.
+- **Illustrative values.** These are editable examples, not measured print or
+  VEX part properties:
+  - the PLA/PETG/nylon profiles
+  - the 45° overhang and 1.2 mm wall/web defaults
+  - the #8-32 clearance-hole diameter (from a secondary drill chart, not
+    checked against ASME B18.2.8)
+
+  Strength also depends on print orientation, infill, manufacturer, and
+  settings. The #8-32 thread diameter is sourced from the VEX Library.
+- **Print checks.** The overhang check uses mesh face normals for three fixed
+  orientations. It does not model bridges, supports, first-layer squish, or
+  slicer settings.
+- **Sketch solver.** The solver is numeric. Redundancy and degrees of freedom
+  come from the numeric Jacobian rank, which can misjudge nearly singular
+  sketches. Over-constrained sketches that still solve are accepted with a
+  warning.
+- **Sketch editing UI.** Geometry is placed with numeric fields and the
+  keyboard. There is no freehand mouse drawing or point dragging yet; clicking
+  a point in the view selects it.
+- **Simulator hand-off.** One-click import sends compact parametric JSON in a
+  URL fragment. Configure `VITE_MODELER_URL` and `VITE_SIMULATOR_URL` for
+  deployment. Oversized payloads use the simulator's `.evopart.json` import
+  control. The simulator stores imported parts locally but does not yet
+  assemble them into a robot (Step 3).
+- **Packaging and accessibility checks.** The modeler and simulator are
+  independently built web apps; no desktop installer or offline/PWA package is
+  included yet. Automated axe checks run in jsdom, so colour contrast and
+  screen-reader behaviour still need the manual pass planned for Step 6.
 
 ## Remaining platform and product work
 
