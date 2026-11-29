@@ -24,6 +24,7 @@
     "yieldStrength_Pa": 45000000,
     "ultimateTensileStrength_Pa": 70000000,
     "ultimateShearStrength_Pa": 35000000,
-    "calibrationStatus": "illustrative"
+    "calibrationStatus": "illustrative",
+    "r24PlasticType": "nylon"
   }
 ]

@@ -334,6 +334,8 @@ export async function mountPartLab(options: PartLabOptions): Promise<PartLabHand
     }
     return `<div class="section-heading"><div><h2>Part properties</h2><p>Parametric part · ${current.features.length} features</p></div></div>
       <label class="field"><span>Part name</span><input data-edit="part-name" value="${escapeHtml(current.name)}" /></label>
+      <label class="field"><span>Manufacturing</span><select data-edit="manufacturing"><option value="3d-print" ${current.manufacturing === "3d-print" ? "selected" : ""}>3D print (not legal on V5RC robots, R18)</option><option value="sheet-plastic" ${current.manufacturing === "sheet-plastic" ? "selected" : ""}>Cut plastic sheet (V5RC R24)</option></select></label>
+      ${current.manufacturing === "sheet-plastic" ? `<p class="helper-card">V5RC R24: one flat piece up to 0.070 in (1.78 mm) thick that fits 4 × 8 in, in a listed plastic${material.r24PlasticType === undefined ? ". The selected material is not on the R24 list; choose nylon or another listed plastic." : ` (${escapeHtml(material.r24PlasticType)}).`} The robot builder counts it toward the 12-piece limit.</p>` : `<p class="helper-card">V5RC R18 prohibits 3D printed Robot parts. Printed parts can be used in practice mode only.</p>`}
       <h3 class="field-group-title">MATERIAL <span>DATA-DRIVEN</span></h3>
       <label class="field"><span>Preset</span><select data-edit="material">${illustrativeMaterials.map((entry) => `<option value="${escapeHtml(entry.id)}" ${entry.id === current.materialId ? "selected" : ""}>${escapeHtml(entry.name)}</option>`).join("")}</select></label>
       <div class="field-grid">
@@ -582,6 +584,9 @@ export async function mountPartLab(options: PartLabOptions): Promise<PartLabHand
         if (name) apply({ ...design(), name }, "Part renamed.");
         return;
       }
+      case "manufacturing":
+        apply({ ...design(), manufacturing: input.value as PartDesign["manufacturing"] }, `Manufacturing set to ${input.value}.`);
+        return;
       case "material":
         apply({ ...design(), materialId: input.value, materialOverrides: undefined }, "Material preset changed.");
         return;

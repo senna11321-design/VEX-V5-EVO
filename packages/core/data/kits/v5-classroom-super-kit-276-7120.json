@@ -1,0 +1,785 @@
+{
+  "schemaVersion": 1,
+  "id": "vex.v5-classroom-super-kit.276-7120",
+  "name": "VEX V5 Classroom Super Kit",
+  "sku": "276-7120",
+  "source": "https://www.vexrobotics.com/v5-classroom-super-kit.html#attr-vex_kit_contents",
+  "retrieved": "2026-11-29",
+  "note": "Line items transcribed from the official Kit Contents list. Part ids are EVO identifiers; geometry and mass live in data/parts.",
+  "items": [
+    {
+      "partId": "kit.v5-robot-brain",
+      "name": "V5 Robot Brain",
+      "quantity": 1,
+      "category": "Electronics"
+    },
+    {
+      "partId": "kit.v5-controller",
+      "name": "V5 Controller",
+      "quantity": 1,
+      "category": "Electronics"
+    },
+    {
+      "partId": "kit.v5-robot-radio",
+      "name": "V5 Robot Radio",
+      "quantity": 1,
+      "category": "Electronics"
+    },
+    {
+      "partId": "kit.v5-robot-battery-li-ion-1100mah",
+      "name": "V5 Robot Battery Li-Ion 1100mAh",
+      "quantity": 1,
+      "category": "Electronics"
+    },
+    {
+      "partId": "kit.v5-robot-battery-cable",
+      "name": "V5 Robot Battery Cable",
+      "quantity": 1,
+      "category": "Electronics"
+    },
+    {
+      "partId": "kit.v5-robot-battery-charger",
+      "name": "V5 Robot Battery Charger",
+      "quantity": 1,
+      "category": "Electronics"
+    },
+    {
+      "partId": "kit.v5-smart-motors",
+      "name": "V5 Smart Motors",
+      "quantity": 6,
+      "category": "Electronics"
+    },
+    {
+      "partId": "kit.bumper-switch-v2",
+      "name": "Bumper Switch v2",
+      "quantity": 4,
+      "category": "Electronics"
+    },
+    {
+      "partId": "kit.ai-vision-sensor",
+      "name": "AI Vision Sensor",
+      "quantity": 1,
+      "category": "Electronics"
+    },
+    {
+      "partId": "kit.200mm-smart-cables",
+      "name": "200mm Smart Cables",
+      "quantity": 2,
+      "category": "Electronics"
+    },
+    {
+      "partId": "kit.300mm-smart-cables",
+      "name": "300mm Smart Cables",
+      "quantity": 4,
+      "category": "Electronics"
+    },
+    {
+      "partId": "kit.600mm-smart-cables",
+      "name": "600mm Smart Cables",
+      "quantity": 2,
+      "category": "Electronics"
+    },
+    {
+      "partId": "kit.900mm-smart-cables",
+      "name": "900mm Smart Cables",
+      "quantity": 1,
+      "category": "Electronics"
+    },
+    {
+      "partId": "kit.6in-3-wire-cables",
+      "name": "6\" 3-Wire Cables",
+      "quantity": 2,
+      "category": "Electronics"
+    },
+    {
+      "partId": "kit.12in-3-wire-cables",
+      "name": "12\" 3-Wire Cables",
+      "quantity": 2,
+      "category": "Electronics"
+    },
+    {
+      "partId": "kit.24in-3-wire-cable",
+      "name": "24\" 3-Wire Cable",
+      "quantity": 1,
+      "category": "Electronics"
+    },
+    {
+      "partId": "kit.36in-3-wire-cable",
+      "name": "36\" 3-Wire Cable",
+      "quantity": 1,
+      "category": "Electronics"
+    },
+    {
+      "partId": "kit.6in-y-cables",
+      "name": "6\" Y-Cables",
+      "quantity": 2,
+      "category": "Electronics"
+    },
+    {
+      "partId": "kit.ultrasonic-range-finder",
+      "name": "Ultrasonic Range Finder",
+      "quantity": 1,
+      "category": "Electronics"
+    },
+    {
+      "partId": "kit.potentiometers",
+      "name": "Potentiometers",
+      "quantity": 2,
+      "category": "Electronics"
+    },
+    {
+      "partId": "kit.usb-a-to-micro-cable",
+      "name": "USB A to Micro Cable",
+      "quantity": 1,
+      "category": "Electronics"
+    },
+    {
+      "partId": "kit.2in-shafts",
+      "name": "2\" Shafts",
+      "quantity": 4,
+      "category": "Motion"
+    },
+    {
+      "partId": "kit.3in-shafts",
+      "name": "3\" Shafts",
+      "quantity": 6,
+      "category": "Motion"
+    },
+    {
+      "partId": "kit.3-5in-shaft",
+      "name": "3.5\" Shaft",
+      "quantity": 1,
+      "category": "Motion"
+    },
+    {
+      "partId": "kit.4in-shafts",
+      "name": "4\" Shafts",
+      "quantity": 5,
+      "category": "Motion"
+    },
+    {
+      "partId": "kit.12in-drive-shafts",
+      "name": "12\" Drive Shafts",
+      "quantity": 4,
+      "category": "Motion"
+    },
+    {
+      "partId": "kit.12t-metal-pinion",
+      "name": "12T Metal Pinion",
+      "quantity": 5,
+      "category": "Motion"
+    },
+    {
+      "partId": "kit.12t-metal-pinion-inserts",
+      "name": "12T Metal Pinion Inserts",
+      "quantity": 5,
+      "category": "Motion"
+    },
+    {
+      "partId": "kit.36t-high-strength-gears",
+      "name": "36T High Strength Gears",
+      "quantity": 4,
+      "category": "Motion"
+    },
+    {
+      "partId": "kit.60t-high-strength-gears",
+      "name": "60T High Strength Gears",
+      "quantity": 4,
+      "category": "Motion"
+    },
+    {
+      "partId": "kit.84t-high-strength-spur-gears",
+      "name": "84T High Strength Spur Gears",
+      "quantity": 5,
+      "category": "Motion"
+    },
+    {
+      "partId": "kit.high-strength-gear-shaft-inserts",
+      "name": "High Strength Gear Shaft Inserts",
+      "quantity": 10,
+      "category": "Motion"
+    },
+    {
+      "partId": "kit.12t-high-strength-gear-inserts",
+      "name": "12T High Strength Gear Inserts",
+      "quantity": 5,
+      "category": "Motion"
+    },
+    {
+      "partId": "kit.high-strength-square-gear-insert",
+      "name": "High Strength Square Gear Insert",
+      "quantity": 16,
+      "category": "Motion"
+    },
+    {
+      "partId": "kit.free-spinning-gear-insert",
+      "name": "Free Spinning Gear Insert",
+      "quantity": 16,
+      "category": "Motion"
+    },
+    {
+      "partId": "kit.6t-high-strength-sprockets",
+      "name": "6T High Strength Sprockets",
+      "quantity": 4,
+      "category": "Motion"
+    },
+    {
+      "partId": "kit.12t-high-strength-sprockets",
+      "name": "12T High Strength Sprockets",
+      "quantity": 2,
+      "category": "Motion"
+    },
+    {
+      "partId": "kit.18t-high-strength-sprockets",
+      "name": "18T High Strength Sprockets",
+      "quantity": 2,
+      "category": "Motion"
+    },
+    {
+      "partId": "kit.24t-high-strength-sprockets",
+      "name": "24T High Strength Sprockets",
+      "quantity": 2,
+      "category": "Motion"
+    },
+    {
+      "partId": "kit.30t-high-strength-sprockets",
+      "name": "30T High Strength Sprockets",
+      "quantity": 2,
+      "category": "Motion"
+    },
+    {
+      "partId": "kit.high-strength-chain-links",
+      "name": "High Strength Chain Links",
+      "quantity": 280,
+      "category": "Motion"
+    },
+    {
+      "partId": "kit.chain-attachment-links",
+      "name": "Chain Attachment Links",
+      "quantity": 40,
+      "category": "Motion"
+    },
+    {
+      "partId": "kit.2-75in-wheels",
+      "name": "2.75\" Wheels",
+      "quantity": 4,
+      "category": "Motion"
+    },
+    {
+      "partId": "kit.3-25in-traction-wheels",
+      "name": "3.25\" Traction Wheels",
+      "quantity": 4,
+      "category": "Motion"
+    },
+    {
+      "partId": "kit.3-25in-omni-directional-wheels",
+      "name": "3.25\" Omni-Directional Wheels",
+      "quantity": 4,
+      "category": "Motion"
+    },
+    {
+      "partId": "kit.4in-omni-directional-wheels",
+      "name": "4\" Omni-Directional Wheels",
+      "quantity": 4,
+      "category": "Motion"
+    },
+    {
+      "partId": "kit.4in-wheels",
+      "name": "4\" Wheels",
+      "quantity": 4,
+      "category": "Motion"
+    },
+    {
+      "partId": "kit.4in-mecanum-wheels",
+      "name": "4\" Mecanum Wheels",
+      "quantity": 4,
+      "category": "Motion"
+    },
+    {
+      "partId": "kit.12in-long-linear-slide-tracks",
+      "name": "12\" Long Linear Slide Tracks",
+      "quantity": 4,
+      "category": "Motion"
+    },
+    {
+      "partId": "kit.rack-gearbox-brackets",
+      "name": "Rack Gearbox Brackets",
+      "quantity": 2,
+      "category": "Motion"
+    },
+    {
+      "partId": "kit.inner-acetal-slide-trucks",
+      "name": "Inner Acetal Slide Trucks",
+      "quantity": 4,
+      "category": "Motion"
+    },
+    {
+      "partId": "kit.outer-acetal-slide-trucks",
+      "name": "Outer Acetal Slide Trucks",
+      "quantity": 4,
+      "category": "Motion"
+    },
+    {
+      "partId": "kit.v5-claw-assembly",
+      "name": "V5 Claw Assembly",
+      "quantity": 1,
+      "category": "Motion"
+    },
+    {
+      "partId": "kit.rack-gear-v2",
+      "name": "Rack Gear v2",
+      "quantity": 16,
+      "category": "Motion"
+    },
+    {
+      "partId": "kit.tank-tread-traction-links",
+      "name": "Tank Tread Traction Links",
+      "quantity": 25,
+      "category": "Motion"
+    },
+    {
+      "partId": "kit.conveyor-belt-base-links",
+      "name": "Conveyor-belt Base Links",
+      "quantity": 30,
+      "category": "Motion"
+    },
+    {
+      "partId": "kit.short-conveyor-belt-inserts",
+      "name": "Short Conveyor-belt Inserts",
+      "quantity": 12,
+      "category": "Motion"
+    },
+    {
+      "partId": "kit.medium-conveyor-belt-inserts",
+      "name": "Medium Conveyor-belt Inserts",
+      "quantity": 10,
+      "category": "Motion"
+    },
+    {
+      "partId": "kit.tall-conveyor-belt-inserts",
+      "name": "Tall Conveyor-belt Inserts",
+      "quantity": 10,
+      "category": "Motion"
+    },
+    {
+      "partId": "kit.winch-bracket",
+      "name": "Winch Bracket",
+      "quantity": 1,
+      "category": "Motion"
+    },
+    {
+      "partId": "kit.winch-drum",
+      "name": "Winch Drum",
+      "quantity": 1,
+      "category": "Motion"
+    },
+    {
+      "partId": "kit.ratchet-gear",
+      "name": "Ratchet Gear",
+      "quantity": 1,
+      "category": "Motion"
+    },
+    {
+      "partId": "kit.winch-pawl",
+      "name": "Winch Pawl",
+      "quantity": 1,
+      "category": "Motion"
+    },
+    {
+      "partId": "kit.vex-pulleys",
+      "name": "VEX Pulleys",
+      "quantity": 8,
+      "category": "Motion"
+    },
+    {
+      "partId": "kit.4ft-rope-section",
+      "name": "4' Rope Section",
+      "quantity": 1,
+      "category": "Motion"
+    },
+    {
+      "partId": "kit.intake-rollers",
+      "name": "Intake Rollers",
+      "quantity": 8,
+      "category": "Motion"
+    },
+    {
+      "partId": "kit.hand-crank",
+      "name": "Hand Crank",
+      "quantity": 2,
+      "category": "Motion"
+    },
+    {
+      "partId": "kit.lead-screw-nut",
+      "name": "Lead Screw Nut",
+      "quantity": 1,
+      "category": "Motion"
+    },
+    {
+      "partId": "kit.lead-screw-segments",
+      "name": "Lead Screw Segments",
+      "quantity": 4,
+      "category": "Motion"
+    },
+    {
+      "partId": "kit.lead-screw-mounting-brackets",
+      "name": "Lead Screw Mounting Brackets",
+      "quantity": 2,
+      "category": "Motion"
+    },
+    {
+      "partId": "kit.16t-bevel-gears",
+      "name": "16T Bevel Gears",
+      "quantity": 2,
+      "category": "Motion"
+    },
+    {
+      "partId": "kit.32t-bevel-gears",
+      "name": "32T Bevel Gears",
+      "quantity": 2,
+      "category": "Motion"
+    },
+    {
+      "partId": "kit.worm-wheels",
+      "name": "Worm Wheels",
+      "quantity": 4,
+      "category": "Motion"
+    },
+    {
+      "partId": "kit.worm-gears",
+      "name": "Worm Gears",
+      "quantity": 4,
+      "category": "Motion"
+    },
+    {
+      "partId": "kit.drop-off-cams",
+      "name": "Drop Off Cams",
+      "quantity": 2,
+      "category": "Motion"
+    },
+    {
+      "partId": "kit.cam-followers",
+      "name": "Cam Followers",
+      "quantity": 2,
+      "category": "Motion"
+    },
+    {
+      "partId": "kit.cam-follower-mounting-brackets",
+      "name": "Cam Follower Mounting Brackets",
+      "quantity": 2,
+      "category": "Motion"
+    },
+    {
+      "partId": "kit.universal-joints",
+      "name": "Universal Joints",
+      "quantity": 2,
+      "category": "Motion"
+    },
+    {
+      "partId": "kit.2-6in-diameter-turntable-bearings",
+      "name": "2.6\" Diameter Turntable Bearings",
+      "quantity": 1,
+      "category": "Motion"
+    },
+    {
+      "partId": "kit.4-25in-diameter-turntable-bearings",
+      "name": "4.25\" Diameter Turntable Bearings",
+      "quantity": 1,
+      "category": "Motion"
+    },
+    {
+      "partId": "kit.2x2x2x20-steel-u-channel",
+      "name": "2x2x2x20 Steel U-Channel",
+      "quantity": 4,
+      "category": "Structure"
+    },
+    {
+      "partId": "kit.1x2x1x15-steel-c-channels",
+      "name": "1x2x1x15 Steel C-Channels",
+      "quantity": 4,
+      "category": "Structure"
+    },
+    {
+      "partId": "kit.1x2x1x25-steel-c-channels",
+      "name": "1x2x1x25 Steel C-Channels",
+      "quantity": 4,
+      "category": "Structure"
+    },
+    {
+      "partId": "kit.1x1x25-steel-angles",
+      "name": "1x1x25 Steel Angles",
+      "quantity": 2,
+      "category": "Structure"
+    },
+    {
+      "partId": "kit.2x2x14x20-steel-angles",
+      "name": "2x2x14x20 Steel Angles",
+      "quantity": 2,
+      "category": "Structure"
+    },
+    {
+      "partId": "kit.2x2x20-steel-angles",
+      "name": "2x2x20 Steel Angles",
+      "quantity": 2,
+      "category": "Structure"
+    },
+    {
+      "partId": "kit.2x2x25-steel-angles",
+      "name": "2x2x25 Steel Angles",
+      "quantity": 2,
+      "category": "Structure"
+    },
+    {
+      "partId": "kit.5x15-plate",
+      "name": "5x15 Plate",
+      "quantity": 1,
+      "category": "Structure"
+    },
+    {
+      "partId": "kit.5x25-plates",
+      "name": "5x25 Plates",
+      "quantity": 2,
+      "category": "Structure"
+    },
+    {
+      "partId": "kit.1x25-bars",
+      "name": "1x25 Bars",
+      "quantity": 8,
+      "category": "Structure"
+    },
+    {
+      "partId": "kit.angle-gussets",
+      "name": "Angle Gussets",
+      "quantity": 4,
+      "category": "Structure"
+    },
+    {
+      "partId": "kit.plus-gussets",
+      "name": "Plus Gussets",
+      "quantity": 4,
+      "category": "Structure"
+    },
+    {
+      "partId": "kit.pivot-gussets",
+      "name": "Pivot Gussets",
+      "quantity": 4,
+      "category": "Structure"
+    },
+    {
+      "partId": "kit.15x30-base-plates",
+      "name": "15x30 Base Plates",
+      "quantity": 2,
+      "category": "Structure"
+    },
+    {
+      "partId": "kit.1-post-hex-nut-retainer-w-flat-bearing",
+      "name": "1-Post Hex Nut Retainer w/ Flat Bearing",
+      "quantity": 35,
+      "category": "Structure"
+    },
+    {
+      "partId": "kit.1-post-hex-nut-retainers",
+      "name": "1-Post Hex Nut Retainers",
+      "quantity": 25,
+      "category": "Structure"
+    },
+    {
+      "partId": "kit.4-post-hex-nut-retainers",
+      "name": "4-Post Hex Nut Retainers",
+      "quantity": 27,
+      "category": "Structure"
+    },
+    {
+      "partId": "kit.no8-32-keps-nuts",
+      "name": "#8-32 Keps Nuts",
+      "quantity": 100,
+      "category": "Structure"
+    },
+    {
+      "partId": "kit.no8-32-hex-nuts",
+      "name": "#8-32 Hex Nuts",
+      "quantity": 130,
+      "category": "Structure"
+    },
+    {
+      "partId": "kit.0x2-connector-pin",
+      "name": "0x2 Connector Pin",
+      "quantity": 6,
+      "category": "Structure"
+    },
+    {
+      "partId": "kit.no8-32-x-1-4in-locking-star-drive-screws",
+      "name": "#8-32 x 1/4\" Locking Star Drive Screws",
+      "quantity": 25,
+      "category": "Structure"
+    },
+    {
+      "partId": "kit.no8-32-x-1-2in-locking-star-drive-screws",
+      "name": "#8-32 x 1/2\" Locking Star Drive Screws",
+      "quantity": 29,
+      "category": "Structure"
+    },
+    {
+      "partId": "kit.no8-32-x-1-500in-locking-star-drive-screws",
+      "name": "#8-32 x 1.500\" Locking Star Drive Screws",
+      "quantity": 4,
+      "category": "Structure"
+    },
+    {
+      "partId": "kit.no8-32-x-1-4in-star-drive-screws",
+      "name": "#8-32 x 1/4\" Star Drive Screws",
+      "quantity": 50,
+      "category": "Structure"
+    },
+    {
+      "partId": "kit.no8-32-x-3-8in-star-drive-screws",
+      "name": "#8-32 x 3/8\" Star Drive Screws",
+      "quantity": 80,
+      "category": "Structure"
+    },
+    {
+      "partId": "kit.no8-32-x-1-2in-star-drive-screws",
+      "name": "#8-32 x 1/2\" Star Drive Screws",
+      "quantity": 25,
+      "category": "Structure"
+    },
+    {
+      "partId": "kit.no8-32-x-3-4in-star-drive-screws",
+      "name": "#8-32 x 3/4\" Star Drive Screws",
+      "quantity": 25,
+      "category": "Structure"
+    },
+    {
+      "partId": "kit.no8-32-x-1-000in-star-drive-screws",
+      "name": "#8-32 x 1.000\" Star Drive Screws",
+      "quantity": 2,
+      "category": "Structure"
+    },
+    {
+      "partId": "kit.3in-standoffs",
+      "name": "3\" Standoffs",
+      "quantity": 4,
+      "category": "Structure"
+    },
+    {
+      "partId": "kit.2in-standoffs",
+      "name": "2\" Standoffs",
+      "quantity": 4,
+      "category": "Structure"
+    },
+    {
+      "partId": "kit.1in-standoffs",
+      "name": "1\" Standoffs",
+      "quantity": 8,
+      "category": "Structure"
+    },
+    {
+      "partId": "kit.1-2in-standoffs",
+      "name": "1/2\" Standoffs",
+      "quantity": 10,
+      "category": "Structure"
+    },
+    {
+      "partId": "kit.bearing-blocks",
+      "name": "Bearing Blocks",
+      "quantity": 12,
+      "category": "Structure"
+    },
+    {
+      "partId": "kit.lock-bars",
+      "name": "Lock Bars",
+      "quantity": 8,
+      "category": "Structure"
+    },
+    {
+      "partId": "kit.flat-bearings",
+      "name": "Flat Bearings",
+      "quantity": 25,
+      "category": "Structure"
+    },
+    {
+      "partId": "kit.1-8in-spacers",
+      "name": "1/8\" Spacers",
+      "quantity": 28,
+      "category": "Structure"
+    },
+    {
+      "partId": "kit.1-4in-spacers",
+      "name": "1/4\" Spacers",
+      "quantity": 20,
+      "category": "Structure"
+    },
+    {
+      "partId": "kit.3-8in-spacers",
+      "name": "3/8\" Spacers",
+      "quantity": 14,
+      "category": "Structure"
+    },
+    {
+      "partId": "kit.1-2in-spacers",
+      "name": "1/2\" Spacers",
+      "quantity": 13,
+      "category": "Structure"
+    },
+    {
+      "partId": "kit.7-8in-spacers",
+      "name": "7/8\" Spacers",
+      "quantity": 2,
+      "category": "Structure"
+    },
+    {
+      "partId": "kit.rubber-shaft-collars",
+      "name": "Rubber Shaft Collars",
+      "quantity": 83,
+      "category": "Structure"
+    },
+    {
+      "partId": "kit.v5-battery-clips",
+      "name": "V5 Battery Clips",
+      "quantity": 2,
+      "category": "Tools & Accessories"
+    },
+    {
+      "partId": "kit.latex-tubing-10ft",
+      "name": "Latex Tubing (10')",
+      "quantity": 1,
+      "category": "Tools & Accessories"
+    },
+    {
+      "partId": "kit.no32-rubber-bands",
+      "name": "#32 Rubber Bands",
+      "quantity": 10,
+      "category": "Tools & Accessories"
+    },
+    {
+      "partId": "kit.open-end-wrench",
+      "name": "Open End Wrench",
+      "quantity": 2,
+      "category": "Tools & Accessories"
+    },
+    {
+      "partId": "kit.t8-star-drive-key",
+      "name": "T8 Star Drive Key",
+      "quantity": 2,
+      "category": "Tools & Accessories"
+    },
+    {
+      "partId": "kit.t15-star-drive-keys",
+      "name": "T15 Star Drive Keys",
+      "quantity": 4,
+      "category": "Tools & Accessories"
+    },
+    {
+      "partId": "kit.4in-zip-ties",
+      "name": "4\" Zip Ties",
+      "quantity": 50,
+      "category": "Tools & Accessories"
+    },
+    {
+      "partId": "kit.v5-clawbot-instruction-guide",
+      "name": "V5 Clawbot Instruction Guide",
+      "quantity": 1,
+      "category": "Tools & Accessories"
+    }
+  ]
+}

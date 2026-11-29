@@ -2,6 +2,7 @@ import Ajv2020 from "ajv/dist/2020.js";
 import { beforeAll, describe, expect, it } from "vitest";
 import modelerSchema from "../../../docs/schemas/modeler.schema.json";
 import modelerV1Schema from "../../../docs/schemas/modeler.v1.schema.json";
+import modelerV2Schema from "../../../docs/schemas/modeler.v2.schema.json";
 import {
   calculatePartMassProperties,
   createDefaultPartDesign,
@@ -226,9 +227,11 @@ describe("format migration and schema", () => {
     extensions: { "team.note": "keep" },
   };
 
-  it("migrates v1 to v2 and keeps volume, overrides, and extensions", () => {
+  it("migrates v1 through v2 to v3 and keeps volume, overrides, and extensions", () => {
     const migrated = loadPartDocument(v1);
-    expect(migrated.schemaVersion).toBe(2);
+    expect(migrated.schemaVersion).toBe(3);
+    // v2 parts came from the 3D-print workflow (Step 2); R18 makes that explicit.
+    expect(migrated.manufacturing).toBe("3d-print");
     expect(migrated.features.map((feature) => feature.type)).toEqual(["extrude", "holePattern"]);
     expect(migrated.extensions).toEqual({ "team.note": "keep" });
     // v1 volume: w·h·t − 6·π·(0.00225)²·t
@@ -239,8 +242,15 @@ describe("format migration and schema", () => {
     expect(resolveMaterial(migrated, pla).density_kg_m3).toBe(1300);
   });
 
+  it("migrates v2 to v3 with manufacturing defaulting to 3d-print", () => {
+    const rest: Omit<PartDesign, "manufacturing"> = (({ manufacturing, ...others }) => (void manufacturing, others))(createDefaultPartDesign());
+    const migrated = loadPartDocument({ ...rest, schemaVersion: 2 });
+    expect(migrated).toEqual({ ...rest, schemaVersion: 3, manufacturing: "3d-print" });
+    expect(() => loadPartDocument({ ...createDefaultPartDesign(), manufacturing: "cast" })).toThrow(/manufacturing must be/);
+  });
+
   it("rejects newer versions and non-part documents with a clear message", () => {
-    expect(() => loadPartDocument({ ...createDefaultPartDesign(), schemaVersion: 3 })).toThrow(/newer than supported/);
+    expect(() => loadPartDocument({ ...createDefaultPartDesign(), schemaVersion: 4 })).toThrow(/newer than supported/);
     expect(() => loadPartDocument({ schemaVersion: 1, documentType: "evo-robot" })).toThrow(/not an EVO part document/);
   });
 
@@ -254,9 +264,14 @@ describe("format migration and schema", () => {
     const ajv = new Ajv2020({ strict: true });
     const validateV2 = ajv.compile(modelerSchema);
     const validateV1 = ajv.compile(modelerV1Schema);
+    const validateV2Schema = ajv.compile(modelerV2Schema);
     const v2 = { ...loadPartDocument(v1), extensions: { "user.example": { color: "blue" } } };
     expect(validateV2(v2), ajv.errorsText(validateV2.errors)).toBe(true);
     expect(validateV1(v1), ajv.errorsText(validateV1.errors)).toBe(true);
+    const v2Shape = (({ manufacturing, ...others }) => (void manufacturing, others))(v2);
+    expect(validateV2Schema({ ...v2Shape, schemaVersion: 2 }), ajv.errorsText(validateV2Schema.errors)).toBe(true);
+    expect(validateV2({ ...v2, manufacturing: "laser-sintered" })).toBe(false);
+    expect(validateV2({ ...v2Shape, schemaVersion: 3 })).toBe(false);
     expect(validateV2({ ...v2, features: [{ id: "x", name: "x", type: "extrude", sketchId: "s", depth_m: 0 }] })).toBe(false);
     expect(validateV2(v1)).toBe(false);
   });

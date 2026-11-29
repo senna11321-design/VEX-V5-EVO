@@ -1,0 +1,1358 @@
+{
+  "schemaVersion": 1,
+  "id": "evo.parts.v5-classroom-super-kit",
+  "pitch_m": {
+    "value": 0.0127,
+    "status": "published",
+    "source": "https://www.vexrobotics.com/275-1141.html",
+    "note": "Holes on 0.500 in increments"
+  },
+  "holeSize_m": {
+    "value": 0.0046228,
+    "status": "published",
+    "source": "https://www.vexrobotics.com/276-7285.html",
+    "note": "0.182 in square (VEX standard)"
+  },
+  "statusMeaning": {
+    "published": "Value printed on the cited VEX page",
+    "derived": "Calculated from published values; method in note",
+    "placeholder": "No source found; used only so geometry works. Builder flags it. Replace with a measurement."
+  },
+  "retrieved": "2026-11-29",
+  "parts": [
+    {
+      "id": "kit.1x2x1x25-steel-c-channels",
+      "name": "1x2x1x25 Steel C-Channel",
+      "family": "channel",
+      "material": "steel",
+      "v5Legal": true,
+      "electronic": false,
+      "cuttable": true,
+      "profileHoles": [
+        1,
+        2,
+        1
+      ],
+      "lengthHoles": 25,
+      "thickness_m": {
+        "value": 0.0011684,
+        "status": "published",
+        "source": "https://www.vexrobotics.com/v5-structure.html",
+        "note": "Steel products 0.046 in (1.17 mm), ASTM A-1008 CS Type B"
+      },
+      "mass_kg": {
+        "value": 0.11696203255,
+        "status": "derived",
+        "note": "Scaled by length from 1x2x1x35 Steel C-Channel (276-2906) 0.361 lb",
+        "source": "https://www.vexrobotics.com/v5-structure.html"
+      },
+      "geometryNote": "Outer profile is nominal: hole count x 0.5 in pitch (VEX size naming); sheet thickness published."
+    },
+    {
+      "id": "kit.1x2x1x15-steel-c-channels",
+      "name": "1x2x1x15 Steel C-Channel",
+      "family": "channel",
+      "material": "steel",
+      "v5Legal": true,
+      "electronic": false,
+      "cuttable": true,
+      "profileHoles": [
+        1,
+        2,
+        1
+      ],
+      "lengthHoles": 15,
+      "thickness_m": {
+        "value": 0.0011684,
+        "status": "published",
+        "source": "https://www.vexrobotics.com/v5-structure.html",
+        "note": "Steel products 0.046 in (1.17 mm), ASTM A-1008 CS Type B"
+      },
+      "mass_kg": {
+        "value": 0.07017721953,
+        "status": "derived",
+        "note": "Scaled by length from 1x2x1x35 Steel C-Channel (276-2906) 0.361 lb",
+        "source": "https://www.vexrobotics.com/v5-structure.html"
+      },
+      "geometryNote": "Outer profile is nominal: hole count x 0.5 in pitch (VEX size naming); sheet thickness published."
+    },
+    {
+      "id": "kit.2x2x2x20-steel-u-channel",
+      "name": "2x2x2x20 Steel U-Channel",
+      "family": "channel",
+      "material": "steel",
+      "v5Legal": true,
+      "electronic": false,
+      "cuttable": true,
+      "profileHoles": [
+        2,
+        2,
+        2
+      ],
+      "lengthHoles": 20,
+      "thickness_m": {
+        "value": 0.0011684,
+        "status": "published",
+        "source": "https://www.vexrobotics.com/v5-structure.html",
+        "note": "Steel products 0.046 in (1.17 mm), ASTM A-1008 CS Type B"
+      },
+      "mass_kg": {
+        "value": 0.15085186248000004,
+        "status": "derived",
+        "note": "Areal mass of steel stock from 1x5x1x25 Steel C-Channel (275-1138, 0.485 lb over 7x25 pitch) x 6x20 pitch",
+        "source": "https://www.vexrobotics.com/v5-structure.html"
+      },
+      "geometryNote": "Outer profile is nominal: hole count x 0.5 in pitch (VEX size naming); sheet thickness published."
+    },
+    {
+      "id": "kit.2x2x25-steel-angles",
+      "name": "2x2x25 Steel Angle",
+      "family": "angle",
+      "material": "steel",
+      "v5Legal": true,
+      "electronic": false,
+      "cuttable": true,
+      "profileHoles": [
+        2,
+        2
+      ],
+      "lengthHoles": 25,
+      "thickness_m": {
+        "value": 0.0011684,
+        "status": "published",
+        "source": "https://www.vexrobotics.com/v5-structure.html",
+        "note": "Steel products 0.046 in (1.17 mm), ASTM A-1008 CS Type B"
+      },
+      "mass_kg": {
+        "value": 0.11430527724,
+        "status": "published",
+        "source": "https://www.vexrobotics.com/v5-structure.html",
+        "note": "2x2x25 Steel Angle (275-1142): 0.252 lb"
+      },
+      "geometryNote": "Nominal legs: hole count x 0.5 in pitch."
+    },
+    {
+      "id": "kit.2x2x20-steel-angles",
+      "name": "2x2x20 Steel Angle",
+      "family": "angle",
+      "material": "steel",
+      "v5Legal": true,
+      "electronic": false,
+      "cuttable": true,
+      "profileHoles": [
+        2,
+        2
+      ],
+      "lengthHoles": 20,
+      "thickness_m": {
+        "value": 0.0011684,
+        "status": "published",
+        "source": "https://www.vexrobotics.com/v5-structure.html",
+        "note": "Steel products 0.046 in (1.17 mm), ASTM A-1008 CS Type B"
+      },
+      "mass_kg": {
+        "value": 0.091444221792,
+        "status": "derived",
+        "note": "Scaled by length from 2x2x25 Steel Angle (275-1142) 0.252 lb",
+        "source": "https://www.vexrobotics.com/v5-structure.html"
+      },
+      "geometryNote": "Nominal legs: hole count x 0.5 in pitch."
+    },
+    {
+      "id": "kit.1x1x25-steel-angles",
+      "name": "1x1x25 Steel Angle",
+      "family": "angle",
+      "material": "steel",
+      "v5Legal": true,
+      "electronic": false,
+      "cuttable": true,
+      "profileHoles": [
+        1,
+        1
+      ],
+      "lengthHoles": 25,
+      "thickness_m": {
+        "value": 0.0011684,
+        "status": "published",
+        "source": "https://www.vexrobotics.com/v5-structure.html",
+        "note": "Steel products 0.046 in (1.17 mm), ASTM A-1008 CS Type B"
+      },
+      "mass_kg": {
+        "value": 0.0628549427,
+        "status": "derived",
+        "note": "Areal mass from 1x5x1x25 Steel C-Channel x 2x25 pitch",
+        "source": "https://www.vexrobotics.com/v5-structure.html"
+      },
+      "geometryNote": "Nominal legs: hole count x 0.5 in pitch."
+    },
+    {
+      "id": "kit.5x15-plate",
+      "name": "5x15 Steel Plate",
+      "family": "plate",
+      "material": "steel",
+      "v5Legal": true,
+      "electronic": false,
+      "cuttable": true,
+      "widthHoles": 5,
+      "lengthHoles": 15,
+      "thickness_m": {
+        "value": 0.0011684,
+        "status": "published",
+        "source": "https://www.vexrobotics.com/v5-structure.html",
+        "note": "Steel products 0.046 in (1.17 mm), ASTM A-1008 CS Type B"
+      },
+      "mass_kg": {
+        "value": 0.060781377580000004,
+        "status": "published",
+        "source": "https://www.vexrobotics.com/v5-structure.html",
+        "note": "5x15 Steel Plate (275-2023): 0.134 lb"
+      }
+    },
+    {
+      "id": "kit.5x25-plates",
+      "name": "5x25 Steel Plate",
+      "family": "plate",
+      "material": "steel",
+      "v5Legal": true,
+      "electronic": false,
+      "cuttable": true,
+      "widthHoles": 5,
+      "lengthHoles": 25,
+      "thickness_m": {
+        "value": 0.0011684,
+        "status": "published",
+        "source": "https://www.vexrobotics.com/v5-structure.html",
+        "note": "Steel products 0.046 in (1.17 mm), ASTM A-1008 CS Type B"
+      },
+      "mass_kg": {
+        "value": 0.14832470499,
+        "status": "published",
+        "source": "https://www.vexrobotics.com/v5-structure.html",
+        "note": "5x25 Steel Plate (275-1140): 0.327 lb"
+      }
+    },
+    {
+      "id": "kit.1x25-bars",
+      "name": "1x25 Steel Bar",
+      "family": "plate",
+      "material": "steel",
+      "v5Legal": true,
+      "electronic": false,
+      "cuttable": true,
+      "widthHoles": 1,
+      "lengthHoles": 25,
+      "thickness_m": {
+        "value": 0.0011684,
+        "status": "published",
+        "source": "https://www.vexrobotics.com/v5-structure.html",
+        "note": "Steel products 0.046 in (1.17 mm), ASTM A-1008 CS Type B"
+      },
+      "mass_kg": {
+        "value": 0.032205058269999996,
+        "status": "published",
+        "source": "https://www.vexrobotics.com/v5-structure.html",
+        "note": "1x25 Steel Bar (275-1141): 0.071 lb"
+      }
+    },
+    {
+      "id": "kit.15x30-base-plates",
+      "name": "15x30 Base Plate",
+      "family": "plate",
+      "material": "steel",
+      "v5Legal": true,
+      "electronic": false,
+      "cuttable": true,
+      "widthHoles": 15,
+      "lengthHoles": 30,
+      "thickness_m": {
+        "value": 0.0011684,
+        "status": "published",
+        "source": "https://www.vexrobotics.com/v5-structure.html",
+        "note": "Steel products 0.046 in (1.17 mm), ASTM A-1008 CS Type B"
+      },
+      "mass_kg": {
+        "value": 0.635029318,
+        "status": "published",
+        "source": "https://www.vexrobotics.com/276-1341.html",
+        "note": "1.4 lb, one plate"
+      },
+      "lipHeight_m": {
+        "value": 0.013868400000000001,
+        "status": "published",
+        "source": "https://www.vexrobotics.com/276-1341.html",
+        "note": "Size 7.5 in W x 15 in L x 0.546 in H"
+      }
+    },
+    {
+      "id": "kit.1-2in-standoffs",
+      "name": "0.5 in #8-32 Standoff",
+      "family": "standoff",
+      "material": "steel",
+      "v5Legal": true,
+      "electronic": false,
+      "cuttable": false,
+      "length_m": {
+        "value": 0.0127,
+        "status": "derived",
+        "note": "Nominal length from the kit contents part name",
+        "source": "https://www.vexrobotics.com/v5-classroom-super-kit.html#attr-vex_kit_contents"
+      },
+      "width_m": {
+        "value": 0.00635,
+        "status": "placeholder",
+        "note": "Standoff across-flats width not published on the product pages checked; replace with a caliper measurement"
+      },
+      "mass_kg": {
+        "value": 0.001,
+        "status": "placeholder",
+        "note": "Not published; placeholder 2 g per inch, replace with a scale measurement"
+      }
+    },
+    {
+      "id": "kit.1in-standoffs",
+      "name": "1 in #8-32 Standoff",
+      "family": "standoff",
+      "material": "steel",
+      "v5Legal": true,
+      "electronic": false,
+      "cuttable": false,
+      "length_m": {
+        "value": 0.0254,
+        "status": "derived",
+        "note": "Nominal length from the kit contents part name",
+        "source": "https://www.vexrobotics.com/v5-classroom-super-kit.html#attr-vex_kit_contents"
+      },
+      "width_m": {
+        "value": 0.00635,
+        "status": "placeholder",
+        "note": "Standoff across-flats width not published on the product pages checked; replace with a caliper measurement"
+      },
+      "mass_kg": {
+        "value": 0.002,
+        "status": "placeholder",
+        "note": "Not published; placeholder 2 g per inch, replace with a scale measurement"
+      }
+    },
+    {
+      "id": "kit.2in-standoffs",
+      "name": "2 in #8-32 Standoff",
+      "family": "standoff",
+      "material": "steel",
+      "v5Legal": true,
+      "electronic": false,
+      "cuttable": false,
+      "length_m": {
+        "value": 0.0508,
+        "status": "derived",
+        "note": "Nominal length from the kit contents part name",
+        "source": "https://www.vexrobotics.com/v5-classroom-super-kit.html#attr-vex_kit_contents"
+      },
+      "width_m": {
+        "value": 0.00635,
+        "status": "placeholder",
+        "note": "Standoff across-flats width not published on the product pages checked; replace with a caliper measurement"
+      },
+      "mass_kg": {
+        "value": 0.004,
+        "status": "placeholder",
+        "note": "Not published; placeholder 2 g per inch, replace with a scale measurement"
+      }
+    },
+    {
+      "id": "kit.3in-standoffs",
+      "name": "3 in #8-32 Standoff",
+      "family": "standoff",
+      "material": "steel",
+      "v5Legal": true,
+      "electronic": false,
+      "cuttable": false,
+      "length_m": {
+        "value": 0.07619999999999999,
+        "status": "derived",
+        "note": "Nominal length from the kit contents part name",
+        "source": "https://www.vexrobotics.com/v5-classroom-super-kit.html#attr-vex_kit_contents"
+      },
+      "width_m": {
+        "value": 0.00635,
+        "status": "placeholder",
+        "note": "Standoff across-flats width not published on the product pages checked; replace with a caliper measurement"
+      },
+      "mass_kg": {
+        "value": 0.006,
+        "status": "placeholder",
+        "note": "Not published; placeholder 2 g per inch, replace with a scale measurement"
+      }
+    },
+    {
+      "id": "kit.1-8in-spacers",
+      "name": "0.125 in Spacer",
+      "family": "spacer",
+      "material": "plastic",
+      "v5Legal": true,
+      "electronic": false,
+      "cuttable": false,
+      "length_m": {
+        "value": 0.003175,
+        "status": "derived",
+        "note": "Nominal length from the kit contents part name",
+        "source": "https://www.vexrobotics.com/v5-classroom-super-kit.html#attr-vex_kit_contents"
+      },
+      "width_m": {
+        "value": 0.009524999999999999,
+        "status": "placeholder",
+        "note": "Spacer outer diameter not published; measure"
+      },
+      "mass_kg": {
+        "value": 0.0005,
+        "status": "placeholder",
+        "note": "Not published; measure"
+      }
+    },
+    {
+      "id": "kit.1-4in-spacers",
+      "name": "0.25 in Spacer",
+      "family": "spacer",
+      "material": "plastic",
+      "v5Legal": true,
+      "electronic": false,
+      "cuttable": false,
+      "length_m": {
+        "value": 0.00635,
+        "status": "derived",
+        "note": "Nominal length from the kit contents part name",
+        "source": "https://www.vexrobotics.com/v5-classroom-super-kit.html#attr-vex_kit_contents"
+      },
+      "width_m": {
+        "value": 0.009524999999999999,
+        "status": "placeholder",
+        "note": "Spacer outer diameter not published; measure"
+      },
+      "mass_kg": {
+        "value": 0.0005,
+        "status": "placeholder",
+        "note": "Not published; measure"
+      }
+    },
+    {
+      "id": "kit.3-8in-spacers",
+      "name": "0.375 in Spacer",
+      "family": "spacer",
+      "material": "plastic",
+      "v5Legal": true,
+      "electronic": false,
+      "cuttable": false,
+      "length_m": {
+        "value": 0.009524999999999999,
+        "status": "derived",
+        "note": "Nominal length from the kit contents part name",
+        "source": "https://www.vexrobotics.com/v5-classroom-super-kit.html#attr-vex_kit_contents"
+      },
+      "width_m": {
+        "value": 0.009524999999999999,
+        "status": "placeholder",
+        "note": "Spacer outer diameter not published; measure"
+      },
+      "mass_kg": {
+        "value": 0.0005,
+        "status": "placeholder",
+        "note": "Not published; measure"
+      }
+    },
+    {
+      "id": "kit.1-2in-spacers",
+      "name": "0.5 in Spacer",
+      "family": "spacer",
+      "material": "plastic",
+      "v5Legal": true,
+      "electronic": false,
+      "cuttable": false,
+      "length_m": {
+        "value": 0.0127,
+        "status": "derived",
+        "note": "Nominal length from the kit contents part name",
+        "source": "https://www.vexrobotics.com/v5-classroom-super-kit.html#attr-vex_kit_contents"
+      },
+      "width_m": {
+        "value": 0.009524999999999999,
+        "status": "placeholder",
+        "note": "Spacer outer diameter not published; measure"
+      },
+      "mass_kg": {
+        "value": 0.0005,
+        "status": "placeholder",
+        "note": "Not published; measure"
+      }
+    },
+    {
+      "id": "kit.7-8in-spacers",
+      "name": "0.875 in Spacer",
+      "family": "spacer",
+      "material": "plastic",
+      "v5Legal": true,
+      "electronic": false,
+      "cuttable": false,
+      "length_m": {
+        "value": 0.022224999999999998,
+        "status": "derived",
+        "note": "Nominal length from the kit contents part name",
+        "source": "https://www.vexrobotics.com/v5-classroom-super-kit.html#attr-vex_kit_contents"
+      },
+      "width_m": {
+        "value": 0.009524999999999999,
+        "status": "placeholder",
+        "note": "Spacer outer diameter not published; measure"
+      },
+      "mass_kg": {
+        "value": 0.0005,
+        "status": "placeholder",
+        "note": "Not published; measure"
+      }
+    },
+    {
+      "id": "kit.2in-shafts",
+      "name": "2 in Shaft",
+      "family": "shaft",
+      "material": "steel",
+      "v5Legal": true,
+      "electronic": false,
+      "cuttable": true,
+      "length_m": {
+        "value": 0.0508,
+        "status": "derived",
+        "note": "Nominal length from the kit contents part name",
+        "source": "https://www.vexrobotics.com/v5-classroom-super-kit.html#attr-vex_kit_contents"
+      },
+      "width_m": {
+        "value": 0.003175,
+        "status": "placeholder",
+        "note": "Square shaft side not confirmed on a VEX product page; measure"
+      },
+      "mass_kg": {
+        "value": 0.0056,
+        "status": "placeholder",
+        "note": "Not published; measure"
+      }
+    },
+    {
+      "id": "kit.3in-shafts",
+      "name": "3 in Shaft",
+      "family": "shaft",
+      "material": "steel",
+      "v5Legal": true,
+      "electronic": false,
+      "cuttable": true,
+      "length_m": {
+        "value": 0.07619999999999999,
+        "status": "derived",
+        "note": "Nominal length from the kit contents part name",
+        "source": "https://www.vexrobotics.com/v5-classroom-super-kit.html#attr-vex_kit_contents"
+      },
+      "width_m": {
+        "value": 0.003175,
+        "status": "placeholder",
+        "note": "Square shaft side not confirmed on a VEX product page; measure"
+      },
+      "mass_kg": {
+        "value": 0.0084,
+        "status": "placeholder",
+        "note": "Not published; measure"
+      }
+    },
+    {
+      "id": "kit.3-5in-shaft",
+      "name": "3.5 in Shaft",
+      "family": "shaft",
+      "material": "steel",
+      "v5Legal": true,
+      "electronic": false,
+      "cuttable": true,
+      "length_m": {
+        "value": 0.08889999999999999,
+        "status": "derived",
+        "note": "Nominal length from the kit contents part name",
+        "source": "https://www.vexrobotics.com/v5-classroom-super-kit.html#attr-vex_kit_contents"
+      },
+      "width_m": {
+        "value": 0.003175,
+        "status": "placeholder",
+        "note": "Square shaft side not confirmed on a VEX product page; measure"
+      },
+      "mass_kg": {
+        "value": 0.0098,
+        "status": "placeholder",
+        "note": "Not published; measure"
+      }
+    },
+    {
+      "id": "kit.4in-shafts",
+      "name": "4 in Shaft",
+      "family": "shaft",
+      "material": "steel",
+      "v5Legal": true,
+      "electronic": false,
+      "cuttable": true,
+      "length_m": {
+        "value": 0.1016,
+        "status": "derived",
+        "note": "Nominal length from the kit contents part name",
+        "source": "https://www.vexrobotics.com/v5-classroom-super-kit.html#attr-vex_kit_contents"
+      },
+      "width_m": {
+        "value": 0.003175,
+        "status": "placeholder",
+        "note": "Square shaft side not confirmed on a VEX product page; measure"
+      },
+      "mass_kg": {
+        "value": 0.0112,
+        "status": "placeholder",
+        "note": "Not published; measure"
+      }
+    },
+    {
+      "id": "kit.12in-drive-shafts",
+      "name": "12 in Shaft",
+      "family": "shaft",
+      "material": "steel",
+      "v5Legal": true,
+      "electronic": false,
+      "cuttable": true,
+      "length_m": {
+        "value": 0.30479999999999996,
+        "status": "derived",
+        "note": "Nominal length from the kit contents part name",
+        "source": "https://www.vexrobotics.com/v5-classroom-super-kit.html#attr-vex_kit_contents"
+      },
+      "width_m": {
+        "value": 0.003175,
+        "status": "placeholder",
+        "note": "Square shaft side not confirmed on a VEX product page; measure"
+      },
+      "mass_kg": {
+        "value": 0.0336,
+        "status": "placeholder",
+        "note": "Not published; measure"
+      }
+    },
+    {
+      "id": "kit.4in-omni-directional-wheels",
+      "name": "4 in Omni-Directional Wheel",
+      "family": "wheel",
+      "material": "mixed",
+      "v5Legal": true,
+      "electronic": false,
+      "cuttable": false,
+      "diameter_m": {
+        "value": 0.1016,
+        "status": "derived",
+        "note": "Nominal diameter from part name; matches Step 1 kit data"
+      },
+      "width_m": {
+        "value": 0.0254,
+        "status": "placeholder",
+        "note": "Wheel width not published; measure"
+      },
+      "mass_kg": {
+        "value": 0.105,
+        "status": "published",
+        "source": "https://www.vexrobotics.com/wheels.html",
+        "note": "105 g"
+      }
+    },
+    {
+      "id": "kit.4in-wheels",
+      "name": "4 in Wheel",
+      "family": "wheel",
+      "material": "mixed",
+      "v5Legal": true,
+      "electronic": false,
+      "cuttable": false,
+      "diameter_m": {
+        "value": 0.1016,
+        "status": "derived",
+        "note": "Nominal diameter from part name; matches Step 1 kit data"
+      },
+      "width_m": {
+        "value": 0.0254,
+        "status": "placeholder",
+        "note": "Wheel width not published; measure"
+      },
+      "mass_kg": {
+        "value": 0.09,
+        "status": "published",
+        "source": "https://www.vexrobotics.com/wheels.html",
+        "note": "90 g"
+      }
+    },
+    {
+      "id": "kit.4in-mecanum-wheels",
+      "name": "4 in Mecanum Wheel",
+      "family": "wheel",
+      "material": "mixed",
+      "v5Legal": true,
+      "electronic": false,
+      "cuttable": false,
+      "diameter_m": {
+        "value": 0.1016,
+        "status": "derived",
+        "note": "Nominal diameter from part name; matches Step 1 kit data"
+      },
+      "width_m": {
+        "value": 0.0254,
+        "status": "placeholder",
+        "note": "Wheel width not published; measure"
+      },
+      "mass_kg": {
+        "value": 0.186,
+        "status": "published",
+        "source": "https://www.vexrobotics.com/wheels.html",
+        "note": "186 g"
+      }
+    },
+    {
+      "id": "kit.3-25in-omni-directional-wheels",
+      "name": "3.25 in Omni-Directional Wheel",
+      "family": "wheel",
+      "material": "mixed",
+      "v5Legal": true,
+      "electronic": false,
+      "cuttable": false,
+      "diameter_m": {
+        "value": 0.08255,
+        "status": "derived",
+        "note": "Nominal diameter from part name; matches Step 1 kit data"
+      },
+      "width_m": {
+        "value": 0.0254,
+        "status": "placeholder",
+        "note": "Wheel width not published; measure"
+      },
+      "mass_kg": {
+        "value": 0.06,
+        "status": "published",
+        "source": "https://www.vexrobotics.com/wheels.html",
+        "note": "60 g"
+      }
+    },
+    {
+      "id": "kit.2-75in-wheels",
+      "name": "2.75 in Wheel",
+      "family": "wheel",
+      "material": "mixed",
+      "v5Legal": true,
+      "electronic": false,
+      "cuttable": false,
+      "diameter_m": {
+        "value": 0.06985,
+        "status": "derived",
+        "note": "Nominal diameter from part name; matches Step 1 kit data"
+      },
+      "width_m": {
+        "value": 0.0254,
+        "status": "placeholder",
+        "note": "Wheel width not published; measure"
+      },
+      "mass_kg": {
+        "value": 0.05,
+        "status": "published",
+        "source": "https://www.vexrobotics.com/wheels.html",
+        "note": "50 g"
+      }
+    },
+    {
+      "id": "kit.3-25in-traction-wheels",
+      "name": "3.25 in Traction Wheel",
+      "family": "wheel",
+      "material": "mixed",
+      "v5Legal": true,
+      "electronic": false,
+      "cuttable": false,
+      "diameter_m": {
+        "value": 0.08255,
+        "status": "derived",
+        "note": "Nominal diameter from part name; matches Step 1 kit data"
+      },
+      "width_m": {
+        "value": 0.0254,
+        "status": "placeholder",
+        "note": "Wheel width not published; measure"
+      },
+      "mass_kg": {
+        "value": 0.058,
+        "status": "placeholder",
+        "note": "Only the 3.25 in anti-static wheel (58 g) is listed; measure the kit traction wheel"
+      }
+    },
+    {
+      "id": "kit.v5-robot-brain",
+      "name": "V5 Robot Brain (276-4810)",
+      "family": "brain",
+      "material": "mixed",
+      "v5Legal": true,
+      "electronic": true,
+      "cuttable": false,
+      "size_m": [
+        {
+          "value": 0.1016,
+          "status": "published",
+          "source": "https://www.vexrobotics.com/276-4810.html",
+          "note": "4.0 in W"
+        },
+        {
+          "value": 0.1397,
+          "status": "published",
+          "source": "https://www.vexrobotics.com/276-4810.html",
+          "note": "5.5 in H"
+        },
+        {
+          "value": 0.03302,
+          "status": "published",
+          "source": "https://www.vexrobotics.com/276-4810.html",
+          "note": "1.3 in L"
+        }
+      ],
+      "mass_kg": {
+        "value": 0.285,
+        "status": "published",
+        "source": "https://www.vexrobotics.com/276-4810.html",
+        "note": "285 g"
+      },
+      "mountHoles": {
+        "status": "placeholder",
+        "note": "Mounting hole positions not published; one threaded mount on the bottom face at the first 0.5 in grid point. Replace with measured positions."
+      }
+    },
+    {
+      "id": "kit.v5-robot-battery-li-ion-1100mah",
+      "name": "V5 Robot Battery (276-4811)",
+      "family": "battery",
+      "material": "mixed",
+      "v5Legal": true,
+      "electronic": true,
+      "cuttable": false,
+      "size_m": [
+        {
+          "value": 0.16045,
+          "status": "published",
+          "source": "https://www.vexrobotics.com/276-4811.html",
+          "note": "160.45 mm L"
+        },
+        {
+          "value": 0.04645,
+          "status": "published",
+          "source": "https://www.vexrobotics.com/276-4811.html",
+          "note": "46.45 mm W"
+        },
+        {
+          "value": 0.03033,
+          "status": "published",
+          "source": "https://www.vexrobotics.com/276-4811.html",
+          "note": "30.33 mm H"
+        }
+      ],
+      "mass_kg": {
+        "value": 0.35,
+        "status": "published",
+        "source": "https://www.vexrobotics.com/276-4811.html",
+        "note": "350 g"
+      },
+      "note": "VEX spec table: LiFePO4, 12.8 V nominal, 20 A max (matches Step 1 battery data).",
+      "mountHoles": {
+        "status": "placeholder",
+        "note": "Mounting hole positions not published; one threaded mount on the bottom face at the first 0.5 in grid point. Replace with measured positions."
+      }
+    },
+    {
+      "id": "kit.v5-robot-radio",
+      "name": "V5 Robot Radio (276-4831)",
+      "family": "radio",
+      "material": "mixed",
+      "v5Legal": true,
+      "electronic": true,
+      "cuttable": false,
+      "size_m": [
+        {
+          "value": 0.05,
+          "status": "placeholder",
+          "note": "measure"
+        },
+        {
+          "value": 0.025,
+          "status": "placeholder",
+          "note": "measure"
+        },
+        {
+          "value": 0.02,
+          "status": "placeholder",
+          "note": "measure"
+        }
+      ],
+      "mass_kg": {
+        "value": 0.025,
+        "status": "published",
+        "source": "https://www.vexrobotics.com/276-4831.html",
+        "note": "25 g"
+      },
+      "mountHoles": {
+        "status": "placeholder",
+        "note": "Mounting hole positions not published; one threaded mount on the bottom face at the first 0.5 in grid point. Replace with measured positions."
+      }
+    },
+    {
+      "id": "kit.v5-smart-motors",
+      "name": "V5 Smart Motor 11W (276-4840)",
+      "family": "motor",
+      "material": "mixed",
+      "v5Legal": true,
+      "electronic": true,
+      "cuttable": false,
+      "size_m": [
+        {
+          "value": 0.074,
+          "status": "placeholder",
+          "note": "Motor body size not published; measure"
+        },
+        {
+          "value": 0.057,
+          "status": "placeholder",
+          "note": "measure"
+        },
+        {
+          "value": 0.033,
+          "status": "placeholder",
+          "note": "measure"
+        }
+      ],
+      "mass_kg": {
+        "value": 0.155,
+        "status": "placeholder",
+        "note": "Store lists a shipping weight of 0.35 lb incl. packaging; net mass not published, measure"
+      },
+      "motorPower_W": {
+        "value": 11,
+        "status": "published",
+        "source": "https://manuals.vex.com/v5/override/v2.1/robot/#r10",
+        "note": "R10: 11W motor"
+      },
+      "mountHoles": {
+        "status": "placeholder",
+        "note": "Mounting hole positions not published; one threaded mount on the bottom face at the first 0.5 in grid point. Replace with measured positions."
+      },
+      "outputHole": {
+        "status": "placeholder",
+        "note": "Output shaft socket on the +Y face at mid-length and mid-height; measure the real position."
+      }
+    },
+    {
+      "id": "extra.v5-smart-motor-5-5w",
+      "name": "V5 Smart Motor 5.5W (276-4842)",
+      "family": "motor",
+      "material": "mixed",
+      "v5Legal": true,
+      "electronic": true,
+      "cuttable": false,
+      "size_m": [
+        {
+          "value": 0.074,
+          "status": "placeholder",
+          "note": "Motor body size not published; measure"
+        },
+        {
+          "value": 0.057,
+          "status": "placeholder",
+          "note": "measure"
+        },
+        {
+          "value": 0.033,
+          "status": "placeholder",
+          "note": "measure"
+        }
+      ],
+      "mass_kg": {
+        "value": 0.09071847400000001,
+        "status": "published",
+        "source": "https://www.vexrobotics.com/276-4842.html",
+        "note": "0.2 lb"
+      },
+      "motorPower_W": {
+        "value": 5.5,
+        "status": "published",
+        "source": "https://manuals.vex.com/v5/override/v2.1/robot/#r10",
+        "note": "R10: 5.5W motor"
+      },
+      "notInKit": true,
+      "mountHoles": {
+        "status": "placeholder",
+        "note": "Mounting hole positions not published; one threaded mount on the bottom face at the first 0.5 in grid point. Replace with measured positions."
+      },
+      "outputHole": {
+        "status": "placeholder",
+        "note": "Output shaft socket on the +Y face at mid-length and mid-height; measure the real position."
+      }
+    },
+    {
+      "id": "extra.license-plate",
+      "name": "Custom license plate (R4 size range)",
+      "family": "licensePlate",
+      "material": "mixed",
+      "v5Legal": true,
+      "electronic": false,
+      "cuttable": false,
+      "size_m": [
+        {
+          "value": 0.1143,
+          "status": "placeholder",
+          "note": "Within R4: 4.0-4.5 in wide; set to your plate"
+        },
+        {
+          "value": 0.00318,
+          "status": "placeholder",
+          "note": "Within R4: up to 0.25 in"
+        },
+        {
+          "value": 0.0572,
+          "status": "placeholder",
+          "note": "Within R4: 2.0-2.5 in high"
+        }
+      ],
+      "mass_kg": {
+        "value": 0.02,
+        "status": "placeholder",
+        "note": "measure"
+      },
+      "notInKit": true,
+      "note": "License plates are not in kit 276-7120 (R4)."
+    },
+    {
+      "id": "kit.36t-high-strength-gears",
+      "name": "36T High Strength Gear",
+      "family": "gear",
+      "material": "acetal",
+      "v5Legal": true,
+      "electronic": false,
+      "cuttable": false,
+      "teeth": 36,
+      "diameter_m": {
+        "value": 0.018000000000000002,
+        "status": "placeholder",
+        "note": "Pitch diameter not published; placeholder 0.5 mm per tooth, measure"
+      },
+      "width_m": {
+        "value": 0.00635,
+        "status": "placeholder",
+        "note": "measure"
+      },
+      "mass_kg": {
+        "value": 0.00544,
+        "status": "published",
+        "source": "https://www.vexrobotics.com/gears.html",
+        "note": "5.44 g"
+      }
+    },
+    {
+      "id": "kit.60t-high-strength-gears",
+      "name": "60T High Strength Gear",
+      "family": "gear",
+      "material": "acetal",
+      "v5Legal": true,
+      "electronic": false,
+      "cuttable": false,
+      "teeth": 60,
+      "diameter_m": {
+        "value": 0.03,
+        "status": "placeholder",
+        "note": "Pitch diameter not published; placeholder 0.5 mm per tooth, measure"
+      },
+      "width_m": {
+        "value": 0.00635,
+        "status": "placeholder",
+        "note": "measure"
+      },
+      "mass_kg": {
+        "value": 0.015,
+        "status": "published",
+        "source": "https://www.vexrobotics.com/gears.html",
+        "note": "15 g"
+      }
+    },
+    {
+      "id": "kit.84t-high-strength-spur-gears",
+      "name": "84T High Strength Gear",
+      "family": "gear",
+      "material": "acetal",
+      "v5Legal": true,
+      "electronic": false,
+      "cuttable": false,
+      "teeth": 84,
+      "diameter_m": {
+        "value": 0.042,
+        "status": "placeholder",
+        "note": "Pitch diameter not published; placeholder 0.5 mm per tooth, measure"
+      },
+      "width_m": {
+        "value": 0.00635,
+        "status": "placeholder",
+        "note": "measure"
+      },
+      "mass_kg": {
+        "value": 0.035,
+        "status": "published",
+        "source": "https://www.vexrobotics.com/gears.html",
+        "note": "35 g"
+      }
+    },
+    {
+      "id": "kit.no8-32-x-1-4in-star-drive-screws",
+      "name": "#8-32 x 1/4 in Star Drive Screw",
+      "family": "screw",
+      "material": "steel",
+      "v5Legal": true,
+      "electronic": false,
+      "cuttable": false,
+      "locking": false,
+      "length_m": {
+        "value": 0.00635,
+        "status": "published",
+        "source": "https://kb.vex.com/hc/en-us/articles/7107240154260-Overview-of-VEX-Screws",
+        "note": "Thread length from the part name (VEX screw naming)"
+      },
+      "threadDiameter_m": {
+        "value": 0.0041656,
+        "status": "published",
+        "source": "https://kb.vex.com/hc/en-us/articles/7107240154260-Overview-of-VEX-Screws",
+        "note": "#8 = 0.164 in"
+      },
+      "mass_kg": {
+        "value": 0.0011,
+        "status": "placeholder",
+        "note": "Not published; measure"
+      }
+    },
+    {
+      "id": "kit.no8-32-x-3-8in-star-drive-screws",
+      "name": "#8-32 x 3/8 in Star Drive Screw",
+      "family": "screw",
+      "material": "steel",
+      "v5Legal": true,
+      "electronic": false,
+      "cuttable": false,
+      "locking": false,
+      "length_m": {
+        "value": 0.009524999999999999,
+        "status": "published",
+        "source": "https://kb.vex.com/hc/en-us/articles/7107240154260-Overview-of-VEX-Screws",
+        "note": "Thread length from the part name (VEX screw naming)"
+      },
+      "threadDiameter_m": {
+        "value": 0.0041656,
+        "status": "published",
+        "source": "https://kb.vex.com/hc/en-us/articles/7107240154260-Overview-of-VEX-Screws",
+        "note": "#8 = 0.164 in"
+      },
+      "mass_kg": {
+        "value": 0.00125,
+        "status": "placeholder",
+        "note": "Not published; measure"
+      }
+    },
+    {
+      "id": "kit.no8-32-x-1-2in-star-drive-screws",
+      "name": "#8-32 x 1/2 in Star Drive Screw",
+      "family": "screw",
+      "material": "steel",
+      "v5Legal": true,
+      "electronic": false,
+      "cuttable": false,
+      "locking": false,
+      "length_m": {
+        "value": 0.0127,
+        "status": "published",
+        "source": "https://kb.vex.com/hc/en-us/articles/7107240154260-Overview-of-VEX-Screws",
+        "note": "Thread length from the part name (VEX screw naming)"
+      },
+      "threadDiameter_m": {
+        "value": 0.0041656,
+        "status": "published",
+        "source": "https://kb.vex.com/hc/en-us/articles/7107240154260-Overview-of-VEX-Screws",
+        "note": "#8 = 0.164 in"
+      },
+      "mass_kg": {
+        "value": 0.0014,
+        "status": "placeholder",
+        "note": "Not published; measure"
+      }
+    },
+    {
+      "id": "kit.no8-32-x-3-4in-star-drive-screws",
+      "name": "#8-32 x 3/4 in Star Drive Screw",
+      "family": "screw",
+      "material": "steel",
+      "v5Legal": true,
+      "electronic": false,
+      "cuttable": false,
+      "locking": false,
+      "length_m": {
+        "value": 0.019049999999999997,
+        "status": "published",
+        "source": "https://kb.vex.com/hc/en-us/articles/7107240154260-Overview-of-VEX-Screws",
+        "note": "Thread length from the part name (VEX screw naming)"
+      },
+      "threadDiameter_m": {
+        "value": 0.0041656,
+        "status": "published",
+        "source": "https://kb.vex.com/hc/en-us/articles/7107240154260-Overview-of-VEX-Screws",
+        "note": "#8 = 0.164 in"
+      },
+      "mass_kg": {
+        "value": 0.0017000000000000001,
+        "status": "placeholder",
+        "note": "Not published; measure"
+      }
+    },
+    {
+      "id": "kit.no8-32-x-1-000in-star-drive-screws",
+      "name": "#8-32 x 1.000 in Star Drive Screw",
+      "family": "screw",
+      "material": "steel",
+      "v5Legal": true,
+      "electronic": false,
+      "cuttable": false,
+      "locking": false,
+      "length_m": {
+        "value": 0.0254,
+        "status": "published",
+        "source": "https://kb.vex.com/hc/en-us/articles/7107240154260-Overview-of-VEX-Screws",
+        "note": "Thread length from the part name (VEX screw naming)"
+      },
+      "threadDiameter_m": {
+        "value": 0.0041656,
+        "status": "published",
+        "source": "https://kb.vex.com/hc/en-us/articles/7107240154260-Overview-of-VEX-Screws",
+        "note": "#8 = 0.164 in"
+      },
+      "mass_kg": {
+        "value": 0.002,
+        "status": "placeholder",
+        "note": "Not published; measure"
+      }
+    },
+    {
+      "id": "kit.no8-32-x-1-4in-locking-star-drive-screws",
+      "name": "#8-32 x 1/4 in Locking Star Drive Screw",
+      "family": "screw",
+      "material": "steel",
+      "v5Legal": true,
+      "electronic": false,
+      "cuttable": false,
+      "locking": true,
+      "length_m": {
+        "value": 0.00635,
+        "status": "published",
+        "source": "https://kb.vex.com/hc/en-us/articles/7107240154260-Overview-of-VEX-Screws",
+        "note": "Thread length from the part name (VEX screw naming)"
+      },
+      "threadDiameter_m": {
+        "value": 0.0041656,
+        "status": "published",
+        "source": "https://kb.vex.com/hc/en-us/articles/7107240154260-Overview-of-VEX-Screws",
+        "note": "#8 = 0.164 in"
+      },
+      "mass_kg": {
+        "value": 0.0011,
+        "status": "placeholder",
+        "note": "Not published; measure"
+      }
+    },
+    {
+      "id": "kit.no8-32-x-1-2in-locking-star-drive-screws",
+      "name": "#8-32 x 1/2 in Locking Star Drive Screw",
+      "family": "screw",
+      "material": "steel",
+      "v5Legal": true,
+      "electronic": false,
+      "cuttable": false,
+      "locking": true,
+      "length_m": {
+        "value": 0.0127,
+        "status": "published",
+        "source": "https://kb.vex.com/hc/en-us/articles/7107240154260-Overview-of-VEX-Screws",
+        "note": "Thread length from the part name (VEX screw naming)"
+      },
+      "threadDiameter_m": {
+        "value": 0.0041656,
+        "status": "published",
+        "source": "https://kb.vex.com/hc/en-us/articles/7107240154260-Overview-of-VEX-Screws",
+        "note": "#8 = 0.164 in"
+      },
+      "mass_kg": {
+        "value": 0.0014,
+        "status": "placeholder",
+        "note": "Not published; measure"
+      }
+    },
+    {
+      "id": "kit.no8-32-x-1-500in-locking-star-drive-screws",
+      "name": "#8-32 x 1.500 in Locking Star Drive Screw",
+      "family": "screw",
+      "material": "steel",
+      "v5Legal": true,
+      "electronic": false,
+      "cuttable": false,
+      "locking": true,
+      "length_m": {
+        "value": 0.038099999999999995,
+        "status": "published",
+        "source": "https://kb.vex.com/hc/en-us/articles/7107240154260-Overview-of-VEX-Screws",
+        "note": "Thread length from the part name (VEX screw naming)"
+      },
+      "threadDiameter_m": {
+        "value": 0.0041656,
+        "status": "published",
+        "source": "https://kb.vex.com/hc/en-us/articles/7107240154260-Overview-of-VEX-Screws",
+        "note": "#8 = 0.164 in"
+      },
+      "mass_kg": {
+        "value": 0.0026,
+        "status": "placeholder",
+        "note": "Not published; measure"
+      }
+    },
+    {
+      "id": "kit.no8-32-keps-nuts",
+      "name": "#8-32 Keps Nut",
+      "family": "nut",
+      "material": "steel",
+      "v5Legal": true,
+      "electronic": false,
+      "cuttable": false,
+      "thickness_m": {
+        "value": 0.004,
+        "status": "placeholder",
+        "note": "Keps nut height not published; measure"
+      },
+      "mass_kg": {
+        "value": 0.0009,
+        "status": "placeholder",
+        "note": "Not published; measure"
+      }
+    },
+    {
+      "id": "kit.no8-32-hex-nuts",
+      "name": "#8-32 Hex Nut",
+      "family": "nut",
+      "material": "steel",
+      "v5Legal": true,
+      "electronic": false,
+      "cuttable": false,
+      "thickness_m": {
+        "value": 0.003,
+        "status": "placeholder",
+        "note": "Hex nut height not published; measure"
+      },
+      "mass_kg": {
+        "value": 0.0009,
+        "status": "placeholder",
+        "note": "Not published; measure"
+      }
+    }
+  ]
+}

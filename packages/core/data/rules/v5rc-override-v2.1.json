@@ -1,0 +1,124 @@
+{
+  "schemaVersion": 1,
+  "id": "v5rc.override.v2.1",
+  "game": "VEX V5 Robotics Competition: Override",
+  "manualVersion": "2.1",
+  "manualDate": "2026-10-08",
+  "source": "https://manuals.vex.com/v5/override/v2.1/",
+  "retrieved": "2026-11-29",
+  "note": "Only rule IDs, numeric limits, and short paraphrases are stored. Read the linked manual for the authoritative wording. No official Q&A rulings are applied.",
+  "rules": {
+    "R1": {
+      "summary": "Robot subsystems: 1 mobile base, 2 power/control and base motors, 3 other mechanisms",
+      "url": "https://manuals.vex.com/v5/override/v2.1/robot/#r1"
+    },
+    "R3": {
+      "summary": "Starting size fits an 18 in cube",
+      "url": "https://manuals.vex.com/v5/override/v2.1/robot/#r3",
+      "maxStartSize_m": [
+        0.4572,
+        0.4572,
+        0.4572
+      ]
+    },
+    "R4": {
+      "summary": "License plates on exactly two horizontally opposing sides; custom plate size limits",
+      "url": "https://manuals.vex.com/v5/override/v2.1/robot/#r4",
+      "plateCount": 2,
+      "customPlateHeight_m": [
+        0.0508,
+        0.0635
+      ],
+      "customPlateWidth_m": [
+        0.1016,
+        0.1143
+      ],
+      "customPlateMaxThickness_m": 0.00635
+    },
+    "R6": {
+      "summary": "Exactly one V5 Robot Brain (276-4810)",
+      "url": "https://manuals.vex.com/v5/override/v2.1/robot/#r6",
+      "brainCount": 1
+    },
+    "R7": {
+      "summary": "Power button or battery connection reachable without moving the Robot",
+      "url": "https://manuals.vex.com/v5/override/v2.1/robot/#r7",
+      "manual": true
+    },
+    "R10": {
+      "summary": "Combined power of all V5 Smart Motors at most 88 W",
+      "url": "https://manuals.vex.com/v5/override/v2.1/robot/#r10",
+      "maxMotorPower_W": 88
+    },
+    "R11": {
+      "summary": "Subsystem 2 motors at most 55 W and may only power Subsystem 1",
+      "url": "https://manuals.vex.com/v5/override/v2.1/robot/#r11",
+      "maxSubsystem2Power_W": 55
+    },
+    "R12": {
+      "summary": "One V5 Robot Battery (276-4811)",
+      "url": "https://manuals.vex.com/v5/override/v2.1/robot/#r12",
+      "batteryCount": 1
+    },
+    "R16": {
+      "summary": "Robots built only from official V5 components unless another rule allows",
+      "url": "https://manuals.vex.com/v5/override/v2.1/robot/#r16"
+    },
+    "R18": {
+      "summary": "3D printed Robot parts are prohibited for any purpose",
+      "url": "https://manuals.vex.com/v5/override/v2.1/robot/#r18"
+    },
+    "R22": {
+      "summary": "Non-VEX fastener size limits",
+      "url": "https://manuals.vex.com/v5/override/v2.1/robot/#r22",
+      "maxScrewLength_m": 0.0635,
+      "maxStandoffLength_m": 0.15239999999999998,
+      "maxSpacerLength_m": 0.0635
+    },
+    "R24": {
+      "summary": "Custom non-shattering plastic: at most 12 pieces, each within 4 x 8 x 0.070 in, listed plastic types",
+      "url": "https://manuals.vex.com/v5/override/v2.1/robot/#r24",
+      "maxPieces": 12,
+      "maxThickness_m": 0.001778,
+      "maxSheet_m": [
+        0.1016,
+        0.2032
+      ],
+      "allowedTypes": [
+        "polycarbonate",
+        "acetal",
+        "pom",
+        "abs",
+        "peek",
+        "pet",
+        "hdpe",
+        "ldpe",
+        "nylon",
+        "polypropylene",
+        "ptfe",
+        "fep"
+      ]
+    },
+    "R27": {
+      "summary": "Cutting and bending legal structure allowed; no welding or gluing",
+      "url": "https://manuals.vex.com/v5/override/v2.1/robot/#r27"
+    },
+    "R28": {
+      "summary": "Electronic and pneumatic components may not be modified",
+      "url": "https://manuals.vex.com/v5/override/v2.1/robot/#r28"
+    },
+    "SG2": {
+      "summary": "Never larger than a 24 x 24 in horizontal footprint during a Match",
+      "url": "https://manuals.vex.com/v5/override/v2.1/game/#sg2",
+      "maxFootprint_m": [
+        0.6095999999999999,
+        0.6095999999999999
+      ]
+    },
+    "SG3": {
+      "summary": "Never taller than 50 in during a Match",
+      "url": "https://manuals.vex.com/v5/override/v2.1/game/#sg3",
+      "maxHeight_m": 1.27
+    }
+  }
+}

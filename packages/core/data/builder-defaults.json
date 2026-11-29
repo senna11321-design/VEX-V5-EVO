@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "holeAlignmentTolerance_m": 0.0005,
+  "interferenceTolerance_m": 0.0002,
+  "gridStep_m": 0.003175,
+  "gridStepNote": "1/8 in placement grid (quarter of the 0.5 in hole pitch) for UI snapping",
+  "groundContactTolerance_m": 0.001,
+  "standardGravity_m_s2": 9.80665,
+  "standardGravitySource": "Standard acceleration of gravity, 3rd CGPM (1901); https://physics.nist.gov/cgi-bin/cuu/Value?gn"
+}

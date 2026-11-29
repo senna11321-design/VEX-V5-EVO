@@ -1,102 +1,438 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://evo-simulator.invalid/schemas/modeler.schema.json",
-  "title": "EVO parametric part document, schema version 2",
+  "title": "EVO parametric part document, schema version 3",
   "description": "Kernel-neutral sketches on the part XY plane and ordered prismatic features along +Z. Lengths in metres.",
   "type": "object",
-  "required": ["schemaVersion", "documentType", "id", "name", "materialId", "sketches", "features"],
+  "required": [
+    "schemaVersion",
+    "documentType",
+    "id",
+    "name",
+    "materialId",
+    "manufacturing",
+    "sketches",
+    "features"
+  ],
   "properties": {
-    "schemaVersion": { "const": 2 },
-    "documentType": { "const": "evo-parametric-part" },
-    "id": { "$ref": "#/$defs/id" },
-    "name": { "type": "string", "minLength": 1 },
-    "materialId": { "$ref": "#/$defs/id" },
-    "sketches": { "type": "array", "items": { "$ref": "#/$defs/sketch" } },
-    "features": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/feature" } },
+    "schemaVersion": {
+      "const": 3
+    },
+    "documentType": {
+      "const": "evo-parametric-part"
+    },
+    "id": {
+      "$ref": "#/$defs/id"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "materialId": {
+      "$ref": "#/$defs/id"
+    },
+    "manufacturing": {
+      "enum": [
+        "3d-print",
+        "sheet-plastic"
+      ],
+      "description": "V5RC R18 bans 3D printed Robot parts; sheet-plastic parts are checked against R24."
+    },
+    "sketches": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/sketch"
+      }
+    },
+    "features": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/feature"
+      }
+    },
     "materialOverrides": {
       "type": "object",
       "properties": {
-        "density_kg_m3": { "$ref": "#/$defs/positive" },
-        "yieldStrength_Pa": { "$ref": "#/$defs/positive" },
-        "ultimateTensileStrength_Pa": { "$ref": "#/$defs/positive" },
-        "ultimateShearStrength_Pa": { "$ref": "#/$defs/positive" }
+        "density_kg_m3": {
+          "$ref": "#/$defs/positive"
+        },
+        "yieldStrength_Pa": {
+          "$ref": "#/$defs/positive"
+        },
+        "ultimateTensileStrength_Pa": {
+          "$ref": "#/$defs/positive"
+        },
+        "ultimateShearStrength_Pa": {
+          "$ref": "#/$defs/positive"
+        }
       },
       "additionalProperties": true
     },
-    "extensions": { "type": "object", "additionalProperties": true }
+    "extensions": {
+      "type": "object",
+      "additionalProperties": true
+    }
   },
   "additionalProperties": true,
   "$defs": {
-    "id": { "type": "string", "minLength": 1 },
-    "positive": { "type": "number", "exclusiveMinimum": 0 },
-    "nonNegative": { "type": "number", "minimum": 0 },
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "positive": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "nonNegative": {
+      "type": "number",
+      "minimum": 0
+    },
     "sketch": {
       "type": "object",
-      "required": ["id", "name", "plane", "entities", "constraints"],
+      "required": [
+        "id",
+        "name",
+        "plane",
+        "entities",
+        "constraints"
+      ],
       "properties": {
-        "id": { "$ref": "#/$defs/id" },
-        "name": { "type": "string" },
-        "plane": { "const": "XY" },
-        "entities": { "type": "array", "items": { "$ref": "#/$defs/entity" } },
-        "constraints": { "type": "array", "items": { "$ref": "#/$defs/constraint" } }
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "name": {
+          "type": "string"
+        },
+        "plane": {
+          "const": "XY"
+        },
+        "entities": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/entity"
+          }
+        },
+        "constraints": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/constraint"
+          }
+        }
       },
       "additionalProperties": true
     },
     "entity": {
       "type": "object",
-      "required": ["id", "type"],
-      "properties": { "id": { "$ref": "#/$defs/id" }, "type": { "enum": ["point", "line", "arc", "circle"] } },
+      "required": [
+        "id",
+        "type"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "type": {
+          "enum": [
+            "point",
+            "line",
+            "arc",
+            "circle"
+          ]
+        }
+      },
       "oneOf": [
-        { "properties": { "type": { "const": "point" }, "x_m": { "type": "number" }, "y_m": { "type": "number" } }, "required": ["x_m", "y_m"] },
-        { "properties": { "type": { "const": "line" }, "start": { "$ref": "#/$defs/id" }, "end": { "$ref": "#/$defs/id" } }, "required": ["start", "end"] },
-        { "properties": { "type": { "const": "arc" }, "center": { "$ref": "#/$defs/id" }, "start": { "$ref": "#/$defs/id" }, "end": { "$ref": "#/$defs/id" } }, "required": ["center", "start", "end"] },
-        { "properties": { "type": { "const": "circle" }, "center": { "$ref": "#/$defs/id" }, "radius_m": { "$ref": "#/$defs/positive" } }, "required": ["center", "radius_m"] }
+        {
+          "properties": {
+            "type": {
+              "const": "point"
+            },
+            "x_m": {
+              "type": "number"
+            },
+            "y_m": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "x_m",
+            "y_m"
+          ]
+        },
+        {
+          "properties": {
+            "type": {
+              "const": "line"
+            },
+            "start": {
+              "$ref": "#/$defs/id"
+            },
+            "end": {
+              "$ref": "#/$defs/id"
+            }
+          },
+          "required": [
+            "start",
+            "end"
+          ]
+        },
+        {
+          "properties": {
+            "type": {
+              "const": "arc"
+            },
+            "center": {
+              "$ref": "#/$defs/id"
+            },
+            "start": {
+              "$ref": "#/$defs/id"
+            },
+            "end": {
+              "$ref": "#/$defs/id"
+            }
+          },
+          "required": [
+            "center",
+            "start",
+            "end"
+          ]
+        },
+        {
+          "properties": {
+            "type": {
+              "const": "circle"
+            },
+            "center": {
+              "$ref": "#/$defs/id"
+            },
+            "radius_m": {
+              "$ref": "#/$defs/positive"
+            }
+          },
+          "required": [
+            "center",
+            "radius_m"
+          ]
+        }
       ]
     },
     "constraint": {
       "type": "object",
-      "required": ["id", "type"],
+      "required": [
+        "id",
+        "type"
+      ],
       "properties": {
-        "id": { "$ref": "#/$defs/id" },
-        "type": { "enum": ["fixed", "coincident", "horizontal", "vertical", "distance", "horizontalDistance", "verticalDistance", "radius", "equalLength"] },
-        "value_m": { "$ref": "#/$defs/nonNegative" }
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "type": {
+          "enum": [
+            "fixed",
+            "coincident",
+            "horizontal",
+            "vertical",
+            "distance",
+            "horizontalDistance",
+            "verticalDistance",
+            "radius",
+            "equalLength"
+          ]
+        },
+        "value_m": {
+          "$ref": "#/$defs/nonNegative"
+        }
       },
       "additionalProperties": true
     },
     "depth": {
       "oneOf": [
-        { "type": "object", "required": ["kind"], "properties": { "kind": { "const": "through" } } },
-        { "type": "object", "required": ["kind", "depth_m"], "properties": { "kind": { "const": "blind" }, "depth_m": { "$ref": "#/$defs/positive" } } }
+        {
+          "type": "object",
+          "required": [
+            "kind"
+          ],
+          "properties": {
+            "kind": {
+              "const": "through"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "kind",
+            "depth_m"
+          ],
+          "properties": {
+            "kind": {
+              "const": "blind"
+            },
+            "depth_m": {
+              "$ref": "#/$defs/positive"
+            }
+          }
+        }
       ]
     },
     "feature": {
       "type": "object",
-      "required": ["id", "name", "type"],
+      "required": [
+        "id",
+        "name",
+        "type"
+      ],
       "properties": {
-        "id": { "$ref": "#/$defs/id" },
-        "name": { "type": "string", "minLength": 1 },
-        "type": { "enum": ["extrude", "cut", "hole", "holePattern", "fillet"] },
-        "suppressed": { "type": "boolean" }
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "type": {
+          "enum": [
+            "extrude",
+            "cut",
+            "hole",
+            "holePattern",
+            "fillet"
+          ]
+        },
+        "suppressed": {
+          "type": "boolean"
+        }
       },
       "oneOf": [
-        { "properties": { "type": { "const": "extrude" }, "sketchId": { "$ref": "#/$defs/id" }, "depth_m": { "$ref": "#/$defs/positive" } }, "required": ["sketchId", "depth_m"] },
-        { "properties": { "type": { "const": "cut" }, "sketchId": { "$ref": "#/$defs/id" }, "depth": { "$ref": "#/$defs/depth" } }, "required": ["sketchId", "depth"] },
-        { "properties": { "type": { "const": "hole" }, "x_m": { "type": "number" }, "y_m": { "type": "number" }, "diameter_m": { "$ref": "#/$defs/positive" }, "depth": { "$ref": "#/$defs/depth" } }, "required": ["x_m", "y_m", "diameter_m", "depth"] },
         {
           "properties": {
-            "type": { "const": "holePattern" },
-            "columns": { "type": "integer", "minimum": 1, "maximum": 100 },
-            "rows": { "type": "integer", "minimum": 1, "maximum": 100 },
-            "pitchX_m": { "$ref": "#/$defs/positive" },
-            "pitchY_m": { "$ref": "#/$defs/positive" },
-            "holeDiameter_m": { "$ref": "#/$defs/positive" },
-            "offsetX_m": { "type": "number" },
-            "offsetY_m": { "type": "number" },
-            "depth": { "$ref": "#/$defs/depth" }
+            "type": {
+              "const": "extrude"
+            },
+            "sketchId": {
+              "$ref": "#/$defs/id"
+            },
+            "depth_m": {
+              "$ref": "#/$defs/positive"
+            }
           },
-          "required": ["columns", "rows", "pitchX_m", "pitchY_m", "holeDiameter_m", "offsetX_m", "offsetY_m", "depth"]
+          "required": [
+            "sketchId",
+            "depth_m"
+          ]
         },
-        { "properties": { "type": { "const": "fillet" }, "sketchId": { "$ref": "#/$defs/id" }, "points": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/id" } }, "radius_m": { "$ref": "#/$defs/positive" } }, "required": ["sketchId", "points", "radius_m"] }
+        {
+          "properties": {
+            "type": {
+              "const": "cut"
+            },
+            "sketchId": {
+              "$ref": "#/$defs/id"
+            },
+            "depth": {
+              "$ref": "#/$defs/depth"
+            }
+          },
+          "required": [
+            "sketchId",
+            "depth"
+          ]
+        },
+        {
+          "properties": {
+            "type": {
+              "const": "hole"
+            },
+            "x_m": {
+              "type": "number"
+            },
+            "y_m": {
+              "type": "number"
+            },
+            "diameter_m": {
+              "$ref": "#/$defs/positive"
+            },
+            "depth": {
+              "$ref": "#/$defs/depth"
+            }
+          },
+          "required": [
+            "x_m",
+            "y_m",
+            "diameter_m",
+            "depth"
+          ]
+        },
+        {
+          "properties": {
+            "type": {
+              "const": "holePattern"
+            },
+            "columns": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "rows": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "pitchX_m": {
+              "$ref": "#/$defs/positive"
+            },
+            "pitchY_m": {
+              "$ref": "#/$defs/positive"
+            },
+            "holeDiameter_m": {
+              "$ref": "#/$defs/positive"
+            },
+            "offsetX_m": {
+              "type": "number"
+            },
+            "offsetY_m": {
+              "type": "number"
+            },
+            "depth": {
+              "$ref": "#/$defs/depth"
+            }
+          },
+          "required": [
+            "columns",
+            "rows",
+            "pitchX_m",
+            "pitchY_m",
+            "holeDiameter_m",
+            "offsetX_m",
+            "offsetY_m",
+            "depth"
+          ]
+        },
+        {
+          "properties": {
+            "type": {
+              "const": "fillet"
+            },
+            "sketchId": {
+              "$ref": "#/$defs/id"
+            },
+            "points": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/id"
+              }
+            },
+            "radius_m": {
+              "$ref": "#/$defs/positive"
+            }
+          },
+          "required": [
+            "sketchId",
+            "points",
+            "radius_m"
+          ]
+        }
       ]
     }
   }
