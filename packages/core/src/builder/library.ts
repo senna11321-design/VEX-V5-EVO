@@ -2,6 +2,7 @@ import partData from "../../data/parts/v5-parts.json";
 import kitData from "../../data/kits/v5-classroom-super-kit-276-7120.json";
 import kit7130Data from "../../data/kits/vex-v5-competition-starter-kit-276-7130.json";
 import kit7140Data from "../../data/kits/vex-v5-competition-super-kit-276-7140.json";
+import pneumaticsKitData from "../../data/kits/v5-pneumatics-kit-276-8750.json";
 import defaultsData from "../../data/builder-defaults.json";
 import type { Vector3 } from "../physics/types.js";
 
@@ -18,7 +19,7 @@ export interface SourcedValue {
 export type PartFamily =
   | "channel" | "angle" | "plate" | "standoff" | "spacer" | "shaft" | "wheel" | "gear"
   | "brain" | "battery" | "radio" | "motor" | "licensePlate" | "screw" | "nut"
-  | "claw" | "roller";
+  | "claw" | "roller" | "pneumatic";
 
 export interface PartDefinition {
   readonly id: string;
@@ -66,6 +67,9 @@ export interface KitContents {
 export const kitContents = kitData as KitContents;
 /** Every kit a robot can be built from, by SKU (data/kits). */
 export const kits: readonly KitContents[] = [kitContents, kit7130Data as KitContents, kit7140Data as KitContents];
+
+/** Add-on kits a robot may use on top of its base kit: the V5 Pneumatics Kit (276-8750). */
+export const addOnKits: readonly KitContents[] = [pneumaticsKitData as KitContents];
 
 export function findKit(sku: string): KitContents | undefined {
   return kits.find((kit) => kit.sku === sku);
@@ -220,6 +224,7 @@ export function partGeometry(part: PartDefinition, cutToHoles?: number): PartGeo
     case "radio":
     case "motor":
     case "claw":
+    case "pneumatic":
     case "licensePlate": {
       const [sx, sy, sz] = (part.size_m ?? []).map((value, index) => val(value, ["size x", "size y", "size z"][index]!));
       boxes.push({ min: v(0, 0, 0), max: v(sx!, sy!, sz!) });

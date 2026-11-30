@@ -11,6 +11,8 @@ base; **New** starts empty.
 | Kit contents (129 lines) | `packages/core/data/kits/v5-classroom-super-kit-276-7120.json` | Official Kit Contents list for 276-7120, read 2026-11-29 |
 | Competition Starter Kit (84 lines) | `packages/core/data/kits/vex-v5-competition-starter-kit-276-7130.json` | Official Kit Contents list for 276-7130, read 2026-12-01 |
 | Competition Super Kit (93 lines) | `packages/core/data/kits/vex-v5-competition-super-kit-276-7140.json` | Official Kit Contents list for 276-7140, read 2026-12-01 |
+| V5 Pneumatics Kit (add-on, 19 lines) | `packages/core/data/kits/v5-pneumatics-kit-276-8750.json` | Official Kit Contents list for 276-8750, read 2026-12-01 |
+| Pneumatics specs | `packages/core/data/pneumatics.json` | 276-8750 product specifications: 100 psi, 10 mm bore, 54 N, cylinder lengths and masses |
 | Part geometry and mass | `packages/core/data/parts/v5-parts.json` | VEX product pages (see each value's `source`) |
 | Rule limits | `packages/core/data/rules/v5rc-override-v2.1.json` | V5RC *Override* Game Manual v2.1 (2026-10-08): Section 4 and SG2/SG3 |
 | Tolerances | `packages/core/data/builder-defaults.json` | Project choices, documented in the file |
@@ -41,6 +43,12 @@ the published 0.064 in sheet and the published weights from the VEX
 structure page. Screws suggested by **Attach** use the kit's own nut:
 Keps in 276-7120, Nylock in the competition kits. Quick Build still needs
 276-7120 (see LIMITATIONS.md).
+
+Pneumatic parts (cylinders, Air Tank, gauge, solenoid) come from the V5
+Pneumatics Kit (276-8750), an add-on to every base kit: the kit check warns
+that it must be bought separately and counts against its quantities. The
+rule checks apply R25 (at most two Air Tanks) and R26 (the Pressure Gauge is
+required).
 
 The rule file stores only rule IDs, numbers, one-line paraphrases, and links.
 Read the manual for the authoritative wording. No official Q&A rulings are

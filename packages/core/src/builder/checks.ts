@@ -6,7 +6,7 @@ import type { Vector3 } from "../physics/types.js";
 import { placeAssembly, type PlacedInstance, type RobotAssembly } from "./assembly.js";
 import { applyJointState, jointChain, jointOfInstance, jointSweep } from "./joints.js";
 import { mechanismDefinitions, rubberBandsUsed } from "./mechanisms.js";
-import { boundsOf, findPart, kitFor, kitQuantity, type Box, type Hole } from "./library.js";
+import { addOnKits, boundsOf, findPart, kitFor, kitQuantity, type Box, type Hole } from "./library.js";
 
 export type IssueSource = "physical" | "kit" | "data" | keyof typeof ruleData.rules;
 
@@ -194,7 +194,12 @@ export function checkAssembly(assembly: RobotAssembly, backend?: PartGeometryBac
     const kitItem = inKit === 0 ? undefined : { name: kitContents.items.find((item) => item.partId === partId)!.name, quantity: inKit };
     const part = findPart(partId);
     const users = placed.filter((item) => item.definition?.id === partId).map((item) => item.instance.id);
-    if (kitItem === undefined) {
+    const addOn = kitItem === undefined ? addOnKits.find((kit) => kitQuantity(kit, partId) > 0) : undefined;
+    if (addOn !== undefined) {
+      const has = kitQuantity(addOn, partId);
+      if (quantity > has) issues.push({ source: "kit", severity: "error", message: `${quantity} × ${part?.name ?? partId} used, but the ${addOn.name} (${addOn.sku}) has ${has}.`, fix: `Use at most ${has}, or buy more separately.`, instances: users });
+      else issues.push({ source: "kit", severity: "warning", message: `${part?.name ?? partId} comes from the ${addOn.name} (${addOn.sku}), an add-on kit not included in the ${kitContents.name}; ${quantity} used.`, fix: "Buy the add-on kit, or use a kit-only design.", instances: users });
+    } else if (kitItem === undefined) {
       issues.push({ source: "kit", severity: "warning", message: `${part?.name ?? partId} is not in the ${kitContents.name} (${kitContents.sku}); ${quantity} used.`, fix: "Buy it separately, or replace it with a kit part.", instances: users });
     } else if (quantity > kitItem.quantity) {
       issues.push({ source: "kit", severity: "error", message: `${quantity} × ${kitItem.name} used, but the kit has ${kitItem.quantity}.`, fix: `Use at most ${kitItem.quantity}, or substitute a similar kit part.`, instances: users });
@@ -352,6 +357,14 @@ export function checkAssembly(assembly: RobotAssembly, backend?: PartGeometryBac
       if (material?.r24PlasticType === undefined || !limits.R24.allowedTypes.includes(material.r24PlasticType)) {
         rule("R24", `${item.name} uses ${material?.name ?? item.custom!.materialId}, which is not an R24 plastic type.`, "Choose an R24-listed plastic; nylon is the listed one among the current material presets.", [item.instance.id]);
       }
+    }
+    // R25 / R26: pneumatics.
+    const pneumatic = placed.filter((item) => item.definition?.family === "pneumatic");
+    const tanks = pneumatic.filter((item) => item.definition!.id === "pneu.air-tank-200ml");
+    if (tanks.length > limits.R25.maxAirTanks) rule("R25", `${tanks.length} VEX Air Tanks on the robot; the limit is ${limits.R25.maxAirTanks}.`, `Remove tanks until ${limits.R25.maxAirTanks} remain.`, tanks.map((item) => item.instance.id));
+    if (pneumatic.length > 0 && tanks.length === 0) rule("R25", "Pneumatic parts with no Air Tank: the rule's intent is that air is stored only in the tanks.", "Add an Air Tank.", pneumatic.map((item) => item.instance.id));
+    if (pneumatic.length > 0 && !pneumatic.some((item) => item.definition!.id === limits.R26.gaugePartId)) {
+      rule("R26", "A robot with pneumatics needs the VEX Pressure Gauge, readable without moving parts.", "Add the Air Pressure Gauge where referees can see it.", pneumatic.map((item) => item.instance.id));
     }
     // R22: fastener size limits.
     for (const fastener of assembly.fasteners) {

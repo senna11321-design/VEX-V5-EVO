@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "id": "evo.pneumatics.v5",
+  "source": "https://www.vexrobotics.com/276-8750.html#attr-vex_product_specs",
+  "retrieved": "2026-12-01",
+  "note": "V5 pneumatics system values from the product specifications. Rule limits (R25 tanks and pressure, R26 gauge) live in data/rules.",
+  "systemPressure_Pa": {
+    "value": 689000,
+    "status": "published",
+    "note": "689 kN/m^2 (100 psi)"
+  },
+  "cylinderBore_m": {
+    "value": 0.01,
+    "status": "published",
+    "note": "10 mm (0.394 in)"
+  },
+  "maxForce_N": {
+    "value": 54,
+    "status": "published",
+    "note": "54 N (12 lbf); matches 100 psi on a 10 mm bore (pi/4 x 0.01^2 x 689 kPa = 54.1 N)"
+  },
+  "cylinders": [
+    {
+      "partId": "pneu.cylinder-25mm",
+      "stroke_m": 0.025,
+      "compressedLength_m": 0.112,
+      "extendedLength_m": 0.137,
+      "mass_kg": 0.033,
+      "cyclesAt30psi": 80
+    },
+    {
+      "partId": "pneu.cylinder-50mm",
+      "stroke_m": 0.05,
+      "compressedLength_m": 0.137,
+      "extendedLength_m": 0.187,
+      "mass_kg": 0.039,
+      "cyclesAt30psi": 50
+    },
+    {
+      "partId": "pneu.cylinder-75mm",
+      "stroke_m": 0.075,
+      "compressedLength_m": 0.162,
+      "extendedLength_m": 0.237,
+      "mass_kg": 0.045,
+      "cyclesAt30psi": 40
+    }
+  ],
+  "airTank": {
+    "partId": "pneu.air-tank-200ml",
+    "volume_m3": 0.0002,
+    "mass_kg": 0.315,
+    "note": "200 mL from the kit line name; 315 g (0.694 lb) published"
+  },
+  "cyclesNote": "Published actuations per full tank at 30 psi regulated; scaling with pressure is not published."
+}
