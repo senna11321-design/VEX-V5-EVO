@@ -1,4 +1,4 @@
-import type { ControllerScreen, FieldSnapshot, PortMap, RobotAssembly, ScreenOp } from "@evo/core";
+import type { ControllerScreen, FieldSnapshot, PortMap, RobotAssembly, RunRecord, ScreenOp } from "@evo/core";
 import type { ProgramResult } from "./runtime.js";
 
 /**
@@ -38,5 +38,6 @@ export interface Frame {
 export type FromWorker =
   | { readonly type: "ready" }
   | Frame
-  | { readonly type: "done"; readonly result: ProgramResult; readonly final?: { readonly red: number; readonly blue: number; readonly summary: string } }
+  /** `run`: the recorded run (Delta System), saved only when the user presses Save run. */
+  | { readonly type: "done"; readonly result: ProgramResult; readonly run?: RunRecord; readonly final?: { readonly red: number; readonly blue: number; readonly summary: string } }
   | { readonly type: "failed"; readonly message: string };
