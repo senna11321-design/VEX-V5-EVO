@@ -1,4 +1,4 @@
-import { CONTROLLER_BUTTONS, driveSpecFromAssembly, loadRobotAssembly, sampleRobot, type PortMap, type RobotAssembly, type RobotDriveSpec, type ScreenOp } from "@evo/core";
+import { CONTROLLER_BUTTONS, driveSpecFromAssembly, loadRobotAssembly, sampleRobot, THREE_WIRE_NAMES, THREE_WIRE_PORTS, type PortMap, type RobotAssembly, type RobotDriveSpec, type ScreenOp, type ThreeWireDevice, type ThreeWireMap, type ThreeWirePort } from "@evo/core";
 import type { PlatformServices } from "@evo/platform";
 import { BUILDER_AUTOSAVE_KEY } from "../builder/app.js";
 import type { FieldView, ViewRobot } from "../play/field-view.js";
@@ -6,6 +6,25 @@ import { CONTROL, REASON, type FromWorker, type ToWorker } from "./protocol.js";
 
 export const PROGRAM_KEY = "evo.code.program.v1";
 export const PORTS_KEY = "evo.code.ports.v1";
+export const SENSORS_KEY = "evo.code.sensors.v1";
+
+/** Sensors from the Ports table: the Inertial Sensor's Smart Port and the 3-wire devices. */
+export interface SensorAssignment {
+  readonly inertial: number | null;
+  readonly threeWire: ThreeWireMap;
+}
+
+export const NO_SENSORS: SensorAssignment = { inertial: null, threeWire: {} };
+
+/**
+ * Shortest press the program sees, ms. A click or key tap can be shorter than
+ * one simulation step (1/240 s); holding it this long lets button and screen
+ * callbacks see every press.
+ */
+export const MIN_PRESS_MS = 50;
+
+/** V5 Brain screen size in pixels (https://api.vex.com/v5/home/python/Screen.html: x 0–479, y 0–239). */
+export const BRAIN_SCREEN = { width: 480, height: 240 } as const;
 
 export interface CodeOptions {
   readonly root: HTMLElement;
@@ -39,14 +58,33 @@ export function defaultPorts(spec: RobotDriveSpec): PortAssignment {
 }
 
 /** Ports table problems, in plain words. */
-export function portProblems(assignment: PortAssignment): string[] {
+export function portProblems(assignment: PortAssignment, inertial: number | null = null): string[] {
   const byPort = new Map<number, string[]>();
   for (const [motor, port] of Object.entries(assignment)) byPort.set(port, [...(byPort.get(port) ?? []), motor]);
+  if (inertial !== null) byPort.set(inertial, [...(byPort.get(inertial) ?? []), "the Inertial Sensor"]);
   return [...byPort].filter(([, motors]) => motors.length > 1).map(([port, motors]) => `Port ${port} is used by ${motors.join(" and ")}. Each Smart Port takes one device.`);
 }
 
-/** Starter program from the wiring: drive groups, other motors, arcade driver control, Competition. */
-export function starterProgram(spec: RobotDriveSpec, assignment: PortAssignment): string {
+/**
+ * Drivetrain geometry from the robot model, in millimetres: wheel travel
+ * (π × diameter of the powered wheels), track width (left to right wheel
+ * contacts) and wheel base (front to back contacts).
+ */
+export function drivetrainGeometry(spec: RobotDriveSpec): { wheelTravel_mm: number; trackWidth_mm: number; wheelBase_mm: number } | null {
+  const powered = spec.wheels.filter((w) => w.powered);
+  if (powered.length === 0) return null;
+  const round = (v: number) => Math.round(v * 10) / 10;
+  const xs = spec.wheels.map((w) => w.contact_m.x);
+  const ys = spec.wheels.map((w) => w.contact_m.y);
+  return {
+    wheelTravel_mm: round(Math.PI * 2 * powered[0]!.radius_m * 1000),
+    trackWidth_mm: round((Math.max(...ys) - Math.min(...ys)) * 1000),
+    wheelBase_mm: round((Math.max(...xs) - Math.min(...xs)) * 1000),
+  };
+}
+
+/** Starter program from the wiring: drive groups, drivetrain, other motors, sensors, arcade driver control, Competition. */
+export function starterProgram(spec: RobotDriveSpec, assignment: PortAssignment, sensors: SensorAssignment = NO_SENSORS): string {
   const motorLine = (id: string) => {
     const wheel = spec.wheels.find((w) => w.motor === id);
     const reverse = wheel?.forwardSign === -1 ? "True" : "False";
@@ -65,8 +103,23 @@ export function starterProgram(spec: RobotDriveSpec, assignment: PortAssignment)
     const ids = group(s);
     if (ids.length > 0) lines.push(`${s}_drive = MotorGroup(${ids.map(motorLine).join(", ")})`);
   }
-  for (const m of others) lines.push(`${ident(m.id)} = ${motorLine(m.id)}`);
   const hasDrive = group("left").length > 0 && group("right").length > 0;
+  const geometry = drivetrainGeometry(spec);
+  if (sensors.inertial !== null) lines.push(`imu = Inertial(Ports.PORT${sensors.inertial})`);
+  if (hasDrive && geometry !== null) {
+    const dims = `${geometry.wheelTravel_mm}, ${geometry.trackWidth_mm}, ${geometry.wheelBase_mm}, MM`;
+    lines.push(sensors.inertial !== null
+      ? `drivetrain = SmartDrive(left_drive, right_drive, imu, ${dims})  # wheel travel, track width, wheel base`
+      : `drivetrain = DriveTrain(left_drive, right_drive, ${dims})  # wheel travel, track width, wheel base`);
+  }
+  for (const m of others) lines.push(`${ident(m.id)} = ${motorLine(m.id)}`);
+  const sensorName: Record<ThreeWireDevice["kind"], [string, string]> = { bumper: ["bumper", "Bumper"], sonar: ["range_finder", "Sonar"], potentiometer: ["potentiometer", "Potentiometer"] };
+  for (const port of THREE_WIRE_PORTS) {
+    const device = sensors.threeWire[port];
+    if (device === undefined) continue;
+    const [name, cls] = sensorName[device.kind];
+    lines.push(`${name}_${port} = ${cls}(brain.three_wire_port.${port})`);
+  }
   lines.push(
     "",
     "",
@@ -119,12 +172,14 @@ export async function mountCode(options: CodeOptions) {
       <label for="c-source" class="visually-hidden">Python program</label>
       <textarea id="c-source" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
       <div id="c-errors" role="alert" class="code-errors"></div>
-      <details open><summary>Ports (which motor is in which Smart Port)</summary><table class="ports"><thead><tr><th scope="col">Motor</th><th scope="col">Smart Port</th></tr></thead><tbody id="c-ports"></tbody></table><p id="c-port-problems" class="code-errors"></p></details>
+      <details open><summary>Ports (which device is in which port)</summary><table class="ports"><caption class="visually-hidden">Smart Ports</caption><thead><tr><th scope="col">Device</th><th scope="col">Smart Port</th></tr></thead><tbody id="c-ports"></tbody></table>
+      <table class="ports"><caption class="visually-hidden">3-wire ports</caption><thead><tr><th scope="col">3-wire port</th><th scope="col">Device</th></tr></thead><tbody id="c-3wire"></tbody></table>
+      <p class="play-note">Sensors sit on the robot's front (Bumper, Range Finder) or on a motor's shaft (Potentiometer) until the builder places them.</p><p id="c-port-problems" class="code-errors"></p></details>
     </section>
     <section class="code-run" aria-label="Robot">
       <div id="c-view" class="builder-viewport code-viewport" role="img" aria-label="3D view of the robot on the Override field."><p class="viewport-fallback"></p></div>
       <div class="code-panels">
-        <figure class="brain-panel"><figcaption>Brain screen</figcaption><canvas id="c-brain" width="480" height="272" aria-describedby="c-brain-text"></canvas><ul id="c-brain-text" class="visually-hidden"></ul></figure>
+        <figure class="brain-panel"><figcaption id="c-brain-caption">Brain screen (touch: click, or focus it and hold Space; arrow keys move the touch point)</figcaption><canvas id="c-brain" width="480" height="240" tabindex="0" role="button" aria-labelledby="c-brain-caption" aria-describedby="c-brain-text c-touch-state"></canvas><ul id="c-brain-text" class="visually-hidden"></ul><p id="c-touch-state" class="play-note">Not touched. Touch point 240, 120.</p></figure>
         <section class="controller-panel" aria-label="Controller">
           <h2>Controller</h2>
           <p class="play-note">Controller screen:</p><pre id="c-controller-screen" class="controller-screen"></pre>
@@ -146,6 +201,7 @@ export async function mountCode(options: CodeOptions) {
   let assembly: RobotAssembly = sampleRobot();
   let spec = driveSpecFromAssembly(assembly);
   let assignment: PortAssignment = defaultPorts(spec);
+  let sensors: SensorAssignment = NO_SENSORS;
   let view: FieldView | null = null;
   let worker: Worker | null = null;
   let ready = false;
@@ -153,7 +209,7 @@ export async function mountCode(options: CodeOptions) {
   const interrupt = isolated ? new Uint8Array(new SharedArrayBuffer(1)) : new Uint8Array(1);
 
   const source = $<HTMLTextAreaElement>("#c-source");
-  source.value = (await platform.storage.read(PROGRAM_KEY)) ?? starterProgram(spec, assignment);
+  source.value = (await platform.storage.read(PROGRAM_KEY)) ?? starterProgram(spec, assignment, sensors);
   let saveTimer: ReturnType<typeof setTimeout> | undefined;
   source.addEventListener("input", () => {
     clearTimeout(saveTimer);
@@ -172,16 +228,28 @@ export async function mountCode(options: CodeOptions) {
   const renderPorts = () => {
     const motors = spec.motors ?? [];
     $("#c-ports").innerHTML = motors.map((m) => `<tr><th scope="row">${esc(m.id)}${m.drive ? " (drive)" : ""}</th><td><select data-motor="${esc(m.id)}" aria-label="Smart Port for ${esc(m.id)}"><option value="">Not plugged in</option>${Array.from({ length: 21 }, (_, i) => `<option value="${i + 1}" ${assignment[m.id] === i + 1 ? "selected" : ""}>Port ${i + 1}</option>`).join("")}</select></td></tr>`).join("");
-    $("#c-port-problems").textContent = portProblems(assignment).join(" ");
+    const portOptions = (selected: number | null | undefined) => `<option value="">Not plugged in</option>${Array.from({ length: 21 }, (_, i) => `<option value="${i + 1}" ${selected === i + 1 ? "selected" : ""}>Port ${i + 1}</option>`).join("")}`;
+    $("#c-ports").insertAdjacentHTML("beforeend", `<tr><th scope="row">Inertial Sensor</th><td><select data-inertial aria-label="Smart Port for the Inertial Sensor">${portOptions(sensors.inertial)}</select></td></tr>`);
+    const value = (d: ThreeWireDevice | undefined) => (d === undefined ? "" : d.kind === "potentiometer" ? `potentiometer:${d.motor}` : d.kind);
+    $("#c-3wire").innerHTML = THREE_WIRE_PORTS.map((port) => {
+      const current = value(sensors.threeWire[port]);
+      const options = [["", "Nothing"], ["bumper", `${THREE_WIRE_NAMES.bumper} (front)`], ["sonar", `${THREE_WIRE_NAMES.sonar} (front)`], ...motors.map((m) => [`potentiometer:${m.id}`, `${THREE_WIRE_NAMES.potentiometer} on ${m.id}`])];
+      return `<tr><th scope="row">${port.toUpperCase()}</th><td><select data-3wire="${port}" aria-label="Device on 3-wire port ${port.toUpperCase()}">${options.map(([v, label]) => `<option value="${esc(v!)}" ${v === current ? "selected" : ""}>${esc(label!)}</option>`).join("")}</select></td></tr>`;
+    }).join("");
+    $("#c-port-problems").textContent = portProblems(assignment, sensors.inertial).join(" ");
   };
-  const portMap = (): PortMap => Object.fromEntries(Object.entries(assignment).map(([instance, port]) => [port, { kind: "motor" as const, instance }]));
+  const portMap = (): PortMap => ({
+    ...Object.fromEntries(Object.entries(assignment).map(([instance, port]) => [port, { kind: "motor" as const, instance }])),
+    ...(sensors.inertial === null ? {} : { [sensors.inertial]: { kind: "inertial" as const } }),
+  });
+  const saveSensors = () => void platform.storage.write(SENSORS_KEY, JSON.stringify(sensors));
 
   const brainText = (ops: readonly ScreenOp[]) => {
     const canvas = $<HTMLCanvasElement>("#c-brain");
     const g = canvas.getContext("2d");
     if (g !== null) {
       g.fillStyle = "#000";
-      g.fillRect(0, 0, 480, 272);
+      g.fillRect(0, 0, BRAIN_SCREEN.width, BRAIN_SCREEN.height);
       g.strokeStyle = g.fillStyle = "#fff";
       g.font = "16px monospace";
       for (const op of ops) {
@@ -193,7 +261,77 @@ export async function mountCode(options: CodeOptions) {
       }
     }
     $("#c-brain-text").innerHTML = ops.filter((o) => o.op === "text").map((o) => `<li>${esc((o as { text: string }).text)}</li>`).join("");
+    if (touch.pressing && g !== null) {
+      // Show where the screen is being touched (a ring, so it is not a colour-only cue).
+      g.strokeStyle = "#ffd54a";
+      g.beginPath(); g.arc(touch.x, touch.y, 8, 0, 2 * Math.PI); g.stroke();
+    }
   };
+
+  // Brain screen touch: pointer, or keyboard (Space/Enter held, arrows move the point).
+  const touch = { pressing: false, x: BRAIN_SCREEN.width / 2, y: BRAIN_SCREEN.height / 2 };
+  let touchDownAt = 0;
+  let touchRelease: ReturnType<typeof setTimeout> | undefined;
+  const brainCanvas = $<HTMLCanvasElement>("#c-brain");
+  const writeTouch = () => {
+    Atomics.store(control, CONTROL.touchPressing, touch.pressing ? 1 : 0);
+    Atomics.store(control, CONTROL.touchX, Math.round(touch.x));
+    Atomics.store(control, CONTROL.touchY, Math.round(touch.y));
+    $("#c-touch-state").textContent = `${touch.pressing ? "Touching" : "Not touched"}. Touch point ${Math.round(touch.x)}, ${Math.round(touch.y)}.`;
+  };
+  /** Press or release the screen; a release comes no sooner than MIN_PRESS_MS after the press. */
+  const setTouch = (pressing: boolean) => {
+    clearTimeout(touchRelease);
+    if (pressing) {
+      if (!touch.pressing) touchDownAt = performance.now();
+      touch.pressing = true;
+      writeTouch();
+      return;
+    }
+    const left = MIN_PRESS_MS - (performance.now() - touchDownAt);
+    if (left > 0 && touch.pressing) {
+      touchRelease = setTimeout(() => setTouch(false), left);
+      return;
+    }
+    touch.pressing = false;
+    writeTouch();
+  };
+  const pointerTouch = (event: PointerEvent, pressing: boolean) => {
+    const rect = brainCanvas.getBoundingClientRect();
+    if (rect.width > 0 && rect.height > 0) {
+      touch.x = Math.max(0, Math.min(BRAIN_SCREEN.width - 1, ((event.clientX - rect.left) / rect.width) * BRAIN_SCREEN.width));
+      touch.y = Math.max(0, Math.min(BRAIN_SCREEN.height - 1, ((event.clientY - rect.top) / rect.height) * BRAIN_SCREEN.height));
+    }
+    setTouch(pressing);
+  };
+  brainCanvas.addEventListener("pointerdown", (e) => { brainCanvas.setPointerCapture?.(e.pointerId); pointerTouch(e, true); });
+  brainCanvas.addEventListener("pointermove", (e) => { if (touch.pressing) pointerTouch(e, true); });
+  brainCanvas.addEventListener("pointerup", (e) => pointerTouch(e, false));
+  brainCanvas.addEventListener("pointercancel", (e) => pointerTouch(e, false));
+  const TOUCH_STEP = 10;
+  brainCanvas.addEventListener("keydown", (event) => {
+    const move: Record<string, [number, number]> = { ArrowLeft: [-TOUCH_STEP, 0], ArrowRight: [TOUCH_STEP, 0], ArrowUp: [0, -TOUCH_STEP], ArrowDown: [0, TOUCH_STEP] };
+    if (event.key === " " || event.key === "Enter") {
+      event.preventDefault();
+      event.stopPropagation();
+      setTouch(true);
+      return;
+    } else if (move[event.key] !== undefined) {
+      touch.x = Math.max(0, Math.min(BRAIN_SCREEN.width - 1, touch.x + move[event.key]![0]));
+      touch.y = Math.max(0, Math.min(BRAIN_SCREEN.height - 1, touch.y + move[event.key]![1]));
+    } else return;
+    // Keep these keys for the Brain screen (not the Controller) while it has focus.
+    event.preventDefault();
+    event.stopPropagation();
+    writeTouch();
+  });
+  brainCanvas.addEventListener("keyup", (event) => {
+    if (event.key !== " " && event.key !== "Enter") return;
+    event.preventDefault();
+    event.stopPropagation();
+    setTouch(false);
+  });
+  brainCanvas.addEventListener("blur", () => { if (touch.pressing) setTouch(false); });
 
   const pressed = new Set<string>();
   const writeController = (pad: { axes: number[]; buttons: Set<string> } | null) => {
@@ -215,10 +353,23 @@ export async function mountCode(options: CodeOptions) {
     const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
     if (KEYS[key] === undefined) return;
     event.preventDefault();
-    if (down) pressed.add(key);
-    else pressed.delete(key);
+    clearTimeout(keyRelease.get(key));
+    if (down) {
+      if (!pressed.has(key)) keyDownAt.set(key, performance.now());
+      pressed.add(key);
+    } else {
+      // Hold short taps for MIN_PRESS_MS so the program sees them.
+      const left = MIN_PRESS_MS - (performance.now() - (keyDownAt.get(key) ?? 0));
+      if (left > 0) {
+        keyRelease.set(key, setTimeout(() => { pressed.delete(key); writeController(null); }, left));
+        return;
+      }
+      pressed.delete(key);
+    }
     writeController(null);
   };
+  const keyDownAt = new Map<string, number>();
+  const keyRelease = new Map<string, ReturnType<typeof setTimeout>>();
   const keydown = (e: KeyboardEvent) => onKey(e, true);
   const keyup = (e: KeyboardEvent) => onKey(e, false);
   window.addEventListener("keydown", keydown);
@@ -244,6 +395,11 @@ export async function mountCode(options: CodeOptions) {
     const stored = saved === null ? null : (JSON.parse(saved) as PortAssignment);
     const known = new Set((spec.motors ?? []).map((m) => m.id));
     assignment = stored !== null && Object.keys(stored).every((id) => known.has(id)) ? stored : defaultPorts(spec);
+    const savedSensors = await platform.storage.read(SENSORS_KEY);
+    const storedSensors = savedSensors === null ? null : (JSON.parse(savedSensors) as SensorAssignment);
+    // Potentiometers must sit on a motor this robot has.
+    const sensorsValid = storedSensors !== null && Object.values(storedSensors.threeWire).every((d) => d.kind !== "potentiometer" || known.has(d.motor));
+    sensors = sensorsValid ? storedSensors : NO_SENSORS;
     renderPorts();
     view?.dispose();
     const container = $("#c-view");
@@ -285,12 +441,12 @@ export async function mountCode(options: CodeOptions) {
         setStatus(r.status === "error" ? "The program stopped with an error." : r.status === "stopped" ? "Stopped." : m.final !== undefined ? `Match over: red ${m.final.red}, blue ${m.final.blue}. ${m.final.summary}` : "Program finished.");
       }
     });
-    const message: ToWorker = { type: "init", assembly, ports: portMap(), indexURL: options.pyodideURL ?? "./pyodide/", control: control.buffer as SharedArrayBuffer, interrupt: interrupt.buffer as SharedArrayBuffer };
+    const message: ToWorker = { type: "init", assembly, ports: portMap(), threeWire: sensors.threeWire, indexURL: options.pyodideURL ?? "./pyodide/", control: control.buffer as SharedArrayBuffer, interrupt: interrupt.buffer as SharedArrayBuffer };
     worker.postMessage(message);
   };
 
   const run = (mode: "free" | "match") => {
-    const problems = portProblems(assignment);
+    const problems = portProblems(assignment, sensors.inertial);
     if (problems.length > 0) { $("#c-errors").textContent = problems.join(" "); return; }
     if (worker === null || !ready) { setStatus("Python is still starting."); return; }
     $("#c-errors").textContent = "";
@@ -309,13 +465,31 @@ export async function mountCode(options: CodeOptions) {
       setStatus("Stopping…");
     }
     if (id === "c-starter") {
-      source.value = starterProgram(spec, assignment);
+      source.value = starterProgram(spec, assignment, sensors);
       void platform.storage.write(PROGRAM_KEY, source.value);
     }
   });
   root.addEventListener("change", (event) => {
     const target = event.target as HTMLSelectElement;
     if (target.id === "c-robot") void loadRobot().then(startWorker);
+    if (target.dataset.inertial !== undefined) {
+      sensors = { ...sensors, inertial: target.value === "" ? null : Number(target.value) };
+      renderPorts();
+      saveSensors();
+      startWorker();
+    }
+    const wirePort = target.dataset["3wire"] as ThreeWirePort | undefined;
+    if (wirePort !== undefined) {
+      const next: Partial<Record<ThreeWirePort, ThreeWireDevice>> = { ...sensors.threeWire };
+      const [kind, motorId] = target.value.split(":");
+      if (kind === "bumper" || kind === "sonar") next[wirePort] = { kind };
+      else if (kind === "potentiometer" && motorId !== undefined) next[wirePort] = { kind, motor: motorId };
+      else delete next[wirePort];
+      sensors = { ...sensors, threeWire: next };
+      renderPorts();
+      saveSensors();
+      startWorker();
+    }
     const motor = target.dataset.motor;
     if (motor !== undefined) {
       const next = { ...assignment };
@@ -330,11 +504,14 @@ export async function mountCode(options: CodeOptions) {
 
   await loadRobot();
   writeController(null);
+  writeTouch();
   startWorker();
   return {
     get assignment() { return assignment; },
     dispose() {
       clearInterval(pollPad);
+      clearTimeout(touchRelease);
+      keyRelease.forEach((t) => clearTimeout(t));
       window.removeEventListener("keydown", keydown);
       window.removeEventListener("keyup", keyup);
       worker?.terminate();

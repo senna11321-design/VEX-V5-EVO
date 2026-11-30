@@ -189,6 +189,39 @@ const CUP_RADIUS = el.cup.endDiameter_m / 2;
 const UPRIGHT: Quaternion = { x: 0, y: 0, z: 0, w: 1 };
 const FIELD = game.field.insideSize_m;
 const WALL_T = 0.05;
+/** Half-size of a Loader's collision box (as built in `build`). */
+const LOADER_HALF = 0.05;
+const LOADER_HALF_HEIGHT = 0.15;
+
+/** Distance along a unit ray (dx, dy) from (ox, oy) to an axis-aligned square; 0 inside it, Infinity on a miss. */
+function rayBox(ox: number, oy: number, dx: number, dy: number, cx: number, cy: number, half: number): number {
+  let near = -Infinity;
+  let far = Infinity;
+  for (const [o, d, c] of [[ox, dx, cx], [oy, dy, cy]] as const) {
+    if (Math.abs(d) < 1e-12) {
+      if (Math.abs(o - c) > half) return Infinity;
+      continue;
+    }
+    const t1 = (c - half - o) / d;
+    const t2 = (c + half - o) / d;
+    near = Math.max(near, Math.min(t1, t2));
+    far = Math.min(far, Math.max(t1, t2));
+  }
+  if (far < 0 || near > far) return Infinity;
+  return Math.max(0, near);
+}
+
+/** Distance along a unit ray from (ox, oy) to a circle; 0 inside it, Infinity on a miss. */
+function rayCircle(ox: number, oy: number, dx: number, dy: number, cx: number, cy: number, r: number): number {
+  const fx = ox - cx;
+  const fy = oy - cy;
+  const b = fx * dx + fy * dy;
+  const c = fx * fx + fy * fy - r * r;
+  if (c <= 0) return 0;
+  const disc = b * b - c;
+  if (disc < 0 || b > 0) return Infinity;
+  return -b - Math.sqrt(disc);
+}
 
 const motor: MotorModel = {
   id: "sim.v5-11w-18to1",
@@ -252,7 +285,7 @@ export class OverrideFieldSim {
       fixed(goal.id, { x: goal.x_m, y: goal.y_m, z: height / 2 }, { x: el.goal.halfWidth_m, y: el.goal.halfWidth_m, z: height / 2 });
       this.goalStacks.set(goal.id, []);
     }
-    for (const loader of game.field.loaders) fixed(loader.id, { x: loader.x_m, y: loader.y_m, z: 0.15 }, { x: 0.05, y: 0.05, z: 0.15 });
+    for (const loader of game.field.loaders) fixed(loader.id, { x: loader.x_m, y: loader.y_m, z: LOADER_HALF_HEIGHT }, { x: LOADER_HALF, y: LOADER_HALF, z: LOADER_HALF_HEIGHT });
 
     // Objects and units from the starting layout.
     const objects = layout === "empty" ? [] : game.startingLayout.objects;
@@ -457,6 +490,49 @@ export class OverrideFieldSim {
   /** Robot heading in radians, counter-clockwise from +x (for the Inertial sensor). */
   robotHeading(robotId: string): number {
     return headingOf(this.world.bodyState(`robot.${robotId}`).rotationQuaternion);
+  }
+
+  /** Half the robot's width (its chassis box), metres. */
+  robotHalfWidth(robotId: string): number {
+    const robot = this.robots.find((r) => r.id === robotId);
+    if (robot === undefined) throw new Error(`unknown robot: ${robotId}`);
+    return robot.spec.halfExtents_m.y;
+  }
+
+  /**
+   * Distance in metres from a point on the robot's front face, straight
+   * ahead, to the nearest wall, Goal, Loader or loose Pin/Cup (Sonar and
+   * Bumper). `lateral_m` shifts the start point to the robot's left (+) or
+   * right (−). Returns Infinity when nothing is hit.
+   *
+   * APPROXIMATION (docs/LIMITATIONS.md "Coding"): a flat 2D ray; every field
+   * element counts as tall enough to be seen, Goals and Loaders are their
+   * square collision boxes, and other robots are not seen.
+   */
+  distanceAhead(robotId: string, lateral_m = 0): number {
+    const robot = this.robots.find((r) => r.id === robotId);
+    if (robot === undefined) throw new Error(`unknown robot: ${robotId}`);
+    const state = this.world.bodyState(`robot.${robotId}`);
+    const heading = headingOf(state.rotationQuaternion);
+    const dx = Math.cos(heading);
+    const dy = Math.sin(heading);
+    const ox = state.position_m.x + dx * robot.spec.halfExtents_m.x - dy * lateral_m;
+    const oy = state.position_m.y + dy * robot.spec.halfExtents_m.x + dx * lateral_m;
+    let best = Infinity;
+    // Inner faces of the perimeter walls.
+    if (dx > 0) best = Math.min(best, (FIELD - ox) / dx);
+    if (dx < 0) best = Math.min(best, -ox / dx);
+    if (dy > 0) best = Math.min(best, (FIELD - oy) / dy);
+    if (dy < 0) best = Math.min(best, -oy / dy);
+    for (const goal of game.field.goals) best = Math.min(best, rayBox(ox, oy, dx, dy, goal.x_m, goal.y_m, el.goal.halfWidth_m));
+    for (const loader of game.field.loaders) best = Math.min(best, rayBox(ox, oy, dx, dy, loader.x_m, loader.y_m, LOADER_HALF));
+    for (const unit of this.units.values()) {
+      if (unit.heldBy !== null) continue;
+      const p = this.world.bodyState(unit.id).position_m;
+      const radius = Math.max(...unit.members.map((id) => (this.objects.get(id)!.kind === "pin" ? PIN_RADIUS : CUP_RADIUS)));
+      best = Math.min(best, rayCircle(ox, oy, dx, dy, p.x, p.y, radius));
+    }
+    return Math.max(0, best);
   }
 
   private holdPoint(robot: FieldRobot, position: Vector3, heading: number): Vector3 {

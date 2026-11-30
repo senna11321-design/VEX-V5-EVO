@@ -277,6 +277,25 @@ See [`LIMITATIONS.md`](./LIMITATIONS.md):
    Game Rules sections and the field dimensions, then propose the game
    platform design.
 
+## Step 5 progress (part C: V5 Python)
+
+- **C1** (PR #12): Pyodide worker, `vex` core (Brain, Motor/MotorGroup,
+  Controller, Competition), Stop, Ports table.
+- **C2:** DriveTrain/SmartDrive, Inertial, Bumper, Range Finder and
+  Potentiometer on 3-wire ports, Controller and Brain screen touch callbacks,
+  cooperative Event; Thread explained as unavailable. Ports table gains the
+  Inertial Sensor and 3-wire ports; the Brain panel takes clicks and keyboard
+  touches.
+
+### Next three tasks
+
+1. C3: Record → code (exact replay and readable steps), `.py` export and copy
+   with the MicroPython check, and the CodeMirror editor.
+2. Owner: measure the placeholder sensor values (Inertial noise and drift,
+   Range Finder range and noise) and confirm what the Brain returns for an
+   out-of-range Range Finder.
+3. Place sensors in the builder (Step 3 wiring model) so the Bumper and Range
+   Finder sit where they are mounted, replacing the Ports table defaults.
 
 ## Step 4 progress record
 

@@ -133,9 +133,9 @@ competition = Competition(driver_control, autonomous)
 
   it("explains unsupported devices, empty ports and Python errors with the line number", async () => {
     const { field, bridge, takeInterrupt } = await setup();
-    const unsupported = await runtime.run("from vex import *\nimu = Inertial(Ports.PORT9)\n", bridge, { mode: "free", takeInterrupt });
+    const unsupported = await runtime.run("from vex import *\nopt = Optical(Ports.PORT9)\n", bridge, { mode: "free", takeInterrupt });
     expect(unsupported).toMatchObject({ status: "error", error: { line: 2 } });
-    expect(unsupported.status === "error" && unsupported.error.message).toMatch(/Inertial is not simulated yet/);
+    expect(unsupported.status === "error" && unsupported.error.message).toMatch(/Optical is not simulated yet/);
     const empty = await runtime.run("from vex import *\nm = Motor(Ports.PORT9)\n", bridge, { mode: "free", takeInterrupt });
     expect(empty.status === "error" && empty.error.message).toMatch(/Nothing is plugged into port 9/);
     const typo = await runtime.run("from vex import *\n\nwiat(10)\n", bridge, { mode: "free", takeInterrupt });

@@ -337,6 +337,165 @@
         }
       },
       "additionalProperties": true
+    },
+    "sensors": {
+      "description": "Sensor model values used by the V5 Python bridge (Step 5 C2). Each sensor carries a provenance status.",
+      "type": "object",
+      "required": [
+        "inertial",
+        "rangeFinder",
+        "bumper",
+        "potentiometer",
+        "seed"
+      ],
+      "properties": {
+        "inertial": {
+          "type": "object",
+          "required": [
+            "bias_rad_s",
+            "driftRate_rad_s2",
+            "noiseAmplitude_rad_s",
+            "calibration_s",
+            "status"
+          ],
+          "properties": {
+            "bias_rad_s": {
+              "type": "number"
+            },
+            "driftRate_rad_s2": {
+              "type": "number"
+            },
+            "noiseAmplitude_rad_s": {
+              "type": "number",
+              "minimum": 0
+            },
+            "calibration_s": {
+              "type": "number",
+              "minimum": 0
+            },
+            "status": {
+              "enum": [
+                "published",
+                "derived",
+                "placeholder"
+              ]
+            },
+            "source": {
+              "type": "string"
+            },
+            "note": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        },
+        "rangeFinder": {
+          "type": "object",
+          "required": [
+            "minimumRange_m",
+            "maximumRange_m",
+            "noiseAmplitude_m",
+            "status"
+          ],
+          "properties": {
+            "minimumRange_m": {
+              "type": "number",
+              "minimum": 0
+            },
+            "maximumRange_m": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "noiseAmplitude_m": {
+              "type": "number",
+              "minimum": 0
+            },
+            "status": {
+              "enum": [
+                "published",
+                "derived",
+                "placeholder"
+              ]
+            },
+            "source": {
+              "type": "string"
+            },
+            "note": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        },
+        "bumper": {
+          "type": "object",
+          "required": [
+            "contactDistance_m",
+            "cornerProbeFraction",
+            "status"
+          ],
+          "properties": {
+            "contactDistance_m": {
+              "type": "number",
+              "minimum": 0
+            },
+            "cornerProbeFraction": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "status": {
+              "enum": [
+                "published",
+                "derived",
+                "placeholder"
+              ]
+            },
+            "source": {
+              "type": "string"
+            },
+            "note": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        },
+        "potentiometer": {
+          "type": "object",
+          "required": [
+            "range_deg",
+            "v2Range_deg",
+            "status"
+          ],
+          "properties": {
+            "range_deg": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "v2Range_deg": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "status": {
+              "enum": [
+                "published",
+                "derived",
+                "placeholder"
+              ]
+            },
+            "source": {
+              "type": "string"
+            },
+            "note": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        },
+        "seed": {
+          "type": "integer"
+        }
+      },
+      "additionalProperties": false
     }
   },
   "additionalProperties": false
