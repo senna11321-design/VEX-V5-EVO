@@ -47,6 +47,10 @@ async function init(message: Extract<ToWorker, { type: "init" }>): Promise<void>
     assembly = message.assembly;
     ports = message.ports;
     threeWire = message.threeWire;
+    // Show the robot at its start pose right away (Python takes a while to load).
+    const field = await OverrideFieldSim.create([{ id: "red1", alliance: "red", spec: driveSpecFromAssembly(assembly) }]);
+    post({ type: "pose", snapshot: field.snapshot() });
+    field.dispose();
     const { loadPyodide } = (await import(/* @vite-ignore */ `${message.indexURL}pyodide.mjs`)) as typeof import("pyodide");
     runtime ??= await PythonRuntime.create(() => loadPyodide({ indexURL: message.indexURL }), new Uint8Array(message.interrupt));
     post({ type: "ready" });

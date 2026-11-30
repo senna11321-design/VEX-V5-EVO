@@ -43,6 +43,8 @@ export interface Frame {
 
 export type FromWorker =
   | { readonly type: "ready" }
+  /** The field before any program runs, so the robot is drawn at its start pose. */
+  | { readonly type: "pose"; readonly snapshot: FieldSnapshot }
   | Frame
   | { readonly type: "done"; readonly result: ProgramResult; readonly final?: { readonly red: number; readonly blue: number; readonly summary: string } }
   | { readonly type: "failed"; readonly message: string }

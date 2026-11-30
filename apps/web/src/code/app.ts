@@ -1,4 +1,4 @@
-import { CONTROLLER_BUTTONS, driveSpecFromAssembly, loadRobotAssembly, sampleRobot, THREE_WIRE_NAMES, THREE_WIRE_PORTS, type PortMap, type RobotAssembly, type RobotDriveSpec, type ScreenOp, type ThreeWireDevice, type ThreeWireMap, type ThreeWirePort } from "@evo/core";
+import { CONTROLLER_BUTTONS, driveSpecFromAssembly, loadRobotAssembly, sampleRobot, THREE_WIRE_NAMES, THREE_WIRE_PORTS, type FieldSnapshot, type PortMap, type RobotAssembly, type RobotDriveSpec, type ScreenOp, type ThreeWireDevice, type ThreeWireMap, type ThreeWirePort } from "@evo/core";
 import type { PlatformServices } from "@evo/platform";
 import { BUILDER_AUTOSAVE_KEY } from "../builder/app.js";
 import type { FieldView, ViewRobot } from "../play/field-view.js";
@@ -223,6 +223,8 @@ export async function mountCode(options: CodeOptions) {
   let assignment: PortAssignment = defaultPorts(spec);
   let sensors: SensorAssignment = NO_SENSORS;
   let view: FieldView | null = null;
+  // The latest field state, redrawn when the view is rebuilt (new robot).
+  let lastSnapshot: FieldSnapshot | null = null;
   let worker: Worker | null = null;
   let ready = false;
   const control = isolated ? new Int32Array(new SharedArrayBuffer(CONTROL.length * 4)) : new Int32Array(CONTROL.length);
@@ -492,6 +494,7 @@ export async function mountCode(options: CodeOptions) {
     const container = $("#c-view");
     container.querySelector("canvas")?.remove();
     view = options.createView === undefined ? null : await options.createView(container, [{ id: "red1", assembly, spec }]).catch(() => null);
+    if (lastSnapshot !== null) view?.render(lastSnapshot);
   };
 
   const startWorker = () => {
@@ -509,7 +512,12 @@ export async function mountCode(options: CodeOptions) {
       const m = event.data;
       if (m.type === "ready") { ready = true; setStatus("Ready. Run your program."); }
       if (m.type === "failed") setStatus(m.message);
+      if (m.type === "pose") {
+        lastSnapshot = m.snapshot;
+        view?.render(m.snapshot);
+      }
       if (m.type === "frame") {
+        lastSnapshot = m.snapshot;
         view?.render(m.snapshot);
         brainText(m.screen);
         $("#c-controller-screen").textContent = m.controllerScreen.rows.join("\n");
