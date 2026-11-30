@@ -34,11 +34,12 @@ Arguments: `$ARGUMENTS`
   the table and failures, propose fixes, and STOP.
 
 ## Precondition (blocking)
-Ask the owner to paste the **Scoring** and **Specific Game Rules** sections of
-the latest official 2026–27 Override Game Manual, plus any relevant official
-Q&A answers, and the field/game-element dimensions. Record the manual version
-and date in the game data file. Do not proceed until you have the text. Never
-fill gaps from memory; list missing items as open questions.
+Read the **Scoring**, **Specific Game Rules**, field appendix and glossary of
+the latest official 2026–27 Override Game Manual at https://manuals.vex.com
+(record the version, date, and page URLs in the game data file), plus any
+relevant official Q&A. If a section can't be read (for example a drawing with
+no text), ask the owner how to obtain it. Never fill gaps from memory; list
+missing items as open questions.
 
 ## Read first
 `docs/FORMATS.md` (game, field, replay), `docs/schemas/formats.schema.json`,
@@ -55,7 +56,9 @@ fill gaps from memory; list missing items as open questions.
   autonomous win point — as defined by the manual.
 - **Scoring debug view:** for every object, why it counted or did not, citing
   the rule ID.
-- **Match flow:** autonomous, driver control, timer, penalties; skills mode.
+- **Match flow:** autonomous, driver control, timer, penalties (Violations
+  that feed SC7, SC8 and Disqualification; detection rules in `step-4x.md`),
+  skills mode.
 - **Two-robot alliances,** scripted/AI opponents, replay with free camera, match
   statistics (scoring timeline, damage report), tournament simulation
   (round-robin, rankings per the manual's ranking rules).
