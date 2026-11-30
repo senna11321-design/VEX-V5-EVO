@@ -3,6 +3,7 @@ import axe from "axe-core";
 import type { PlatformServices } from "@evo/platform";
 import { describe, expect, it } from "vitest";
 import { mountPlay } from "../src/play/app.js";
+import { listRuns } from "../src/runs/store.js";
 
 function platform(): PlatformServices {
   const values = new Map<string, string>();
@@ -18,7 +19,9 @@ async function mount() {
   document.body.innerHTML = `<main id="app"></main>`;
   const root = document.querySelector<HTMLElement>("#app")!;
   const frames: ((t: number) => void)[] = [];
-  const handle = await mountPlay({ root, platform: platform(), schedule: (cb) => frames.push(cb) });
+  const services = platform();
+  let runCount = 0;
+  const handle = await mountPlay({ root, platform: services, schedule: (cb) => frames.push(cb), newRunId: () => `run-${++runCount}`, now: () => "2026-11-30T12:00:00.000Z" });
   let now = 0;
   /** Advances simulated wall time in 1/60 s frames. */
   const run = (seconds: number) => {
@@ -27,8 +30,10 @@ async function mount() {
       frames.shift()?.(now);
     }
   };
-  return { root, handle, run };
+  return { root, handle, run, services };
 }
+
+const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 describe("Override field page", () => {
   it("drives the robot forward while W is held", async () => {
@@ -67,4 +72,64 @@ describe("Override field page", () => {
     expect(result.violations.map((v) => v.id)).toEqual([]);
     handle.dispose();
   });
+
+  it("records the run: T marks a split and announces it in the live region", async () => {
+    const { root, handle, run } = await mount();
+    run(0.5);
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "t" }));
+    window.dispatchEvent(new KeyboardEvent("keyup", { key: "t" }));
+    expect(handle.run!.splits).toHaveLength(1);
+    expect(handle.run!.splits[0]!.id).toBe("split-1");
+    expect(root.querySelector("#p-status")!.textContent).toMatch(/^Split 1 at \d+\.\d\d s\.$/);
+    handle.dispose();
+  });
+
+  it("saves a run stopped mid-match as incomplete through the StoragePort", async () => {
+    const { root, handle, run, services } = await mount();
+    root.querySelector<HTMLSelectElement>("#p-type")!.value = "drivingSkills";
+    root.querySelector<HTMLSelectElement>("#p-type")!.dispatchEvent(new Event("change", { bubbles: true }));
+    await flush();
+    root.querySelector<HTMLButtonElement>("#p-start")!.click();
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "w" }));
+    run(1);
+    window.dispatchEvent(new KeyboardEvent("keyup", { key: "w" }));
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "t" }));
+    run(0.5);
+    root.querySelector<HTMLButtonElement>("#p-save")!.click();
+    await flush();
+    const { runs, broken } = await listRuns(services.storage);
+    expect(broken).toEqual([]);
+    expect(runs).toHaveLength(1);
+    const saved = runs[0]!;
+    // run-1: field loaded, run-2: match type changed (field reset), run-3: match started.
+    expect(saved).toMatchObject({ id: "run-3", kind: "driving-skills", completed: false, createdAt: "2026-11-30T12:00:00.000Z", label: "Driving Skills" });
+    expect(saved.duration_ms).toBeGreaterThan(1400);
+    expect(saved.splits.map((s) => s.id)).toEqual(["split-1"]);
+    expect(saved.events.some((e) => e.kind === "input" && e.control === "left" && e.value === 1)).toBe(true);
+    expect(root.querySelector("#p-status")!.textContent).toMatch(/Run saved: Driving Skills, incomplete/);
+    root.querySelector<HTMLButtonElement>("#p-save")!.click();
+    await flush();
+    expect(root.querySelector("#p-status")!.textContent).toMatch(/already saved/);
+    handle.dispose();
+  });
+
+  it("finishes a Driving Skills run as complete when the clock runs out (60 s, excluding the settling delay)", async () => {
+    const { root, handle, run, services } = await mount();
+    root.querySelector<HTMLSelectElement>("#p-type")!.value = "drivingSkills";
+    root.querySelector<HTMLSelectElement>("#p-type")!.dispatchEvent(new Event("change", { bubbles: true }));
+    await flush();
+    root.querySelector<HTMLButtonElement>("#p-start")!.click();
+    run(66);
+    expect(handle.match.phase).toBe("ended");
+    root.querySelector<HTMLButtonElement>("#p-save")!.click();
+    await flush();
+    const saved = (await listRuns(services.storage)).runs[0]!;
+    expect(saved.completed).toBe(true);
+    // 60 s × 240 steps/s = 14400 steps of 1/240 s.
+    expect(saved.duration_ms).toBeCloseTo(60000, 6);
+    expect(saved.events.filter((e) => e.kind === "phase").map((e) => e.kind === "phase" && e.phase)).toEqual(["driver", "scoring"]);
+    // The saved score is the official final score the page shows.
+    expect(saved.score).toEqual({ red: Number(root.querySelector("#p-red")!.textContent), blue: Number(root.querySelector("#p-blue")!.textContent) });
+    handle.dispose();
+  }, 60000);
 });
