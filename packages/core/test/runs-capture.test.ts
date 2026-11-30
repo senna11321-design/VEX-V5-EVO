@@ -23,12 +23,13 @@ async function scriptedRun(id: string): Promise<RunRecord> {
   const field = await OverrideFieldSim.create([{ id: "r", alliance: "red", spec, start: { x_m: goal.x_m - 0.6, y_m: goal.y_m, heading_rad: 0 } }], { layout: "empty" });
   const hold = field.holdPointOf("r");
   field.addObject("loadPin", "pin", hold.x, hold.y, { halves: ["yellow", "red"] });
-  const recorder = new RunRecorder({ id, label: "Scripted", kind: "free", robot, seed: 0, robotId: "r" });
+  const recorder = new RunRecorder({ id, label: "Scripted", kind: "free", robot, seed: 0, robotId: "r", alliance: "red" });
   const startTick = field.ticks;
   const now = () => runTime_ms(field.ticks - startTick, field.step_s);
   recorder.phase(0, "pre-match");
   const step = (input: RobotInput) => {
     recorder.input(now(), { left: input.left, right: input.right, grab: input.grab ? 1 : 0, release: input.release ? 1 : 0 });
+    recorder.drive(now(), input.left, input.right);
     field.step({ r: input });
     recorder.fieldActions(field.actions, startTick, field.step_s);
     const score = evaluateField(field.fieldState(), "final");
@@ -49,10 +50,11 @@ async function scriptedRun(id: string): Promise<RunRecord> {
 }
 
 describe("field action log", () => {
-  it("logs grab and stack with the field tick and sim time", async () => {
+  it("logs grab and stack with the field tick and sim time, plus drive start/stop from the commands", async () => {
     const record = await scriptedRun("cap-1");
     const actions = record.events.filter((e) => e.kind === "action");
-    expect(actions.map((a) => [a.action, a.target])).toEqual([["grab", "loadPin"], ["stack", "goal.red2.alliance"]]);
+    // Straight drive (0.3, 0.3): drive-start, no turn; the release step sends (0, 0): drive-stop, then the stack.
+    expect(actions.map((a) => [a.action, a.target])).toEqual([["grab", "loadPin"], ["drive-start", undefined], ["drive-stop", undefined], ["stack", "goal.red2.alliance"]]);
     // The grab happened in the 25th step (index 24): end of step = 25 × (1/240 s) = 104.17 ms.
     expect(actions[0]!.t_ms).toBeCloseTo((25 * 1000) / 240, 9);
   });
@@ -64,7 +66,9 @@ describe("run capture", () => {
     const b = await scriptedRun("cap-same");
     expect(b).toEqual(a);
     expect(loadRunRecord(JSON.parse(JSON.stringify(a)))).toEqual(a);
-    expect(a.splits).toEqual([{ id: "split-1", label: "Halfway", t_ms: a.splits[0]!.t_ms }]);
+    // Manual split, then the automatic "first-score" split when red first scores (at the stack).
+    const stackTime = a.events.find((e) => e.kind === "action" && e.action === "stack")!.t_ms;
+    expect(a.splits).toEqual([{ id: "split-1", label: "Halfway", t_ms: a.splits[0]!.t_ms }, { id: "first-score", label: "First points", t_ms: stackTime }]);
     // Score 0–0 at the start, then 5 red when the Pin is stacked (red upper half visible).
     expect(a.events.filter((e) => e.kind === "score").map((e) => e.kind === "score" && [e.red, e.blue])).toEqual([[0, 0], [5, 0]]);
     expect(a.score).toEqual({ red: 5, blue: 0 });
@@ -109,5 +113,44 @@ describe("run capture", () => {
     // FNV-1a 32-bit test vectors: "" → 811c9dc5, "a" → e40c292c.
     expect(hashText("")).toBe("811c9dc5");
     expect(hashText("a")).toBe("e40c292c");
+  });
+
+  it("adds phase splits after 0 ms without changing manual split numbering", () => {
+    const recorder = new RunRecorder({ id: "ph", label: "", kind: "head-to-head", robot, seed: 0 });
+    recorder.phase(0, "autonomous");
+    recorder.split(5000);
+    recorder.phase(15000, "driver", { label: "Driver Control starts" });
+    recorder.split(20000);
+    recorder.phase(120000, "scoring", { split: false });
+    const record = recorder.finish({ duration_ms: 120000, completed: true, createdAt: "x" });
+    expect(record.splits.map((s) => [s.id, s.label, s.t_ms])).toEqual([
+      ["split-1", "Split 1", 5000],
+      ["phase-driver", "Driver Control starts", 15000],
+      ["split-2", "Split 2", 20000],
+    ]);
+  });
+
+  it("refuses a split id twice, and only the own Alliance's first increase adds first-score", () => {
+    const recorder = new RunRecorder({ id: "fs", label: "", kind: "free", robot, seed: 0, alliance: "red" });
+    recorder.mark(10, "x", "X");
+    expect(() => recorder.mark(20, "x", "X")).toThrow(/already/);
+    recorder.score(10, 6, 6); // starting score is the reference
+    recorder.score(100, 6, 9); // blue scores: no split
+    recorder.score(200, 8, 9); // red goes up: first-score
+    recorder.score(300, 10, 9); // later increases: no second split
+    expect(recorder.splits.map((s) => [s.id, s.t_ms])).toEqual([["x", 10], ["first-score", 200]]);
+  });
+
+  it("derives drive-start, turn and drive-stop with the stated thresholds", () => {
+    const recorder = new RunRecorder({ id: "dr", label: "", kind: "free", robot, seed: 0 });
+    // (left, right): stopped, below threshold, straight, curve (|l − r| = 0.4 > 0.2), spin, straight, stop.
+    const commands: [number, number][] = [[0, 0], [0.04, 0.04], [1, 1], [1, 0.6], [1, -1], [1, 1], [0, 0]];
+    commands.forEach(([l, r], i) => recorder.drive(i * 100, l, r));
+    const record = recorder.finish({ duration_ms: 700, completed: false, createdAt: "x" });
+    expect(record.events.map((e) => e.kind === "action" && [e.t_ms, e.action])).toEqual([
+      [200, "drive-start"],
+      [300, "turn"],
+      [600, "drive-stop"],
+    ]);
   });
 });

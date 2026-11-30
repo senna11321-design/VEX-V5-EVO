@@ -21,6 +21,24 @@ const msPerSecond = 1000;
 /** Split ids made by `split()` are `${splitIdPrefix}${n}`, so the n-th split of every run aligns. */
 export const splitIdPrefix = "split-";
 const splitLabelPrefix = "Split ";
+/** Split id added by `phase()` when a phase starts after 0 ms: `${phaseSplitPrefix}${phase}`. */
+export const phaseSplitPrefix = "phase-";
+/** Split id added the first time the run's own Alliance score goes up. */
+export const firstScoreSplitId = "first-score";
+const firstScoreLabel = "First points";
+
+/**
+ * APPROXIMATION: drive actions are derived from the tank-drive commands.
+ * - Description: a command whose size is at or below `driveCommandThreshold`
+ *   counts as stopped; a moving robot is turning when its left and right
+ *   commands differ by more than `turnCommandThreshold`.
+ * - Reason: the field has no measured "intent" signal; these thresholds
+ *   ignore gamepad noise left after the 0.08 dead zone.
+ * - Impact: an analog stick held right at a threshold can log repeated
+ *   drive-start/stop or turn actions.
+ */
+export const driveCommandThreshold = 0.05;
+export const turnCommandThreshold = 0.2;
 
 /** 32-bit FNV-1a, used for a short, stable robot-file fingerprint (not security). */
 const fnvOffsetBasis = 0x811c9dc5;
@@ -52,6 +70,8 @@ export interface RunRecorderOptions {
   readonly team?: RunRecord["team"];
   /** Only field actions by this robot are recorded (all robots when omitted). */
   readonly robotId?: string;
+  /** The run's own Alliance: its first score increase adds the "first-score" split. */
+  readonly alliance?: "red" | "blue";
 }
 
 export class RunRecorder {
@@ -62,6 +82,10 @@ export class RunRecorder {
   private fieldActionsSeen = 0;
   private lastTime = 0;
   private finished: RunRecord | null = null;
+  private manualSplits = 0;
+  private firstScore: number | null = null;
+  private moving = false;
+  private turning = false;
 
   constructor(private readonly options: RunRecorderOptions) {}
 
@@ -85,8 +109,31 @@ export class RunRecorder {
     return t_ms;
   }
 
-  phase(t_ms: number, phase: string): void {
-    this.events.push({ t_ms: this.at(t_ms), kind: "phase", phase });
+  /**
+   * Records a phase change. A phase that starts after 0 ms also adds the split
+   * `phase-<phase>` (labelled `label`, default the phase name), so match
+   * periods become segments that align across runs. Pass `split: false` for
+   * the phase that ends the run (its end is the Finish segment).
+   */
+  phase(t_ms: number, phase: string, options: { readonly split?: boolean; readonly label?: string } = {}): void {
+    const t = this.at(t_ms);
+    this.events.push({ t_ms: t, kind: "phase", phase });
+    if (t > 0 && options.split !== false) this.mark(t, `${phaseSplitPrefix}${phase}`, options.label ?? phase);
+  }
+
+  /**
+   * Derives drive-start, drive-stop and turn actions from tank-drive commands
+   * (−1…1); call once per step. See the APPROXIMATION above for thresholds.
+   */
+  drive(t_ms: number, left: number, right: number): void {
+    const t = this.at(t_ms);
+    const moving = Math.abs(left) > driveCommandThreshold || Math.abs(right) > driveCommandThreshold;
+    const turning = moving && Math.abs(left - right) > turnCommandThreshold;
+    if (moving && !this.moving) this.action(t, "drive-start");
+    if (turning && !this.turning) this.action(t, "turn");
+    if (!moving && this.moving) this.action(t, "drive-stop");
+    this.moving = moving;
+    this.turning = turning;
   }
 
   /** Records only controls whose value changed since the last call (the first sample of each control counts as a change). */
@@ -129,16 +176,27 @@ export class RunRecorder {
     if (this.lastScore !== null && this.lastScore.red === red && this.lastScore.blue === blue) return;
     this.lastScore = { red, blue };
     this.events.push({ t_ms: t, kind: "score", red, blue });
+    if (this.options.alliance === undefined) return;
+    const own = this.options.alliance === "red" ? red : blue;
+    if (this.firstScore === null) this.firstScore = own;
+    else if (own > this.firstScore && !this.splitList.some((split) => split.id === firstScoreSplitId)) this.mark(t, firstScoreSplitId, firstScoreLabel);
   }
 
   fault(t_ms: number, ruleId: string, severity: string): void {
     this.events.push({ t_ms: this.at(t_ms), kind: "fault", ruleId, severity });
   }
 
-  /** Adds the next numbered split ("split-1", "Split 1", ...). */
+  /** Adds the next numbered manual split ("split-1", "Split 1", ...); automatic splits do not change the numbering. */
   split(t_ms: number, label?: string): RunSplit {
-    const n = this.splitList.length + 1;
-    const split = { id: `${splitIdPrefix}${n}`, label: label ?? `${splitLabelPrefix}${n}`, t_ms: this.at(t_ms) };
+    this.manualSplits += 1;
+    const n = this.manualSplits;
+    return this.mark(t_ms, `${splitIdPrefix}${n}`, label ?? `${splitLabelPrefix}${n}`);
+  }
+
+  /** Adds a split with a fixed id (used for automatic splits). Each id may be used once per run. */
+  mark(t_ms: number, id: string, label: string): RunSplit {
+    if (this.splitList.some((split) => split.id === id)) throw new RangeError(`split ${id} is already in this run`);
+    const split = { id, label, t_ms: this.at(t_ms) };
     this.splitList.push(split);
     return split;
   }
