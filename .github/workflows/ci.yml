@@ -1,8 +1,16 @@
 name: CI
 
 on:
+  # Branch pushes are tested through their pull request; testing the push as well ran every job twice
+  # and doubled the macOS queue (macOS runners are the scarce ones).
   push:
+    branches: [main]
   pull_request:
+
+concurrency:
+  # A newer push to the same branch or pull request cancels the older run.
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
