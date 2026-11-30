@@ -34,6 +34,33 @@ async function expectNoAxeViolations(root: HTMLElement): Promise<void> {
   expect(result.violations.map((violation) => `${violation.id}: ${violation.nodes.map((node) => node.target.join(" ")).join(", ")}`)).toEqual([]);
 }
 
+describe("Robot builder joints", () => {
+  it("shows a slider per joint that moves the preview without changing the robot or undo history", async () => {
+    const robot = { ...sampleRobot(), joints: [{ id: "gear", kind: "revolute", moving: ["gear-lift"], on: { shaft: "axle-gear-lift" }, axis: { x: 0, y: 1, z: 0 }, origin_m: { x: 0.1386, y: 0.128755, z: 0.0508 }, limits: [0, Math.PI / 2] }] };
+    const { root, handle } = await mount({ [BUILDER_AUTOSAVE_KEY]: JSON.stringify(robot) });
+    const fieldset = root.querySelector<HTMLFieldSetElement>("#b-joints")!;
+    expect(fieldset.hidden).toBe(false);
+    const slider = root.querySelector<HTMLInputElement>('input[data-joint="gear"]')!;
+    expect(slider.getAttribute("aria-valuetext")).toBe("0°");
+    slider.value = String(Math.PI / 4);
+    slider.dispatchEvent(new Event("input", { bubbles: true }));
+    expect(root.querySelector('output[data-joint-value="gear"]')!.textContent).toBe("45°");
+    expect(slider.getAttribute("aria-valuetext")).toBe("45°");
+    expect(handle.history.canUndo).toBe(false);
+    await expectNoAxeViolations(root);
+    // Deleting the moving part removes the joint and hides the preview.
+    handle.select("gear-lift");
+    click(root, '[data-action="delete"]');
+    expect(handle.history.current.joints).toEqual([]);
+    expect(fieldset.hidden).toBe(true);
+  });
+
+  it("hides the joint preview for robots without joints", async () => {
+    const { root } = await mount();
+    expect(root.querySelector<HTMLFieldSetElement>("#b-joints")!.hidden).toBe(true);
+  });
+});
+
 describe("Robot builder", () => {
   it("opens with the sample robot and reports it buildable and legal", async () => {
     const { root } = await mount();

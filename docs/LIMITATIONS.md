@@ -108,8 +108,19 @@
   rigid robot on flat ground. It ignores suspension, wheel compliance, and
   dynamic load transfer, so real robots can tip earlier under jerky driving.
 - **Expansion checks.** APPROXIMATION in `builder/checks.ts`: SG2/SG3 are
-  checked only at the starting pose and at user-declared poses. There is no
-  joint-motion model yet.
+  checked at the starting pose, at user-declared poses, and across every
+  joint's range. Moving mechanisms that have no joint are checked only at the
+  declared poses.
+- **Joint sampling.** APPROXIMATION in `builder/joints.ts`: revolute joints are
+  sampled every 15° (`jointSampleStep_rad`), so a part can reach up to
+  r·(1 − cos 7.5°) ≈ 0.9 % of its radius further between samples. Above
+  4096 combinations (`maxJointSweepStates`) each joint is swept on its own
+  with the others at their limits, and the checker says so.
+- **Turned part boxes.** APPROXIMATION in `builder/joints.ts`: a part turned by
+  a joint to an angle that isn't a multiple of 90° is represented by the
+  axis-aligned box around it. Size can be over-estimated by up to √2 in the
+  turned plane, so the checks err towards reporting a problem. Interference
+  between parts is checked at the stored joint positions only.
 - **Placeholder part data.** Values without a published source are marked
   `placeholder` in `data/parts/v5-parts.json`, and the checker lists every
   part that uses one. Main gaps:
