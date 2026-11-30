@@ -293,7 +293,11 @@ export class V5Bridge {
     this.inertial ??= { gyro: { drift_rad_s: 0, randomState: this.seed }, angle_rad: 0, lastHeading_rad: this.field.robotHeading(this.robotId), rate_rad_s: 0, rotationOffset_deg: 0, headingOffset_deg: 0 };
   }
 
-  /** Integrates the noisy gyro rate (physics/sensors.ts) once per step. */
+  /**
+   * Integrates the noisy gyro rate (physics/sensors.ts) once per step.
+   * APPROXIMATION (docs/LIMITATIONS.md "Coding"): yaw only, placeholder noise,
+   * bias and drift; Description/Reason/Impact are in LIMITATIONS.
+   */
   private updateInertial(): void {
     const s = this.inertial;
     if (s === null) return;

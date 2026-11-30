@@ -14,6 +14,7 @@ import {
   type MatchState,
   type PortMap,
   type RobotAssembly,
+  type ThreeWireMap,
 } from "@evo/core";
 import { CONTROL, REASON, type FromWorker, type ToWorker } from "./protocol.js";
 import { PythonRuntime, type InterruptReason } from "./runtime.js";
@@ -31,6 +32,7 @@ let runtime: PythonRuntime | null = null;
 let control: Int32Array | null = null;
 let assembly: RobotAssembly | null = null;
 let ports: PortMap = {};
+let threeWire: ThreeWireMap = {};
 
 self.addEventListener("message", (event: MessageEvent<ToWorker>) => {
   const message = event.data;
@@ -43,6 +45,7 @@ async function init(message: Extract<ToWorker, { type: "init" }>): Promise<void>
     control = new Int32Array(message.control);
     assembly = message.assembly;
     ports = message.ports;
+    threeWire = message.threeWire;
     const { loadPyodide } = (await import(/* @vite-ignore */ `${message.indexURL}pyodide.mjs`)) as typeof import("pyodide");
     runtime ??= await PythonRuntime.create(() => loadPyodide({ indexURL: message.indexURL }), new Uint8Array(message.interrupt));
     post({ type: "ready" });
@@ -94,7 +97,8 @@ async function run(code: string, mode: "free" | "match"): Promise<void> {
     },
     checkInterrupt: () => py.checkInterrupt(),
     phase: () => (match === null ? "free" : match.phase),
-  });
+    touch: () => ({ pressing: Atomics.load(c, CONTROL.touchPressing) === 1, x: Atomics.load(c, CONTROL.touchX), y: Atomics.load(c, CONTROL.touchY) }),
+  }, { threeWire });
 
   const takeInterrupt = (): InterruptReason | null => {
     const reason = Atomics.exchange(c, CONTROL.reason, REASON.none);

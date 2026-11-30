@@ -80,6 +80,7 @@ kbd{background:#2b313a;border:1px solid #47505c;border-radius:3px;padding:0 4px;
 .ports{font-size:13px;border-collapse:collapse}.ports th,.ports td{padding:3px 8px;text-align:left}
 .code-run{display:flex;flex-direction:column;gap:8px;color:#dfe5ec}.code-viewport{min-height:340px}
 .code-panels{display:grid;grid-template-columns:auto 1fr;gap:12px}
-.brain-panel{margin:0}.brain-panel canvas{width:360px;height:204px;border:3px solid #2b313a;border-radius:6px;background:#000}
+.brain-panel{margin:0}.brain-panel canvas{width:360px;height:180px;cursor:crosshair;border:3px solid #2b313a;border-radius:6px;background:#000}
 .controller-panel h2{font-size:15px;margin:0 0 6px}.controller-screen{background:#1d2a1f;color:#cfe8cf;font:13px ui-monospace,monospace;padding:6px;min-height:3.6em;border-radius:4px;margin:0}
 @media (max-width:1000px){.code-layout,.code-panels{grid-template-columns:1fr}}
+.brain-panel canvas:focus-visible{outline:3px solid #ffd54a;outline-offset:2px}

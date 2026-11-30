@@ -3,7 +3,7 @@ import axe from "axe-core";
 import { driveSpecFromAssembly, sampleRobot } from "@evo/core";
 import type { PlatformServices } from "@evo/platform";
 import { describe, expect, it } from "vitest";
-import { defaultPorts, mountCode, portProblems, PROGRAM_KEY, starterProgram } from "../src/code/app.js";
+import { defaultPorts, drivetrainGeometry, MIN_PRESS_MS, mountCode, portProblems, PROGRAM_KEY, SENSORS_KEY, starterProgram } from "../src/code/app.js";
 
 const spec = driveSpecFromAssembly(sampleRobot());
 
@@ -34,6 +34,24 @@ describe("Code page helpers", () => {
     expect(code).toContain("competition = Competition(driver_control, autonomous)");
   });
 
+  it("adds a DriveTrain (or SmartDrive with an Inertial) and 3-wire sensors from the Ports table", () => {
+    const g = drivetrainGeometry(spec)!;
+    // Wheel travel is π × diameter of the powered wheels.
+    const wheel = spec.wheels.find((w) => w.powered)!;
+    expect(g.wheelTravel_mm).toBeCloseTo(Math.PI * wheel.radius_m * 2000, 0);
+    const plain = starterProgram(spec, defaultPorts(spec));
+    expect(plain).toContain(`drivetrain = DriveTrain(left_drive, right_drive, ${g.wheelTravel_mm}, ${g.trackWidth_mm}, ${g.wheelBase_mm}, MM)`);
+    const smart = starterProgram(spec, defaultPorts(spec), { inertial: 9, threeWire: { a: { kind: "bumper" }, c: { kind: "potentiometer", motor: "motor-lift" } } });
+    expect(smart).toContain("imu = Inertial(Ports.PORT9)");
+    expect(smart).toContain("drivetrain = SmartDrive(left_drive, right_drive, imu,");
+    expect(smart).toContain("bumper_a = Bumper(brain.three_wire_port.a)");
+    expect(smart).toContain("potentiometer_c = Potentiometer(brain.three_wire_port.c)");
+  });
+
+  it("reports an Inertial Sensor sharing a motor's port", () => {
+    expect(portProblems({ a: 1 }, 1)).toEqual(["Port 1 is used by a and the Inertial Sensor. Each Smart Port takes one device."]);
+  });
+
   it("reports two motors on one port", () => {
     expect(portProblems({ a: 1, b: 1, c: 2 })).toEqual(["Port 1 is used by a and b. Each Smart Port takes one device."]);
     expect(portProblems({ a: 1, b: 2 })).toEqual([]);
@@ -53,6 +71,36 @@ describe("Code page", () => {
     expect(root.querySelector("#c-controller-state")!.textContent).toBe("Axis 1 0, axis 2 0, axis 3 100, axis 4 0. Buttons: A.");
     window.dispatchEvent(new KeyboardEvent("keyup", { key: "w" }));
     window.dispatchEvent(new KeyboardEvent("keyup", { key: "1" }));
+    const result = await axe.run(root, { resultTypes: ["violations"] });
+    expect(result.violations.map((v) => v.id)).toEqual([]);
+    handle.dispose();
+  });
+
+  it("assigns sensors in the Ports table and touches the Brain screen from the keyboard", async () => {
+    document.body.innerHTML = `<main id="app"></main>`;
+    const root = document.querySelector<HTMLElement>("#app")!;
+    const values = new Map<string, string>();
+    const handle = await mountCode({ root, platform: platform(values) });
+    const inertial = root.querySelector<HTMLSelectElement>("select[data-inertial]")!;
+    inertial.value = "9";
+    inertial.dispatchEvent(new Event("change", { bubbles: true }));
+    const portA = root.querySelector<HTMLSelectElement>('select[data-3wire="a"]')!;
+    expect(portA.getAttribute("aria-label")).toBe("Device on 3-wire port A");
+    portA.value = "sonar";
+    portA.dispatchEvent(new Event("change", { bubbles: true }));
+    expect(JSON.parse(values.get(SENSORS_KEY)!)).toEqual({ inertial: 9, threeWire: { a: { kind: "sonar" } } });
+    const canvas = root.querySelector<HTMLCanvasElement>("#c-brain")!;
+    expect(canvas.tabIndex).toBe(0);
+    canvas.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+    canvas.dispatchEvent(new KeyboardEvent("keydown", { key: " ", bubbles: true }));
+    expect(root.querySelector("#c-touch-state")!.textContent).toBe("Touching. Touch point 250, 120.");
+    // Arrow keys on the Brain screen do not reach the Controller.
+    expect(root.querySelector("#c-controller-state")!.textContent).toMatch(/Buttons: none/);
+    canvas.dispatchEvent(new KeyboardEvent("keyup", { key: " ", bubbles: true }));
+    // A short tap is held for MIN_PRESS_MS so the program cannot miss it.
+    expect(root.querySelector("#c-touch-state")!.textContent).toBe("Touching. Touch point 250, 120.");
+    await new Promise((resolve) => setTimeout(resolve, MIN_PRESS_MS + 20));
+    expect(root.querySelector("#c-touch-state")!.textContent).toBe("Not touched. Touch point 250, 120.");
     const result = await axe.run(root, { resultTypes: ["violations"] });
     expect(result.violations.map((v) => v.id)).toEqual([]);
     handle.dispose();
