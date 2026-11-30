@@ -67,6 +67,32 @@ applied yet.
 **Modes:** in practice mode, rule failures become warnings; physical and kit
 errors stay errors.
 
+## Joints and mechanisms
+
+- **Joints** (robot v3): revolute or linear, listed in the robot file. The
+  builder shows a slider per joint that moves the 3D preview without editing
+  the robot. The checks sweep every joint across its range for SG2/SG3 (see
+  `builder/joints.ts` and `LIMITATIONS.md`), and report screws that join
+  parts moving with different joints.
+- **Mechanisms** are generated from `packages/core/data/mechanisms/mechanisms.json`
+  (schema `docs/schemas/mechanism.schema.json`) by `instantiateMechanism`:
+
+  | Kind | Built from | Joint |
+  |---|---|---|
+  | Basic arm | 2 standoffs, a 1x25 bar cut to 5, a mechanism motor, a C-channel arm on the motor shaft, optional V5 Claw under the tip | revolute, motor driven |
+  | Flipper | the same tower with a 3–10 hole paddle | revolute |
+  | Lift (single arm) | the same tower with a 10–25 hole arm; full travel is swept for SG3 | revolute |
+  | Elastic striker | a short arm plus #32 rubber bands (counted against the kit's 10) | revolute |
+  | Intake | one or two intake rollers on the motor shaft | none (rollers spin) |
+  | Bumper / brace | a 1x2x1 C-channel screwed flat on a plate | none |
+  | Pneumatic actuator | **not available yet**: add-on kit, rules and parts still to be read | — |
+
+  - Every generated part carries `mechanism: <id>`, and ids are `<id>.<part>`.
+  - Mechanism motors are Subsystem 3.
+  - `removeMechanism` takes every generated part, screw, shaft link and joint
+    back out.
+  - Arms are direct drive (see `LIMITATIONS.md`).
+
 ## Outputs
 
 - **Bill of materials** (CSV): quantity used against the kit quantity; cut parts are listed separately.

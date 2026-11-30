@@ -1,0 +1,522 @@
+{
+  "schemaVersion": 1,
+  "id": "evo.mechanisms",
+  "note": "Our own mechanism designs built from library parts; no VEX CAD or build guides. Generated geometry uses placeholder part sizes until they are measured (Step 3).",
+  "definitions": [
+    {
+      "id": "evo.mech.basic-arm",
+      "version": 1,
+      "kind": "basic-arm",
+      "name": "Basic arm",
+      "kitLegality": "base-kit",
+      "available": true,
+      "description": "A mechanism motor on a 1x25 bar cut to 5 holes, raised on two standoffs; a C-channel arm on the motor shaft (direct drive), optionally with the V5 Claw under its tip.",
+      "params": [
+        {
+          "name": "lengthHoles",
+          "label": "Arm length",
+          "type": "integer",
+          "unit": "holes",
+          "min": 5,
+          "max": 25,
+          "default": 15,
+          "step": 1
+        },
+        {
+          "name": "endEffector",
+          "label": "End effector",
+          "type": "enum",
+          "options": [
+            "none",
+            "claw"
+          ],
+          "default": "claw"
+        },
+        {
+          "name": "lower_rad",
+          "label": "Lowest angle",
+          "type": "number",
+          "unit": "rad",
+          "min": -0.5,
+          "max": 0,
+          "default": 0,
+          "step": 0.08726646259971647
+        },
+        {
+          "name": "upper_rad",
+          "label": "Highest angle",
+          "type": "number",
+          "unit": "rad",
+          "min": 0.2,
+          "max": 2.6,
+          "default": 1.5707963267948966,
+          "step": 0.08726646259971647
+        },
+        {
+          "name": "tower",
+          "label": "Tower standoff",
+          "type": "enum",
+          "options": [
+            "kit.1in-standoffs",
+            "kit.2in-standoffs",
+            "kit.3in-standoffs"
+          ],
+          "default": "kit.2in-standoffs"
+        },
+        {
+          "name": "direction",
+          "label": "Points toward",
+          "type": "enum",
+          "options": [
+            "+x",
+            "-x"
+          ],
+          "default": "+x",
+          "note": "Arm extends along this robot axis; the motor output faces +y for +x and -y for -x."
+        },
+        {
+          "name": "cartridge_rpm",
+          "label": "Motor cartridge (rpm)",
+          "type": "enum",
+          "options": [
+            100,
+            200,
+            600
+          ],
+          "default": 100,
+          "note": "Recorded for the drive model and code ports; direct drive (ratio 1)."
+        },
+        {
+          "name": "start",
+          "label": "Starting position",
+          "type": "enum",
+          "options": [
+            "horizontal",
+            "vertical"
+          ],
+          "default": "horizontal",
+          "note": "Vertical folds the arm up to fit the 18 in starting size (R3). Angles are measured from horizontal; the start must lie between the lowest and highest angle."
+        }
+      ],
+      "requires": {
+        "mount": "plate-holes",
+        "holesInRow": 5,
+        "motors": 1
+      },
+      "schemaVersion": 1
+    },
+    {
+      "id": "evo.mech.flipper",
+      "version": 1,
+      "kind": "flipper",
+      "name": "Flipper",
+      "kitLegality": "base-kit",
+      "available": true,
+      "description": "A short C-channel paddle on a direct-drive mechanism motor, for flipping Toggles.",
+      "params": [
+        {
+          "name": "lengthHoles",
+          "label": "Paddle length",
+          "type": "integer",
+          "unit": "holes",
+          "min": 3,
+          "max": 10,
+          "default": 5,
+          "step": 1
+        },
+        {
+          "name": "lower_rad",
+          "label": "Lowest angle",
+          "type": "number",
+          "unit": "rad",
+          "min": -0.5,
+          "max": 0,
+          "default": 0,
+          "step": 0.08726646259971647
+        },
+        {
+          "name": "upper_rad",
+          "label": "Highest angle",
+          "type": "number",
+          "unit": "rad",
+          "min": 0.2,
+          "max": 3.141592653589793,
+          "default": 1.5707963267948966,
+          "step": 0.08726646259971647
+        },
+        {
+          "name": "tower",
+          "label": "Tower standoff",
+          "type": "enum",
+          "options": [
+            "kit.1in-standoffs",
+            "kit.2in-standoffs",
+            "kit.3in-standoffs"
+          ],
+          "default": "kit.1in-standoffs"
+        },
+        {
+          "name": "direction",
+          "label": "Points toward",
+          "type": "enum",
+          "options": [
+            "+x",
+            "-x"
+          ],
+          "default": "+x",
+          "note": "Arm extends along this robot axis; the motor output faces +y for +x and -y for -x."
+        },
+        {
+          "name": "cartridge_rpm",
+          "label": "Motor cartridge (rpm)",
+          "type": "enum",
+          "options": [
+            100,
+            200,
+            600
+          ],
+          "default": 100,
+          "note": "Recorded for the drive model and code ports; direct drive (ratio 1)."
+        },
+        {
+          "name": "start",
+          "label": "Starting position",
+          "type": "enum",
+          "options": [
+            "horizontal",
+            "vertical"
+          ],
+          "default": "horizontal",
+          "note": "Vertical folds the arm up to fit the 18 in starting size (R3). Angles are measured from horizontal; the start must lie between the lowest and highest angle."
+        }
+      ],
+      "requires": {
+        "mount": "plate-holes",
+        "holesInRow": 5,
+        "motors": 1
+      },
+      "schemaVersion": 1
+    },
+    {
+      "id": "evo.mech.lift",
+      "version": 1,
+      "kind": "lift",
+      "name": "Lift (single arm)",
+      "kitLegality": "base-kit",
+      "available": true,
+      "description": "A long single-arm lift on a direct-drive mechanism motor. Four-bar and linear-slide lifts need parts that are not modelled yet.",
+      "params": [
+        {
+          "name": "type",
+          "label": "Lift type",
+          "type": "enum",
+          "options": [
+            "single-arm"
+          ],
+          "default": "single-arm",
+          "note": "four-bar and linear-slide need gussets, bearings and slide tracks, which are not in the part library yet."
+        },
+        {
+          "name": "lengthHoles",
+          "label": "Arm length",
+          "type": "integer",
+          "unit": "holes",
+          "min": 10,
+          "max": 25,
+          "default": 20,
+          "step": 1
+        },
+        {
+          "name": "lower_rad",
+          "label": "Lowest angle",
+          "type": "number",
+          "unit": "rad",
+          "min": -0.5,
+          "max": 0,
+          "default": 0,
+          "step": 0.08726646259971647
+        },
+        {
+          "name": "upper_rad",
+          "label": "Highest angle",
+          "type": "number",
+          "unit": "rad",
+          "min": 0.2,
+          "max": 2.0,
+          "default": 1.2,
+          "step": 0.08726646259971647
+        },
+        {
+          "name": "tower",
+          "label": "Tower standoff",
+          "type": "enum",
+          "options": [
+            "kit.1in-standoffs",
+            "kit.2in-standoffs",
+            "kit.3in-standoffs"
+          ],
+          "default": "kit.3in-standoffs"
+        },
+        {
+          "name": "direction",
+          "label": "Points toward",
+          "type": "enum",
+          "options": [
+            "+x",
+            "-x"
+          ],
+          "default": "+x",
+          "note": "Arm extends along this robot axis; the motor output faces +y for +x and -y for -x."
+        },
+        {
+          "name": "cartridge_rpm",
+          "label": "Motor cartridge (rpm)",
+          "type": "enum",
+          "options": [
+            100,
+            200,
+            600
+          ],
+          "default": 100,
+          "note": "Recorded for the drive model and code ports; direct drive (ratio 1)."
+        },
+        {
+          "name": "start",
+          "label": "Starting position",
+          "type": "enum",
+          "options": [
+            "horizontal",
+            "vertical"
+          ],
+          "default": "horizontal",
+          "note": "Vertical folds the arm up to fit the 18 in starting size (R3). Angles are measured from horizontal; the start must lie between the lowest and highest angle."
+        }
+      ],
+      "requires": {
+        "mount": "plate-holes",
+        "holesInRow": 5,
+        "motors": 1
+      },
+      "schemaVersion": 1
+    },
+    {
+      "id": "evo.mech.pneumatic-actuator",
+      "version": 1,
+      "kind": "pneumatic-actuator",
+      "name": "Pneumatic actuator",
+      "kitLegality": "pneumatics-addon",
+      "available": false,
+      "unavailableReason": "Pneumatic parts are an add-on kit and are not in the part library yet; the pneumatics rules and kit contents must be read and cited first. Use the elastic actuator for a kit-legal alternative.",
+      "description": "Cylinder-driven striker from the V5 Pneumatics add-on kit.",
+      "params": [],
+      "requires": {
+        "mount": "plate-holes",
+        "pneumatics": {
+          "cylinders": 1,
+          "tanks": 1
+        }
+      },
+      "schemaVersion": 1
+    },
+    {
+      "id": "evo.mech.elastic-actuator",
+      "version": 1,
+      "kind": "elastic-actuator",
+      "name": "Elastic striker",
+      "kitLegality": "base-kit",
+      "available": true,
+      "description": "A short arm on a mechanism motor with #32 rubber bands for a fast strike; the kit-legal alternative to a pneumatic striker. The motor winds the arm back; band force is not simulated yet.",
+      "params": [
+        {
+          "name": "lengthHoles",
+          "label": "Arm length",
+          "type": "integer",
+          "unit": "holes",
+          "min": 3,
+          "max": 10,
+          "default": 6,
+          "step": 1
+        },
+        {
+          "name": "lower_rad",
+          "label": "Lowest angle",
+          "type": "number",
+          "unit": "rad",
+          "min": -0.5,
+          "max": 0,
+          "default": 0,
+          "step": 0.08726646259971647
+        },
+        {
+          "name": "rubberBands",
+          "label": "Rubber bands",
+          "type": "integer",
+          "unit": "count",
+          "min": 1,
+          "max": 10,
+          "default": 2,
+          "step": 1,
+          "note": "Counted against the kit (10 x #32 rubber bands)."
+        },
+        {
+          "name": "upper_rad",
+          "label": "Wind-back angle",
+          "type": "number",
+          "unit": "rad",
+          "min": 0.2,
+          "max": 2.0,
+          "default": 1.0,
+          "step": 0.08726646259971647
+        },
+        {
+          "name": "tower",
+          "label": "Tower standoff",
+          "type": "enum",
+          "options": [
+            "kit.1in-standoffs",
+            "kit.2in-standoffs",
+            "kit.3in-standoffs"
+          ],
+          "default": "kit.1in-standoffs"
+        },
+        {
+          "name": "direction",
+          "label": "Points toward",
+          "type": "enum",
+          "options": [
+            "+x",
+            "-x"
+          ],
+          "default": "+x",
+          "note": "Arm extends along this robot axis; the motor output faces +y for +x and -y for -x."
+        },
+        {
+          "name": "cartridge_rpm",
+          "label": "Motor cartridge (rpm)",
+          "type": "enum",
+          "options": [
+            100,
+            200,
+            600
+          ],
+          "default": 100,
+          "note": "Recorded for the drive model and code ports; direct drive (ratio 1)."
+        },
+        {
+          "name": "start",
+          "label": "Starting position",
+          "type": "enum",
+          "options": [
+            "horizontal",
+            "vertical"
+          ],
+          "default": "horizontal",
+          "note": "Vertical folds the arm up to fit the 18 in starting size (R3). Angles are measured from horizontal; the start must lie between the lowest and highest angle."
+        }
+      ],
+      "requires": {
+        "mount": "plate-holes",
+        "holesInRow": 5,
+        "motors": 1
+      },
+      "schemaVersion": 1
+    },
+    {
+      "id": "evo.mech.intake",
+      "version": 1,
+      "kind": "intake",
+      "name": "Intake roller",
+      "kitLegality": "base-kit",
+      "available": true,
+      "description": "One or two intake rollers on a mechanism motor shaft. Chain-driven conveyors need sprockets and chain, which are not in the part library yet.",
+      "params": [
+        {
+          "name": "rollers",
+          "label": "Rollers on the shaft",
+          "type": "integer",
+          "unit": "count",
+          "min": 1,
+          "max": 2,
+          "default": 1,
+          "step": 1
+        },
+        {
+          "name": "tower",
+          "label": "Tower standoff",
+          "type": "enum",
+          "options": [
+            "kit.1in-standoffs",
+            "kit.2in-standoffs",
+            "kit.3in-standoffs"
+          ],
+          "default": "kit.1in-standoffs"
+        },
+        {
+          "name": "direction",
+          "label": "Points toward",
+          "type": "enum",
+          "options": [
+            "+x",
+            "-x"
+          ],
+          "default": "+x",
+          "note": "Arm extends along this robot axis; the motor output faces +y for +x and -y for -x."
+        },
+        {
+          "name": "cartridge_rpm",
+          "label": "Motor cartridge (rpm)",
+          "type": "enum",
+          "options": [
+            100,
+            200,
+            600
+          ],
+          "default": 600,
+          "note": "Recorded for the drive model and code ports; direct drive (ratio 1)."
+        }
+      ],
+      "requires": {
+        "mount": "plate-holes",
+        "holesInRow": 5,
+        "motors": 1
+      },
+      "schemaVersion": 1
+    },
+    {
+      "id": "evo.mech.bumper-brace",
+      "version": 1,
+      "kind": "bumper-brace",
+      "name": "Bumper / brace",
+      "kitLegality": "base-kit",
+      "available": true,
+      "description": "A 1x2x1 C-channel screwed flat on a plate, across the robot (+y) or lengthwise (+x); stiffens the chassis and adds a push face. Keep it off a base plate's lip rows.",
+      "params": [
+        {
+          "name": "lengthHoles",
+          "label": "Length",
+          "type": "integer",
+          "unit": "holes",
+          "min": 3,
+          "max": 15,
+          "default": 10,
+          "step": 1
+        },
+        {
+          "name": "along",
+          "label": "Runs along",
+          "type": "enum",
+          "options": [
+            "+y",
+            "+x"
+          ],
+          "default": "+y"
+        }
+      ],
+      "requires": {
+        "mount": "plate-holes",
+        "motors": 0
+      },
+      "schemaVersion": 1
+    }
+  ]
+}
