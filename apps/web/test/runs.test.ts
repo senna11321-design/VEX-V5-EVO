@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
+import Ajv2020 from "ajv/dist/2020.js";
 import axe from "axe-core";
+import comparisonSchema from "../../../docs/schemas/run-comparison.schema.json";
 import type { RunEvent, RunRecord } from "@evo/core";
 import type { FileSaveRequest, PlatformServices } from "@evo/platform";
 import { describe, expect, it } from "vitest";
@@ -156,6 +158,8 @@ describe("runs page", () => {
     expect(saves.map((s) => [s.suggestedName, s.mimeType])).toEqual([["evo-run-comparison.json", "application/json"], ["evo-run-comparison.csv", "text/csv"]]);
     const decode = (bytes: Uint8Array) => new TextDecoder().decode(bytes);
     expect(JSON.parse(decode(saves[0]!.bytes))).toEqual(JSON.parse(JSON.stringify(handle.comparison)));
+    const validate = new Ajv2020({ strict: true, allowUnionTypes: true }).compile(comparisonSchema);
+    expect(validate(JSON.parse(decode(saves[0]!.bytes))), JSON.stringify(validate.errors)).toBe(true);
     expect(decode(saves[1]!.bytes)).toContain('"Attempt, ""C"""');
     expect(text(root.querySelector("#r-status"))).toBe("Exported evo-run-comparison.csv.");
   });
@@ -171,5 +175,33 @@ describe("runs page", () => {
     for (const control of root.querySelectorAll("button, input, select")) {
       expect(control.tagName === "BUTTON" || control.closest("label") !== null || control.hasAttribute("aria-label")).toBe(true);
     }
+  });
+
+  it("handles a single run: it is its own baseline and the timeline asks for a second run", async () => {
+    const { root, handle } = await mount([runA]);
+    expect(handle.comparison!.baseline.runId).toBe("run-a");
+    expect(text(root)).toContain("Select a second run to see both runs on one timeline.");
+    expect(handle.comparison!.frankensplit.possibleSaving_ms).toBe(0);
+  });
+
+  it("falls back to the fastest run when the pinned baseline is deleted, and says so", async () => {
+    const { root, handle, services } = await mount();
+    button(root, "Pin Attempt A as baseline").click();
+    await flush();
+    expect(handle.comparison!.baseline.runId).toBe("run-a");
+    button(root, "Delete Attempt A").click();
+    button(root, "Delete run").click();
+    await flush();
+    expect(await readPinnedBaseline(services.storage)).toBeNull();
+    expect(handle.comparison!.baseline).toEqual({ runId: "run-b", mode: "fastest" });
+    expect(root.querySelector<HTMLSelectElement>("#r-mode")!.value).toBe("fastest");
+    expect(text(root.querySelector("#r-status"))).toBe("Deleted Attempt A, the pinned baseline. Now comparing with the fastest complete run.");
+  });
+
+  it("keeps very long labels in full (wrapped, not cut) in the list and the names of its buttons", async () => {
+    const long = "Skills attempt with the new six-wheel drive and a very long description ".repeat(3).trim();
+    const { root } = await mount([{ ...runA, label: long }, runB]);
+    expect(text(root.querySelector(".runs-table tbody th"))).toBe(long);
+    expect(button(root, `Rename ${long}`)).toBeDefined();
   });
 });

@@ -88,3 +88,4 @@ kbd{background:#2b313a;border:1px solid #47505c;border-radius:3px;padding:0 4px;
 .tl-mark,.tl-split,.tl-end{position:absolute;top:2px;transform:translateX(-50%);font-size:14px;line-height:1}
 .tl-split{color:#ffd27a}.tl-end{color:#c3ccd8}
 .runs-page td .delta{display:block}
+.runs-table th[scope=row],.runs-page caption,.runs-page td{overflow-wrap:anywhere}.runs-table th[scope=row]{max-width:18rem}

@@ -298,9 +298,12 @@ export async function mountRuns(options: RunsOptions) {
       const id = (data.confirmDelete ?? data.deleteBroken)!;
       const label = runLabel(id);
       confirmDelete = null;
+      const wasPinned = pinned === id;
       void deleteRun(platform.storage, id).then(async () => {
         selected.delete(id);
-        status(`Deleted ${label}.`);
+        // Deleting the pinned baseline falls back to the fastest complete run, and says so.
+        if (wasPinned && mode === "pinned") mode = "fastest";
+        status(wasPinned ? `Deleted ${label}, the pinned baseline. Now comparing with the fastest complete run.` : `Deleted ${label}.`);
         await refresh("#r-list-heading");
       });
     } else if (button.id === "r-export-json") void exportFile("json");
