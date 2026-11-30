@@ -8,6 +8,13 @@
 - [ ] Step 5 — Coding API and controls
 - [ ] Step 6 — Calibration, packaging, and distribution
 
+### Delta System (run comparison, see [`RUNS.md`](./RUNS.md))
+
+- [x] Run record format, delta maths, JSON/CSV comparison export (core)
+- [ ] Capture runs on the play page (action-event log, T split key, Save run)
+- [ ] `#/runs` page: runs list, comparison table, timeline, export
+- [ ] Capture runs from the code page (after the Python coding work merges)
+
 ## Step 0 completion record
 
 ### Summary
