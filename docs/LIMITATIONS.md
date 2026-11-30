@@ -172,6 +172,25 @@
   the lists and inspector. Outline thickness may render as one pixel on some
   GPUs, so selection is also shown in the placed-parts list and the inspector.
 
+## Step 4 game engine (Override)
+
+- **Field positions.** Goal, Toggle, Loader and starting-object positions
+  were transcribed by hand from the Appendix A drawings
+  (`data/games/override-v2.1.json` records each source). The Midfield tape
+  width (0.76 in) is derived from the 34.05 in dimension. Load Zone size is
+  an APPROXIMATION measured from drawing pixels (about ±0.3 in).
+- **Scoring input.** APPROXIMATION in `game/override.ts`: scoring works on
+  nesting relations (which Pin Half is inside which Goal or Cup half) and
+  Toggle settings already judged against SC4. Turning 3D poses into those
+  relations is the field physics' job (next pull request).
+- **Referee calls.** Judgement rules (SG6 Possession, SG7 crossing the
+  Autonomous Line, SG9/SG10 protected Goals, SG13 Load Zones, GG17 Holding)
+  are not detected. Violations are entered as records and feed SC7, SC8 and
+  Disqualification ranking rules.
+- **Robot Skills scoring** (RSC rules) is not implemented yet; Skills
+  matches run with the correct timing only.
+- **Q&A.** No official Q&A rulings are applied.
+
 ## Remaining platform and product work
 
 - The desktop platform adapter defines a restricted preload bridge contract;

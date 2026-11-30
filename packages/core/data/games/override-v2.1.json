@@ -1,0 +1,1058 @@
+{
+ "schemaVersion": 1,
+ "documentType": "evo-game",
+ "id": "v5rc.override.v2.1",
+ "name": "V5RC Override",
+ "manual": {
+  "version": "2.1",
+  "date": "2026-10-08",
+  "url": "https://manuals.vex.com/v5/override/v2.1/"
+ },
+ "note": "Rule IDs, numbers and one-line paraphrases with links only; no manual text. Positions transcribed from Appendix A drawings (owner chose option A, 2026-11-30); origin is the bottom-left inside corner seen from the audience, +x right, +y away from the audience, +z up.",
+ "timing": {
+  "source": "https://manuals.vex.com/v5/override/v2.1/definitions/ (Match types table)",
+  "headToHead": {
+   "autonomous_s": 15,
+   "driver_s": 105
+  },
+  "endgame_s": 10,
+  "endgameSource": "https://manuals.vex.com/v5/override/v2.1/definitions/ (Endgame)",
+  "drivingSkills": {
+   "autonomous_s": 0,
+   "driver_s": 60
+  },
+  "autonomousCodingSkills": {
+   "autonomous_s": 60,
+   "driver_s": 0
+  },
+  "scoringDelay_s": 5,
+  "scoringDelaySource": "https://manuals.vex.com/v5/override/v2.1/game/ (SC1)"
+ },
+ "points": {
+  "source": "https://manuals.vex.com/v5/override/v2.1/game/ (Scoring table)",
+  "autonomousBonus": 12,
+  "autonomousBonusTieEach": 6,
+  "allianceHalf": 5,
+  "yellowHalf": 10,
+  "robotInMidfield": 8,
+  "tieSource": "https://manuals.vex.com/v5/override/v2.1/game/ (SC7)"
+ },
+ "autonomousWinPoint": {
+  "source": "https://manuals.vex.com/v5/override/v2.1/game/ (SC8)",
+  "standard": {
+   "minScoredHalves": 6,
+   "minGoals": 2,
+   "minHalvesPerGoal": 2
+  },
+  "worldsQualifying": {
+   "minScoredHalves": 7,
+   "minGoals": 3,
+   "minHalvesPerGoal": 2
+  }
+ },
+ "ranking": {
+  "source": "https://manuals.vex.com/v5/override/v2.1/definitions/ (Win Points, Autonomous Points, Strength of Schedule Points) and https://manuals.vex.com/v5/override/v2.1/event/ (T13)",
+  "winPoints": {
+   "win": 2,
+   "tie": 1,
+   "loss": 0,
+   "autonomousWinPoint": 1
+  },
+  "autonomousPoints": {
+   "win": 10,
+   "tieEach": 5
+  },
+  "tiebreakers": [
+   "averageWinPoints",
+   "averageAutonomousPoints",
+   "averageStrengthOfSchedule",
+   "highestScore",
+   "secondHighestScore",
+   "randomDraw"
+  ],
+  "minimumQualificationMatches": 6,
+  "minimumSource": "https://manuals.vex.com/v5/override/v2.1/event/ (T11)"
+ },
+ "field": {
+  "source": "https://manuals.vex.com/v5/override/v2.1/appendix-a/ (FieldElementLocations.png)",
+  "insideSize_m": 3.566414,
+  "insideSize_in": 140.41,
+  "wallHeight_m": 0.293116,
+  "wallHeight_in": 11.54,
+  "wallNote": "Portable perimeter (PortableFieldSpecs.png); metal perimeter is 140.50 in x 11.50 in.",
+  "quadrants": {
+   "red1": {
+    "alliance": "red",
+    "side": "left",
+    "toggle": "toggle.red1"
+   },
+   "red2": {
+    "alliance": "red",
+    "side": "bottom",
+    "toggle": "toggle.red2"
+   },
+   "blue1": {
+    "alliance": "blue",
+    "side": "right",
+    "toggle": "toggle.blue1"
+   },
+   "blue2": {
+    "alliance": "blue",
+    "side": "top",
+    "toggle": "toggle.blue2"
+   }
+  },
+  "quadrantSource": "https://manuals.vex.com/v5/override/v2.1/definitions/ (Quadrant, Figure Q-1)",
+  "autonomousLine": {
+   "centreline": "x + y = 140.41 in",
+   "widthOverall_m": 0.0635,
+   "redSide": "x + y < 140.41 in",
+   "source": "TapeLineSpecs.png detail A; glossary 'Autonomous Line'"
+  },
+  "midfield": {
+   "vertices": [
+    {
+     "x_m": 1.185164,
+     "y_m": 1.78308,
+     "x_in": 46.66,
+     "y_in": 70.2
+    },
+    {
+     "x_m": 1.78308,
+     "y_m": 2.38125,
+     "x_in": 70.2,
+     "y_in": 93.75
+    },
+    {
+     "x_m": 2.38125,
+     "y_m": 1.78308,
+     "x_in": 93.75,
+     "y_in": 70.2
+    },
+    {
+     "x_m": 1.78308,
+     "y_m": 1.185164,
+     "x_in": 70.2,
+     "y_in": 46.66
+    }
+   ],
+   "tapeWidth_m": 0.0193,
+   "tapeWidthNote": "derived: 34.05 in outer side - 23.54*sqrt(2) in centreline side = 0.76 in; pixel check 0.78 in",
+   "volume": "inside the inner tape edges, infinitely tall (glossary 'Midfield')"
+  },
+  "loadZone": {
+   "fromSideWall_m": 0.28194,
+   "fromEndWall_m": 0.61468,
+   "note": "APPROXIMATION: measured from FieldElementLocations.png pixels, +/-0.3 in"
+  },
+  "goals": [
+   {
+    "id": "goal.midfield",
+    "kind": "midfield",
+    "quadrant": null,
+    "x_m": 1.78308,
+    "y_m": 1.78308,
+    "x_in": 70.2,
+    "y_in": 70.2
+   },
+   {
+    "id": "goal.red1.alliance",
+    "kind": "alliance-red",
+    "quadrant": "red1",
+    "x_m": 0.586994,
+    "y_m": 1.185164,
+    "x_in": 23.11,
+    "y_in": 46.66
+   },
+   {
+    "id": "goal.red1.neutral",
+    "kind": "neutral",
+    "quadrant": "red1",
+    "x_m": 0.586994,
+    "y_m": 2.38125,
+    "x_in": 23.11,
+    "y_in": 93.75
+   },
+   {
+    "id": "goal.red2.alliance",
+    "kind": "alliance-red",
+    "quadrant": "red2",
+    "x_m": 1.185164,
+    "y_m": 0.586994,
+    "x_in": 46.66,
+    "y_in": 23.11
+   },
+   {
+    "id": "goal.red2.neutral",
+    "kind": "neutral",
+    "quadrant": "red2",
+    "x_m": 2.38125,
+    "y_m": 0.586994,
+    "x_in": 93.75,
+    "y_in": 23.11
+   },
+   {
+    "id": "goal.blue1.alliance",
+    "kind": "alliance-blue",
+    "quadrant": "blue1",
+    "x_m": 2.97942,
+    "y_m": 2.38125,
+    "x_in": 117.3,
+    "y_in": 93.75
+   },
+   {
+    "id": "goal.blue1.neutral",
+    "kind": "neutral",
+    "quadrant": "blue1",
+    "x_m": 2.97942,
+    "y_m": 1.185164,
+    "x_in": 117.3,
+    "y_in": 46.66
+   },
+   {
+    "id": "goal.blue2.alliance",
+    "kind": "alliance-blue",
+    "quadrant": "blue2",
+    "x_m": 2.38125,
+    "y_m": 2.97942,
+    "x_in": 93.75,
+    "y_in": 117.3
+   },
+   {
+    "id": "goal.blue2.neutral",
+    "kind": "neutral",
+    "quadrant": "blue2",
+    "x_m": 1.185164,
+    "y_m": 2.97942,
+    "x_in": 46.66,
+    "y_in": 117.3
+   }
+  ],
+  "toggles": [
+   {
+    "id": "toggle.red1",
+    "quadrant": "red1",
+    "x_m": 0.0,
+    "y_m": 1.78308,
+    "x_in": 0,
+    "y_in": 70.2
+   },
+   {
+    "id": "toggle.red2",
+    "quadrant": "red2",
+    "x_m": 1.78308,
+    "y_m": 0.0,
+    "x_in": 70.2,
+    "y_in": 0
+   },
+   {
+    "id": "toggle.blue1",
+    "quadrant": "blue1",
+    "x_m": 3.566414,
+    "y_m": 1.78308,
+    "x_in": 140.41,
+    "y_in": 70.2
+   },
+   {
+    "id": "toggle.blue2",
+    "quadrant": "blue2",
+    "x_m": 1.78308,
+    "y_m": 3.566414,
+    "x_in": 70.2,
+    "y_in": 140.41
+   }
+  ],
+  "loaders": [
+   {
+    "id": "loader.red.near",
+    "alliance": "red",
+    "x_m": 0.094996,
+    "y_m": 0.290576,
+    "x_in": 3.74,
+    "y_in": 11.44
+   },
+   {
+    "id": "loader.red.far",
+    "alliance": "red",
+    "x_m": 0.094996,
+    "y_m": 3.275838,
+    "x_in": 3.74,
+    "y_in": 128.97
+   },
+   {
+    "id": "loader.blue.near",
+    "alliance": "blue",
+    "x_m": 3.471418,
+    "y_m": 0.290576,
+    "x_in": 136.67,
+    "y_in": 11.44
+   },
+   {
+    "id": "loader.blue.far",
+    "alliance": "blue",
+    "x_m": 3.471418,
+    "y_m": 3.275838,
+    "x_in": 136.67,
+    "y_in": 128.97
+   }
+  ]
+ },
+ "elements": {
+  "source": "https://manuals.vex.com/v5/override/v2.1/appendix-a/ (GoalSpecs, PinSpecs, CupSpecs, ToggleSpecs, LoaderSpecs)",
+  "goal": {
+   "openingDiameter_m": 0.060198,
+   "halfWidth_m": 0.071374,
+   "cornerRadius_m": 0.081788,
+   "heights_m": {
+    "alliance-red": 0.08255,
+    "alliance-blue": 0.08255,
+    "neutral": 0.146558,
+    "midfield": 0.222758
+   }
+  },
+  "pin": {
+   "length_m": 0.1651,
+   "flangeDiameter_m": 0.080264,
+   "endDiameter_m": 0.03556
+  },
+  "cup": {
+   "height_m": 0.164592,
+   "endDiameter_m": 0.080264,
+   "waistDiameter_m": 0.058928
+  },
+  "toggle": {
+   "length_m": 0.660146,
+   "faceWidth_m": 0.051562
+  }
+ },
+ "startingLayout": {
+  "source": "https://manuals.vex.com/v5/override/v2.1/appendix-a/ (ScoringObjectLocations.png) and Figure FO-2 description",
+  "matchType": "headToHead",
+  "objects": [
+   {
+    "id": "cup.wall.top.46.66.0",
+    "type": "cup",
+    "up": "opaque",
+    "x_m": 1.1049,
+    "y_m": 3.526282,
+    "x_in": 43.5,
+    "y_in": 138.83
+   },
+   {
+    "id": "cup.wall.top.46.66.1",
+    "type": "cup",
+    "up": "opaque",
+    "x_m": 1.185164,
+    "y_m": 3.526282,
+    "x_in": 46.66,
+    "y_in": 138.83
+   },
+   {
+    "id": "pin.wall.top.46.66",
+    "type": "pin",
+    "halves": "yellow/yellow",
+    "orientation": "upright",
+    "x_m": 1.185164,
+    "y_m": 3.526282,
+    "x_in": 46.66,
+    "y_in": 138.83,
+    "in": "cup.wall.top.46.66.1"
+   },
+   {
+    "id": "cup.wall.top.46.66.2",
+    "type": "cup",
+    "up": "opaque",
+    "x_m": 1.265428,
+    "y_m": 3.526282,
+    "x_in": 49.82,
+    "y_in": 138.83
+   },
+   {
+    "id": "cup.wall.top.93.75.0",
+    "type": "cup",
+    "up": "opaque",
+    "x_m": 2.300986,
+    "y_m": 3.526282,
+    "x_in": 90.59,
+    "y_in": 138.83
+   },
+   {
+    "id": "cup.wall.top.93.75.1",
+    "type": "cup",
+    "up": "opaque",
+    "x_m": 2.38125,
+    "y_m": 3.526282,
+    "x_in": 93.75,
+    "y_in": 138.83
+   },
+   {
+    "id": "pin.wall.top.93.75",
+    "type": "pin",
+    "halves": "yellow/yellow",
+    "orientation": "upright",
+    "x_m": 2.38125,
+    "y_m": 3.526282,
+    "x_in": 93.75,
+    "y_in": 138.83,
+    "in": "cup.wall.top.93.75.1"
+   },
+   {
+    "id": "cup.wall.top.93.75.2",
+    "type": "cup",
+    "up": "opaque",
+    "x_m": 2.461514,
+    "y_m": 3.526282,
+    "x_in": 96.91,
+    "y_in": 138.83
+   },
+   {
+    "id": "cup.wall.bottom.46.66.0",
+    "type": "cup",
+    "up": "opaque",
+    "x_m": 1.1049,
+    "y_m": 0.040132,
+    "x_in": 43.5,
+    "y_in": 1.58
+   },
+   {
+    "id": "cup.wall.bottom.46.66.1",
+    "type": "cup",
+    "up": "opaque",
+    "x_m": 1.185164,
+    "y_m": 0.040132,
+    "x_in": 46.66,
+    "y_in": 1.58
+   },
+   {
+    "id": "pin.wall.bottom.46.66",
+    "type": "pin",
+    "halves": "yellow/yellow",
+    "orientation": "upright",
+    "x_m": 1.185164,
+    "y_m": 0.040132,
+    "x_in": 46.66,
+    "y_in": 1.58,
+    "in": "cup.wall.bottom.46.66.1"
+   },
+   {
+    "id": "cup.wall.bottom.46.66.2",
+    "type": "cup",
+    "up": "opaque",
+    "x_m": 1.265428,
+    "y_m": 0.040132,
+    "x_in": 49.82,
+    "y_in": 1.58
+   },
+   {
+    "id": "cup.wall.bottom.93.75.0",
+    "type": "cup",
+    "up": "opaque",
+    "x_m": 2.300986,
+    "y_m": 0.040132,
+    "x_in": 90.59,
+    "y_in": 1.58
+   },
+   {
+    "id": "cup.wall.bottom.93.75.1",
+    "type": "cup",
+    "up": "opaque",
+    "x_m": 2.38125,
+    "y_m": 0.040132,
+    "x_in": 93.75,
+    "y_in": 1.58
+   },
+   {
+    "id": "pin.wall.bottom.93.75",
+    "type": "pin",
+    "halves": "yellow/yellow",
+    "orientation": "upright",
+    "x_m": 2.38125,
+    "y_m": 0.040132,
+    "x_in": 93.75,
+    "y_in": 1.58,
+    "in": "cup.wall.bottom.93.75.1"
+   },
+   {
+    "id": "cup.wall.bottom.93.75.2",
+    "type": "cup",
+    "up": "opaque",
+    "x_m": 2.461514,
+    "y_m": 0.040132,
+    "x_in": 96.91,
+    "y_in": 1.58
+   },
+   {
+    "id": "cup.wall.left.46.66.0",
+    "type": "cup",
+    "up": "opaque",
+    "x_m": 0.040132,
+    "y_m": 1.1049,
+    "x_in": 1.58,
+    "y_in": 43.5
+   },
+   {
+    "id": "cup.wall.left.46.66.1",
+    "type": "cup",
+    "up": "opaque",
+    "x_m": 0.040132,
+    "y_m": 1.185164,
+    "x_in": 1.58,
+    "y_in": 46.66
+   },
+   {
+    "id": "pin.wall.left.46.66",
+    "type": "pin",
+    "halves": "yellow/yellow",
+    "orientation": "upright",
+    "x_m": 0.040132,
+    "y_m": 1.185164,
+    "x_in": 1.58,
+    "y_in": 46.66,
+    "in": "cup.wall.left.46.66.1"
+   },
+   {
+    "id": "cup.wall.left.46.66.2",
+    "type": "cup",
+    "up": "opaque",
+    "x_m": 0.040132,
+    "y_m": 1.265428,
+    "x_in": 1.58,
+    "y_in": 49.82
+   },
+   {
+    "id": "cup.wall.left.93.75.0",
+    "type": "cup",
+    "up": "opaque",
+    "x_m": 0.040132,
+    "y_m": 2.300986,
+    "x_in": 1.58,
+    "y_in": 90.59
+   },
+   {
+    "id": "cup.wall.left.93.75.1",
+    "type": "cup",
+    "up": "opaque",
+    "x_m": 0.040132,
+    "y_m": 2.38125,
+    "x_in": 1.58,
+    "y_in": 93.75
+   },
+   {
+    "id": "pin.wall.left.93.75",
+    "type": "pin",
+    "halves": "yellow/yellow",
+    "orientation": "upright",
+    "x_m": 0.040132,
+    "y_m": 2.38125,
+    "x_in": 1.58,
+    "y_in": 93.75,
+    "in": "cup.wall.left.93.75.1"
+   },
+   {
+    "id": "cup.wall.left.93.75.2",
+    "type": "cup",
+    "up": "opaque",
+    "x_m": 0.040132,
+    "y_m": 2.461514,
+    "x_in": 1.58,
+    "y_in": 96.91
+   },
+   {
+    "id": "cup.wall.right.46.66.0",
+    "type": "cup",
+    "up": "opaque",
+    "x_m": 3.526282,
+    "y_m": 1.1049,
+    "x_in": 138.83,
+    "y_in": 43.5
+   },
+   {
+    "id": "cup.wall.right.46.66.1",
+    "type": "cup",
+    "up": "opaque",
+    "x_m": 3.526282,
+    "y_m": 1.185164,
+    "x_in": 138.83,
+    "y_in": 46.66
+   },
+   {
+    "id": "pin.wall.right.46.66",
+    "type": "pin",
+    "halves": "yellow/yellow",
+    "orientation": "upright",
+    "x_m": 3.526282,
+    "y_m": 1.185164,
+    "x_in": 138.83,
+    "y_in": 46.66,
+    "in": "cup.wall.right.46.66.1"
+   },
+   {
+    "id": "cup.wall.right.46.66.2",
+    "type": "cup",
+    "up": "opaque",
+    "x_m": 3.526282,
+    "y_m": 1.265428,
+    "x_in": 138.83,
+    "y_in": 49.82
+   },
+   {
+    "id": "cup.wall.right.93.75.0",
+    "type": "cup",
+    "up": "opaque",
+    "x_m": 3.526282,
+    "y_m": 2.300986,
+    "x_in": 138.83,
+    "y_in": 90.59
+   },
+   {
+    "id": "cup.wall.right.93.75.1",
+    "type": "cup",
+    "up": "opaque",
+    "x_m": 3.526282,
+    "y_m": 2.38125,
+    "x_in": 138.83,
+    "y_in": 93.75
+   },
+   {
+    "id": "pin.wall.right.93.75",
+    "type": "pin",
+    "halves": "yellow/yellow",
+    "orientation": "upright",
+    "x_m": 3.526282,
+    "y_m": 2.38125,
+    "x_in": 138.83,
+    "y_in": 93.75,
+    "in": "cup.wall.right.93.75.1"
+   },
+   {
+    "id": "cup.wall.right.93.75.2",
+    "type": "cup",
+    "up": "opaque",
+    "x_m": 3.526282,
+    "y_m": 2.461514,
+    "x_in": 138.83,
+    "y_in": 96.91
+   },
+   {
+    "id": "cup.cross.23.11.117.3",
+    "type": "cup",
+    "up": "clear",
+    "x_m": 0.586994,
+    "y_m": 2.97942,
+    "x_in": 23.11,
+    "y_in": 117.3
+   },
+   {
+    "id": "pin.cross.23.11.117.3.north",
+    "type": "pin",
+    "halves": "blue/yellow",
+    "orientation": "lying-north",
+    "x_m": 0.586994,
+    "y_m": 2.97942,
+    "x_in": 23.11,
+    "y_in": 117.3
+   },
+   {
+    "id": "pin.cross.23.11.117.3.east",
+    "type": "pin",
+    "halves": "blue/yellow",
+    "orientation": "lying-east",
+    "x_m": 0.586994,
+    "y_m": 2.97942,
+    "x_in": 23.11,
+    "y_in": 117.3
+   },
+   {
+    "id": "pin.cross.23.11.117.3.south",
+    "type": "pin",
+    "halves": "red/yellow",
+    "orientation": "lying-south",
+    "x_m": 0.586994,
+    "y_m": 2.97942,
+    "x_in": 23.11,
+    "y_in": 117.3
+   },
+   {
+    "id": "pin.cross.23.11.117.3.west",
+    "type": "pin",
+    "halves": "red/yellow",
+    "orientation": "lying-west",
+    "x_m": 0.586994,
+    "y_m": 2.97942,
+    "x_in": 23.11,
+    "y_in": 117.3
+   },
+   {
+    "id": "cup.cross.46.66.93.75",
+    "type": "cup",
+    "up": "clear",
+    "x_m": 1.185164,
+    "y_m": 2.38125,
+    "x_in": 46.66,
+    "y_in": 93.75
+   },
+   {
+    "id": "pin.cross.46.66.93.75.north",
+    "type": "pin",
+    "halves": "blue/yellow",
+    "orientation": "lying-north",
+    "x_m": 1.185164,
+    "y_m": 2.38125,
+    "x_in": 46.66,
+    "y_in": 93.75
+   },
+   {
+    "id": "pin.cross.46.66.93.75.east",
+    "type": "pin",
+    "halves": "blue/yellow",
+    "orientation": "lying-east",
+    "x_m": 1.185164,
+    "y_m": 2.38125,
+    "x_in": 46.66,
+    "y_in": 93.75
+   },
+   {
+    "id": "pin.cross.46.66.93.75.south",
+    "type": "pin",
+    "halves": "red/yellow",
+    "orientation": "lying-south",
+    "x_m": 1.185164,
+    "y_m": 2.38125,
+    "x_in": 46.66,
+    "y_in": 93.75
+   },
+   {
+    "id": "pin.cross.46.66.93.75.west",
+    "type": "pin",
+    "halves": "red/yellow",
+    "orientation": "lying-west",
+    "x_m": 1.185164,
+    "y_m": 2.38125,
+    "x_in": 46.66,
+    "y_in": 93.75
+   },
+   {
+    "id": "cup.cross.93.75.46.66",
+    "type": "cup",
+    "up": "clear",
+    "x_m": 2.38125,
+    "y_m": 1.185164,
+    "x_in": 93.75,
+    "y_in": 46.66
+   },
+   {
+    "id": "pin.cross.93.75.46.66.north",
+    "type": "pin",
+    "halves": "blue/yellow",
+    "orientation": "lying-north",
+    "x_m": 2.38125,
+    "y_m": 1.185164,
+    "x_in": 93.75,
+    "y_in": 46.66
+   },
+   {
+    "id": "pin.cross.93.75.46.66.east",
+    "type": "pin",
+    "halves": "blue/yellow",
+    "orientation": "lying-east",
+    "x_m": 2.38125,
+    "y_m": 1.185164,
+    "x_in": 93.75,
+    "y_in": 46.66
+   },
+   {
+    "id": "pin.cross.93.75.46.66.south",
+    "type": "pin",
+    "halves": "red/yellow",
+    "orientation": "lying-south",
+    "x_m": 2.38125,
+    "y_m": 1.185164,
+    "x_in": 93.75,
+    "y_in": 46.66
+   },
+   {
+    "id": "pin.cross.93.75.46.66.west",
+    "type": "pin",
+    "halves": "red/yellow",
+    "orientation": "lying-west",
+    "x_m": 2.38125,
+    "y_m": 1.185164,
+    "x_in": 93.75,
+    "y_in": 46.66
+   },
+   {
+    "id": "cup.cross.117.3.23.11",
+    "type": "cup",
+    "up": "clear",
+    "x_m": 2.97942,
+    "y_m": 0.586994,
+    "x_in": 117.3,
+    "y_in": 23.11
+   },
+   {
+    "id": "pin.cross.117.3.23.11.north",
+    "type": "pin",
+    "halves": "blue/yellow",
+    "orientation": "lying-north",
+    "x_m": 2.97942,
+    "y_m": 0.586994,
+    "x_in": 117.3,
+    "y_in": 23.11
+   },
+   {
+    "id": "pin.cross.117.3.23.11.east",
+    "type": "pin",
+    "halves": "blue/yellow",
+    "orientation": "lying-east",
+    "x_m": 2.97942,
+    "y_m": 0.586994,
+    "x_in": 117.3,
+    "y_in": 23.11
+   },
+   {
+    "id": "pin.cross.117.3.23.11.south",
+    "type": "pin",
+    "halves": "red/yellow",
+    "orientation": "lying-south",
+    "x_m": 2.97942,
+    "y_m": 0.586994,
+    "x_in": 117.3,
+    "y_in": 23.11
+   },
+   {
+    "id": "pin.cross.117.3.23.11.west",
+    "type": "pin",
+    "halves": "red/yellow",
+    "orientation": "lying-west",
+    "x_m": 2.97942,
+    "y_m": 0.586994,
+    "x_in": 117.3,
+    "y_in": 23.11
+   },
+   {
+    "id": "cup.diag.23.11",
+    "type": "cup",
+    "up": "clear",
+    "x_m": 0.586994,
+    "y_m": 0.586994,
+    "x_in": 23.11,
+    "y_in": 23.11
+   },
+   {
+    "id": "pin.diag.23.11",
+    "type": "pin",
+    "halves": "yellow/yellow",
+    "orientation": "upright",
+    "x_m": 0.586994,
+    "y_m": 0.586994,
+    "x_in": 23.11,
+    "y_in": 23.11,
+    "in": "cup.diag.23.11"
+   },
+   {
+    "id": "cup.diag.46.66",
+    "type": "cup",
+    "up": "clear",
+    "x_m": 1.185164,
+    "y_m": 1.185164,
+    "x_in": 46.66,
+    "y_in": 46.66
+   },
+   {
+    "id": "pin.diag.46.66",
+    "type": "pin",
+    "halves": "yellow/yellow",
+    "orientation": "upright",
+    "x_m": 1.185164,
+    "y_m": 1.185164,
+    "x_in": 46.66,
+    "y_in": 46.66,
+    "in": "cup.diag.46.66"
+   },
+   {
+    "id": "cup.diag.93.75",
+    "type": "cup",
+    "up": "clear",
+    "x_m": 2.38125,
+    "y_m": 2.38125,
+    "x_in": 93.75,
+    "y_in": 93.75
+   },
+   {
+    "id": "pin.diag.93.75",
+    "type": "pin",
+    "halves": "yellow/yellow",
+    "orientation": "upright",
+    "x_m": 2.38125,
+    "y_m": 2.38125,
+    "x_in": 93.75,
+    "y_in": 93.75,
+    "in": "cup.diag.93.75"
+   },
+   {
+    "id": "cup.diag.117.3",
+    "type": "cup",
+    "up": "clear",
+    "x_m": 2.97942,
+    "y_m": 2.97942,
+    "x_in": 117.3,
+    "y_in": 117.3
+   },
+   {
+    "id": "pin.diag.117.3",
+    "type": "pin",
+    "halves": "yellow/yellow",
+    "orientation": "upright",
+    "x_m": 2.97942,
+    "y_m": 2.97942,
+    "x_in": 117.3,
+    "y_in": 117.3,
+    "in": "cup.diag.117.3"
+   },
+   {
+    "id": "cup.mid.46.66.70.2",
+    "type": "cup",
+    "up": "clear",
+    "x_m": 1.185164,
+    "y_m": 1.78308,
+    "x_in": 46.66,
+    "y_in": 70.2
+   },
+   {
+    "id": "pin.mid.46.66.70.2",
+    "type": "pin",
+    "halves": "red/blue",
+    "orientation": "upright-red-up",
+    "x_m": 1.185164,
+    "y_m": 1.78308,
+    "x_in": 46.66,
+    "y_in": 70.2,
+    "in": "cup.mid.46.66.70.2"
+   },
+   {
+    "id": "cup.mid.70.2.46.66",
+    "type": "cup",
+    "up": "clear",
+    "x_m": 1.78308,
+    "y_m": 1.185164,
+    "x_in": 70.2,
+    "y_in": 46.66
+   },
+   {
+    "id": "pin.mid.70.2.46.66",
+    "type": "pin",
+    "halves": "red/blue",
+    "orientation": "upright-red-up",
+    "x_m": 1.78308,
+    "y_m": 1.185164,
+    "x_in": 70.2,
+    "y_in": 46.66,
+    "in": "cup.mid.70.2.46.66"
+   },
+   {
+    "id": "cup.mid.70.2.93.75",
+    "type": "cup",
+    "up": "clear",
+    "x_m": 1.78308,
+    "y_m": 2.38125,
+    "x_in": 70.2,
+    "y_in": 93.75
+   },
+   {
+    "id": "pin.mid.70.2.93.75",
+    "type": "pin",
+    "halves": "red/blue",
+    "orientation": "upright-blue-up",
+    "x_m": 1.78308,
+    "y_m": 2.38125,
+    "x_in": 70.2,
+    "y_in": 93.75,
+    "in": "cup.mid.70.2.93.75"
+   },
+   {
+    "id": "cup.mid.93.75.70.2",
+    "type": "cup",
+    "up": "clear",
+    "x_m": 2.38125,
+    "y_m": 1.78308,
+    "x_in": 93.75,
+    "y_in": 70.2
+   },
+   {
+    "id": "pin.mid.93.75.70.2",
+    "type": "pin",
+    "halves": "red/blue",
+    "orientation": "upright-blue-up",
+    "x_m": 2.38125,
+    "y_m": 1.78308,
+    "x_in": 93.75,
+    "y_in": 70.2,
+    "in": "cup.mid.93.75.70.2"
+   },
+   {
+    "id": "pin.goal.midfield",
+    "type": "pin",
+    "halves": "yellow/yellow",
+    "orientation": "upright",
+    "x_m": 1.78308,
+    "y_m": 1.78308,
+    "x_in": 70.2,
+    "y_in": 70.2,
+    "in": "goal.midfield"
+   },
+   {
+    "id": "pin.goal.red1.neutral",
+    "type": "pin",
+    "halves": "yellow/yellow",
+    "orientation": "upright",
+    "x_m": 0.586994,
+    "y_m": 2.38125,
+    "x_in": 23.11,
+    "y_in": 93.75,
+    "in": "goal.red1.neutral"
+   },
+   {
+    "id": "pin.goal.red2.neutral",
+    "type": "pin",
+    "halves": "yellow/yellow",
+    "orientation": "upright",
+    "x_m": 2.38125,
+    "y_m": 0.586994,
+    "x_in": 93.75,
+    "y_in": 23.11,
+    "in": "goal.red2.neutral"
+   },
+   {
+    "id": "pin.goal.blue1.neutral",
+    "type": "pin",
+    "halves": "yellow/yellow",
+    "orientation": "upright",
+    "x_m": 2.97942,
+    "y_m": 1.185164,
+    "x_in": 117.3,
+    "y_in": 46.66,
+    "in": "goal.blue1.neutral"
+   },
+   {
+    "id": "pin.goal.blue2.neutral",
+    "type": "pin",
+    "halves": "yellow/yellow",
+    "orientation": "upright",
+    "x_m": 1.185164,
+    "y_m": 2.97942,
+    "x_in": 46.66,
+    "y_in": 117.3,
+    "in": "goal.blue2.neutral"
+   }
+  ]
+ },
+ "matchLoads": {
+  "source": "https://manuals.vex.com/v5/override/v2.1/game/ (Field Overview; FO-2)",
+  "perAlliance": {
+   "cups": 10,
+   "alliancePins": 10,
+   "yellowPins": 1
+  },
+  "preloadsPerAlliance": 2
+ }
+}
