@@ -108,8 +108,19 @@
   rigid robot on flat ground. It ignores suspension, wheel compliance, and
   dynamic load transfer, so real robots can tip earlier under jerky driving.
 - **Expansion checks.** APPROXIMATION in `builder/checks.ts`: SG2/SG3 are
-  checked only at the starting pose and at user-declared poses. There is no
-  joint-motion model yet.
+  checked at the starting pose, at user-declared poses, and across every
+  joint's range. Moving mechanisms that have no joint are checked only at the
+  declared poses.
+- **Joint sampling.** APPROXIMATION in `builder/joints.ts`: revolute joints are
+  sampled every 15° (`jointSampleStep_rad`), so a part can reach up to
+  r·(1 − cos 7.5°) ≈ 0.9 % of its radius further between samples. Above
+  4096 combinations (`maxJointSweepStates`) each joint is swept on its own
+  with the others at their limits, and the checker says so.
+- **Turned part boxes.** APPROXIMATION in `builder/joints.ts`: a part turned by
+  a joint to an angle that isn't a multiple of 90° is represented by the
+  axis-aligned box around it. Size can be over-estimated by up to √2 in the
+  turned plane, so the checks err towards reporting a problem. Interference
+  between parts is checked at the stored joint positions only.
 - **Placeholder part data.** Values without a published source are marked
   `placeholder` in `data/parts/v5-parts.json`, and the checker lists every
   part that uses one. Main gaps:
@@ -208,6 +219,28 @@
 - **Robot Skills scoring** (RSC rules) is not implemented yet; Skills
   matches run with the correct timing only.
 - **Q&A.** No official Q&A rulings are applied.
+
+## Delta System (run comparison)
+
+- **Segments are defined by splits.** Phase boundaries become segments
+  through automatic `phase-*` splits. A run that skipped a split has no time for the segment after it,
+  so its time between the two neighbouring splits is not counted towards the
+  best segments; the frankensplit can then miss a faster combined segment.
+- **Incomplete runs** get no time Δ; they are compared by score at equal time
+  only.
+- **Capture on the play page.** Practice runs have no end condition, so they
+  are always saved incomplete and never ranked. Use a Driving Skills or
+  Head-to-Head match for ranked times. Only grab, release, stack and Toggle
+  actions come from the field, because there is no intake or flipper
+  mechanism in the field simulation yet. Drive start/stop and turn actions
+  are derived from the drive commands with fixed thresholds (APPROXIMATION in
+  `runs/recorder.ts`), so an analog stick held right at a threshold can log
+  repeated actions.
+  The code page does not capture runs yet. Run ids come from the browser
+  (`crypto.randomUUID`).
+- **Action matching** pairs the k-th occurrence of each `(action, target)`
+  pair; it does not detect reordered routines (a different first target
+  shifts every later match).
 
 ## Coding (V5 Python, Step 5 parts C1–C2)
 

@@ -1,0 +1,154 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://evo-simulator.invalid/schemas/run-comparison.schema.json",
+  "title": "EVO run comparison, schema version 1",
+  "description": "Exported result of compareRuns: totals, per-segment and action-timing deltas against one baseline run, plus the frankensplit (sum of best segments). Times in simulated milliseconds; delta = run - baseline, so negative means faster or earlier. null means not reached or not comparable, never zero. See docs/RUNS.md.",
+  "type": "object",
+  "required": ["schemaVersion", "documentType", "baseline", "runs", "totals", "segments", "frankensplit", "actions"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "documentType": { "const": "evo-run-comparison" },
+    "baseline": {
+      "type": "object",
+      "required": ["runId", "mode"],
+      "properties": { "runId": { "$ref": "#/$defs/id" }, "mode": { "enum": ["fastest", "pinned", "previous"] } },
+      "additionalProperties": false
+    },
+    "runs": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "label", "kind", "completed", "duration_ms", "rank"],
+        "properties": {
+          "id": { "$ref": "#/$defs/id" },
+          "label": { "type": "string" },
+          "kind": { "enum": ["autonomous", "program", "replay", "head-to-head", "driving-skills", "coding-skills", "free"] },
+          "completed": { "type": "boolean" },
+          "duration_ms": { "type": "number", "minimum": 0 },
+          "rank": { "type": ["integer", "null"], "minimum": 1 }
+        },
+        "additionalProperties": false
+      }
+    },
+    "totals": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["runId", "status", "delta_ms", "delta_pct"],
+        "properties": {
+          "runId": { "$ref": "#/$defs/id" },
+          "status": { "enum": ["ok", "run-incomplete", "baseline-incomplete", "both-incomplete"] },
+          "delta_ms": { "$ref": "#/$defs/maybeNumber" },
+          "delta_pct": { "$ref": "#/$defs/maybeNumber" },
+          "scoreAtEqualTime": {
+            "type": "object",
+            "required": ["t_ms", "run", "baseline"],
+            "properties": {
+              "t_ms": { "type": "number", "minimum": 0 },
+              "run": { "$ref": "#/$defs/maybeScore" },
+              "baseline": { "$ref": "#/$defs/maybeScore" }
+            },
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "segments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "label", "fromId", "best_ms", "bestRunIds", "perRun"],
+        "properties": {
+          "id": { "$ref": "#/$defs/id" },
+          "label": { "type": "string" },
+          "fromId": { "type": ["string", "null"] },
+          "best_ms": { "$ref": "#/$defs/maybeNumber" },
+          "bestRunIds": { "type": "array", "items": { "$ref": "#/$defs/id" } },
+          "perRun": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["runId", "status", "split_ms", "segment_ms", "delta_ms", "splitDelta_ms"],
+              "properties": {
+                "runId": { "$ref": "#/$defs/id" },
+                "status": { "enum": ["ok", "not-reached"] },
+                "split_ms": { "$ref": "#/$defs/maybeNumber" },
+                "segment_ms": { "$ref": "#/$defs/maybeNumber" },
+                "delta_ms": { "$ref": "#/$defs/maybeNumber" },
+                "splitDelta_ms": { "$ref": "#/$defs/maybeNumber" }
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "frankensplit": {
+      "type": "object",
+      "required": ["sumOfBest_ms", "missingSegmentIds", "bestRunId", "best_ms", "possibleSaving_ms"],
+      "properties": {
+        "sumOfBest_ms": { "$ref": "#/$defs/maybeNumber" },
+        "missingSegmentIds": { "type": "array", "items": { "$ref": "#/$defs/id" } },
+        "bestRunId": { "type": ["string", "null"] },
+        "best_ms": { "$ref": "#/$defs/maybeNumber" },
+        "possibleSaving_ms": { "$ref": "#/$defs/maybeNumber" }
+      },
+      "additionalProperties": false
+    },
+    "actions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["runId", "matched", "onlyInRun", "onlyInBaseline"],
+        "properties": {
+          "runId": { "$ref": "#/$defs/id" },
+          "matched": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["action", "target", "occurrence", "run_ms", "baseline_ms", "delta_ms"],
+              "properties": {
+                "action": { "$ref": "#/$defs/action" },
+                "target": { "type": ["string", "null"] },
+                "occurrence": { "type": "integer", "minimum": 1 },
+                "run_ms": { "type": "number" },
+                "baseline_ms": { "type": "number" },
+                "delta_ms": { "type": "number" }
+              },
+              "additionalProperties": false
+            }
+          },
+          "onlyInRun": { "type": "array", "items": { "$ref": "#/$defs/unmatched" } },
+          "onlyInBaseline": { "type": "array", "items": { "$ref": "#/$defs/unmatched" } }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "id": { "type": "string", "minLength": 1 },
+    "maybeNumber": { "type": ["number", "null"] },
+    "maybeScore": {
+      "type": ["object", "null"],
+      "required": ["red", "blue"],
+      "properties": { "red": { "type": "number" }, "blue": { "type": "number" } },
+      "additionalProperties": false
+    },
+    "action": { "enum": ["grab", "release", "stack", "toggle", "intake", "flipper", "drive-start", "drive-stop", "turn"] },
+    "unmatched": {
+      "type": "object",
+      "required": ["action", "target", "occurrence", "t_ms"],
+      "properties": {
+        "action": { "$ref": "#/$defs/action" },
+        "target": { "type": ["string", "null"] },
+        "occurrence": { "type": "integer", "minimum": 1 },
+        "t_ms": { "type": "number" }
+      },
+      "additionalProperties": false
+    }
+  }
+}

@@ -4,6 +4,7 @@ import { illustrativeMaterials } from "../modeler/part.js";
 import type { PartGeometryBackend } from "../modeler/types.js";
 import type { Vector3 } from "../physics/types.js";
 import { placeAssembly, type PlacedInstance, type RobotAssembly } from "./assembly.js";
+import { applyJointState, jointChain, jointOfInstance, jointSweep } from "./joints.js";
 import { boundsOf, findPart, kitContents, type Box, type Hole } from "./library.js";
 
 export type IssueSource = "physical" | "kit" | "data" | keyof typeof ruleData.rules;
@@ -105,6 +106,25 @@ export function checkAssembly(assembly: RobotAssembly, backend?: PartGeometryBac
     }
   }
 
+  // ---- Joints: parts screwed together must move together; drives must be motors ----
+  if (assembly.joints.length > 0) {
+    const byInstance = jointOfInstance(assembly);
+    const chainKey = (id: string) => jointChain(assembly, id, byInstance).map((joint) => joint.id).join(">");
+    for (const fastener of assembly.fasteners) {
+      const keys = new Set(fastener.holes.map((ref) => chainKey(ref.instance)));
+      if (keys.size > 1) {
+        const instances = fastener.holes.map((ref) => ref.instance);
+        physical(`Fastener ${fastener.id} screws together parts that move with different joints (${instances.join(", ")}), so the joint could not move.`, "Add the fixed part to the joint's moving parts, or remove the screw and use a shaft.", instances);
+      }
+    }
+    for (const joint of assembly.joints) {
+      if (joint.drive !== undefined && "motor" in joint.drive) {
+        const driver = byId.get(joint.drive.motor);
+        if (driver?.definition?.family !== "motor") physical(`Joint ${joint.id} is driven by ${joint.drive.motor}, which is not a V5 Smart Motor.`, "Choose a motor as the joint's drive.", [joint.drive.motor]);
+      }
+    }
+  }
+
   // ---- Shafts: holes on the shaft axis and within its length ----
   for (const link of assembly.shafts) {
     const shaft = byId.get(link.shaftInstance);
@@ -202,26 +222,48 @@ export function checkAssembly(assembly: RobotAssembly, backend?: PartGeometryBac
     if (over(size.x, mx!) || over(size.y, my!) || over(size.z, mz!)) {
       rule("R3", `Starting size is ${inches(size.x)} × ${inches(size.y)} × ${inches(size.z)}; it must fit ${inches(mx!)} × ${inches(my!)} × ${inches(mz!)}.`, "Fold or shorten mechanisms for the start, or cut structure.");
     }
-    // SG2 / SG3: every declared pose (and the start).
-    // APPROXIMATION: Expansion is checked only at the starting pose and the
-    // poses the user declares (Description); the builder has no joint motion
-    // model yet (Reason). An intermediate position of a swinging mechanism
-    // that sticks out further is missed unless declared as a pose (Impact).
+    // SG2 / SG3: the start, every declared pose, and every joint across its range.
+    // APPROXIMATION: Mechanisms without joints are checked only at the
+    // starting pose and declared poses (Description); their motion is not
+    // modelled (Reason). A position between declared poses that sticks out
+    // further is missed (Impact). Joints are swept; see builder/joints.ts.
     const ground = start.min.z;
+    const sweep = jointSweep(assembly);
+    const describe = (state: Readonly<Record<string, number>>) => Object.entries(state).filter(([, q]) => q !== 0).map(([id, q]) => {
+      const joint = assembly.joints.find((candidate) => candidate.id === id)!;
+      return joint.kind === "revolute" ? `${id} at ${(q * 180 / Math.PI).toFixed(0)}°` : `${id} at ${inches(q)}`;
+    }).join(", ");
     for (const pose of [undefined, ...assembly.poses.map((entry) => entry.id)]) {
-      const label = pose === undefined ? "starting pose" : `pose ${pose}`;
-      const bounds = boundsOf(placeAssembly(assembly, pose, backend).flatMap((item) => item.worldBoxes));
-      const footprint = sizeOf(bounds);
-      const [fx, fy] = limits.SG2.maxFootprint_m;
-      if (over(Math.max(footprint.x, footprint.y), Math.max(fx!, fy!)) || over(Math.min(footprint.x, footprint.y), Math.min(fx!, fy!))) {
-        rule("SG2", `In the ${label} the footprint is ${inches(footprint.x)} × ${inches(footprint.y)}; the limit is ${inches(fx!)} × ${inches(fy!)}.`, "Limit how far mechanisms extend.");
+      const stored = pose === undefined ? placed : placeAssembly(assembly, pose, backend);
+      let footprintIssue: { size: { x: number; y: number }; label: string; area: number } | undefined;
+      let heightIssue: { height: number; label: string } | undefined;
+      for (const state of sweep.states) {
+        const joints = describe(state);
+        const label = `${pose === undefined ? "starting pose" : `pose ${pose}`}${joints === "" ? "" : ` with ${joints}`}`;
+        const bounds = boundsOf(applyJointState(assembly, stored, state).flatMap((item) => item.worldBoxes));
+        const footprint = sizeOf(bounds);
+        const [fx, fy] = limits.SG2.maxFootprint_m;
+        if (over(Math.max(footprint.x, footprint.y), Math.max(fx!, fy!)) || over(Math.min(footprint.x, footprint.y), Math.min(fx!, fy!))) {
+          const area = footprint.x * footprint.y;
+          if (footprintIssue === undefined || area > footprintIssue.area) footprintIssue = { size: footprint, label, area };
+        }
+        const height = bounds.max.z - ground;
+        if (over(height, limits.SG3.maxHeight_m) && (heightIssue === undefined || height > heightIssue.height)) heightIssue = { height, label };
       }
-      if (over(bounds.max.z - ground, limits.SG3.maxHeight_m)) {
-        rule("SG3", `In the ${label} the robot is ${inches(bounds.max.z - ground)} tall; the limit is ${inches(limits.SG3.maxHeight_m)}.`, "Limit lift travel.");
+      // One issue per rule and pose: the worst joint state.
+      if (footprintIssue !== undefined) {
+        const [fx, fy] = limits.SG2.maxFootprint_m;
+        rule("SG2", `In the ${footprintIssue.label} the footprint is ${inches(footprintIssue.size.x)} × ${inches(footprintIssue.size.y)}; the limit is ${inches(fx!)} × ${inches(fy!)}.`, assembly.joints.length > 0 ? "Narrow the joint limits or shorten the mechanism." : "Limit how far mechanisms extend.");
+      }
+      if (heightIssue !== undefined) {
+        rule("SG3", `In the ${heightIssue.label} the robot is ${inches(heightIssue.height)} tall; the limit is ${inches(limits.SG3.maxHeight_m)}.`, assembly.joints.length > 0 ? "Lower the joint's upper limit or use fewer lift stages." : "Limit lift travel.");
       }
     }
-    if (assembly.poses.length === 0) {
-      rule("SG2", "No expanded poses are declared, so expansion (SG2/SG3) was only checked in the starting pose.", "Add a pose for each mechanism's furthest reach.", [], "info");
+    if (!sweep.complete) {
+      rule("SG2", `The robot has ${assembly.joints.length} joints, too many combinations to check them all, so each joint was swept with the others at their limits.`, "Check combined extreme positions by hand, or declare a pose for them.", [], "info");
+    }
+    if (assembly.poses.length === 0 && assembly.joints.length === 0) {
+      rule("SG2", "No expanded poses or joints are declared, so expansion (SG2/SG3) was only checked in the starting pose.", "Add a joint for each moving mechanism, or a pose for its furthest reach.", [], "info");
     }
     // R4: license plates.
     const plates = placed.filter((item) => item.definition?.family === "licensePlate");

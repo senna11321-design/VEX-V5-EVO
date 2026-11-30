@@ -93,6 +93,13 @@ must be multiples of 90°; v1 connections had no hole references, so they are
 kept under `extensions["evo.v1"]` and the parts show as unfastened. See
 [`BUILDER.md`](./BUILDER.md).
 
+Run records (`evo-run`, schema version 1,
+[`schemas/run-record.schema.json`](./schemas/run-record.schema.json)) and run
+comparisons (`evo-run-comparison`, schema version 1,
+[`schemas/run-comparison.schema.json`](./schemas/run-comparison.schema.json))
+are described in [`RUNS.md`](./RUNS.md). `loadRunRecord` is the migration
+entry point.
+
 The following examples demonstrate shape only. Their values are illustrative,
 not measured VEX part specifications, calibrated physical presets, or game
 rules.
