@@ -148,10 +148,20 @@
 - **Kit motors.** The kit list says "V5 Smart Motors" without a wattage; they
   are modelled as 11 W (276-4840). The 5.5 W motor (276-4842) and license
   plates are offered as extras outside the kit.
+- **Mechanism drive.** APPROXIMATION in `builder/mechanisms.ts`: generated
+  arms, flippers, lifts and strikers are direct drive on the motor shaft, with
+  the shaft carried by the motor alone. Gear reductions need measured gear
+  pitch diameters, and far-side bearings need flat-bearing geometry. Real arms
+  usually add both, so generated mechanisms are valid but weaker than typical
+  designs. Four-bar and linear-slide lifts, chain conveyors and pneumatics are
+  not generated yet. The elastic striker counts its rubber bands but does not
+  simulate band force.
+- **Claw and intake roller.** The V5 Claw and the intake roller are in the
+  library with placeholder sizes and masses until they are measured.
 - **Parts not yet in the library.** Many kit lines have no geometry yet, so
   they are not offered in the builder, for example:
   - gussets, bearing blocks, sprockets and chain
-  - slides and claw
+  - slides
   - lead screw, turntables, sensors
   - the 2x2x14x20 angle
   - cables
@@ -250,7 +260,7 @@
   pair; it does not detect reordered routines (a different first target
   shifts every later match).
 
-## Coding (V5 Python, Step 5 part C1)
+## Coding (V5 Python, Step 5 parts C1–C2)
 
 - **Interpreter.** Programs run on CPython 3.14 (Pyodide); the V5 Brain runs
   MicroPython. Code that works here may use features the Brain lacks.
@@ -263,9 +273,31 @@
   (`override-sim.json` "program"), not VEX firmware. Drive motors use a
   linear DC model (torque = stall × (command − speed/free speed)).
   Mechanism motors have no simulated load (first-order lag).
-- **Not simulated yet.** Sensors, DriveTrain/SmartDrive, Thread, Event,
-  button callbacks, AI Vision, Pneumatics, SD card, VEXlink, partner
-  controller; they raise a clear `NotImplementedError`.
+- **Not simulated yet.** AI Vision, Vision, Distance, Optical, Rotation,
+  GPS, Gyro, Pneumatics, SD card, VEXlink, partner controller; they raise a
+  clear `NotImplementedError`.
+- **Callbacks are cooperative.** APPROXIMATION in `apps/web/src/code/vex.py`:
+  Pyodide has one thread and no portable stack switching, so callbacks and
+  Event functions run to completion inside `wait()` and blocking commands
+  (every 10 ms of simulated time) instead of in their own threads. Edges are
+  recorded every 1/240 s step, so presses are not missed. A callback that never
+  returns blocks the program. `Thread` raises an error explaining this.
+- **Drivetrain.** `DriveTrain.turn_for` uses the encoders and the configured
+  track width (turning in place); `SmartDrive` turns use a proportional
+  heading loop with stated tuning (`override-sim.json` "program.smartTurn"),
+  not VEX firmware. `externalGearRatio` is taken as motor turns per wheel turn.
+- **Inertial Sensor.** APPROXIMATION in `code/v5-bridge.ts`: integrates the
+  robot's yaw rate with seeded placeholder bias, drift and noise
+  (`override-sim.json` "sensors.inertial"; `physics/sensors.ts`). The field is
+  flat, so pitch and roll read 0; acceleration and collision are not simulated.
+  Calibration waits 2 s and restarts heading and rotation at 0.
+- **Range Finder and Bumper.** APPROXIMATION in `game/field-sim.ts`
+  (`distanceAhead`): both sit on the robot's front; a flat 2D ray sees walls,
+  Goals and Loaders as their square collision boxes and loose Pins/Cups as
+  circles, all as if tall enough; other robots are not seen. Range (0.03–3.0 m)
+  and noise are placeholders. Out of range, `distance()` returns `None`.
+- **Potentiometer.** APPROXIMATION: reads the shaft angle of the motor chosen in
+  the Ports table, clamped to 0–250° (V2: 0–330°, from the reference page).
 - **Battery** reads a fixed 12.8 V and 100 %.
 - **Isolation.** Python needs a cross-origin-isolated page; on static
   hosting a service worker provides it after one reload (ADR 0005). If the

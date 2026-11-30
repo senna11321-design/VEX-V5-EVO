@@ -1,4 +1,4 @@
-import type { ControllerScreen, FieldSnapshot, PortMap, RobotAssembly, RunRecord, ScreenOp } from "@evo/core";
+import type { ControllerScreen, FieldSnapshot, PortMap, RobotAssembly, RunRecord, ScreenOp, ThreeWireMap } from "@evo/core";
 import type { ProgramResult } from "./runtime.js";
 
 /**
@@ -15,13 +15,17 @@ export const CONTROL = {
   buttons: 5,
   /** Spare slot used only as an Atomics.wait target for real-time pacing. */
   pace: 6,
-  length: 8,
+  /** Brain screen touch: 1 while pressed, and the x (0–479) and y (0–239) pixel. */
+  touchPressing: 7,
+  touchX: 8,
+  touchY: 9,
+  length: 12,
 } as const;
 
 export const REASON = { none: 0, stop: 1, periodEnd: 2 } as const;
 
 export type ToWorker =
-  | { readonly type: "init"; readonly assembly: RobotAssembly; readonly ports: PortMap; readonly indexURL: string; readonly control: SharedArrayBuffer; readonly interrupt: SharedArrayBuffer }
+  | { readonly type: "init"; readonly assembly: RobotAssembly; readonly ports: PortMap; readonly threeWire: ThreeWireMap; readonly indexURL: string; readonly control: SharedArrayBuffer; readonly interrupt: SharedArrayBuffer }
   | { readonly type: "run"; readonly code: string; readonly mode: "free" | "match" };
 
 export interface Frame {

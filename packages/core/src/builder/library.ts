@@ -15,7 +15,8 @@ export interface SourcedValue {
 
 export type PartFamily =
   | "channel" | "angle" | "plate" | "standoff" | "spacer" | "shaft" | "wheel" | "gear"
-  | "brain" | "battery" | "radio" | "motor" | "licensePlate" | "screw" | "nut";
+  | "brain" | "battery" | "radio" | "motor" | "licensePlate" | "screw" | "nut"
+  | "claw" | "roller";
 
 export interface PartDefinition {
   readonly id: string;
@@ -175,6 +176,7 @@ export function partGeometry(part: PartDefinition, cutToHoles?: number): PartGeo
       break;
     }
     case "wheel":
+    case "roller":
     case "gear": {
       const d = val(part.diameter_m, "diameter");
       const w = val(part.width_m, "width");
@@ -186,6 +188,7 @@ export function partGeometry(part: PartDefinition, cutToHoles?: number): PartGeo
     case "battery":
     case "radio":
     case "motor":
+    case "claw":
     case "licensePlate": {
       const [sx, sy, sz] = (part.size_m ?? []).map((value, index) => val(value, ["size x", "size y", "size z"][index]!));
       boxes.push({ min: v(0, 0, 0), max: v(sx!, sy!, sz!) });
@@ -193,6 +196,10 @@ export function partGeometry(part: PartDefinition, cutToHoles?: number): PartGeo
         // Plate stands in the x–z plane (thin along y); two mounting holes on the 0.5 in grid.
         unverified.push("mounting holes");
         holes.push({ id: "m0", center: v(p / 2, sy! / 2, p / 2), axis: Y, depth_m: sy!, kind: "round" }, { id: "m1", center: v(p * 7.5, sy! / 2, p / 2), axis: Y, depth_m: sy!, kind: "round" });
+      } else if (part.family === "claw") {
+        // Mounted under an arm: threaded socket on the top face.
+        unverified.push("mounting holes");
+        holes.push({ id: "m0", center: v(p / 2, sy! / 2, sz!), axis: Z, depth_m: 0, kind: "threaded" });
       } else {
         unverified.push("mounting holes");
         holes.push({ id: "m0", center: v(p / 2, p / 2, 0), axis: Z, depth_m: 0, kind: "threaded" });
