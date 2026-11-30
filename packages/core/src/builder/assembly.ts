@@ -7,6 +7,7 @@ import { activeFeatures, holeCentersOf } from "../modeler/features.js";
 import type { PartDesign, PartGeometryBackend } from "../modeler/types.js";
 import type { BatteryModel } from "../physics/motor.js";
 import type { Vector3 } from "../physics/types.js";
+import { applyJointState, type JointState, type RigidTransform } from "./joints.js";
 import { findPart, partGeometry, type Box, type Hole, type PartDefinition, type PartGeometry } from "./library.js";
 
 export const currentAssemblySchemaVersion = 3;
@@ -315,6 +316,8 @@ export interface PlacedInstance {
   readonly worldHoles: ReadonlyMap<string, Hole>;
   /** Centre of mass in world coordinates (volume-weighted box centroid for library parts). */
   readonly centerOfMass_m: Vector3;
+  /** Rigid motion applied on top of position and rotation by joints (absent at the stored position). */
+  readonly jointMotion?: RigidTransform;
 }
 
 export function placeBox(box: Box, m: Matrix, position: Vector3): Box {
@@ -354,8 +357,16 @@ export function customPartGeometry(design: PartDesign, backend: PartGeometryBack
   };
 }
 
-/** Places every instance of an assembly, optionally in a declared pose. */
-export function placeAssembly(assembly: RobotAssembly, poseId?: string, backend: PartGeometryBackend = new PolygonExtrusionBackend()): readonly PlacedInstance[] {
+/**
+ * Places every instance of an assembly, optionally in a declared pose and at
+ * a joint state (positions by joint id; missing joints at 0). Pose overrides
+ * apply first, then joints.
+ */
+export function placeAssembly(assembly: RobotAssembly, poseId?: string, backend: PartGeometryBackend = new PolygonExtrusionBackend(), jointState: JointState = {}): readonly PlacedInstance[] {
+  return applyJointState(assembly, placeStored(assembly, poseId, backend), jointState);
+}
+
+function placeStored(assembly: RobotAssembly, poseId: string | undefined, backend: PartGeometryBackend): readonly PlacedInstance[] {
   const pose = poseId === undefined ? undefined : assembly.poses.find((candidate) => candidate.id === poseId);
   if (poseId !== undefined && pose === undefined) throw new RangeError(`pose ${poseId} does not exist`);
   const customs = new Map(assembly.customParts.map((custom) => [custom.id, custom.design]));

@@ -72,3 +72,4 @@
 .play-help{margin-top:10px;font-size:13px}.play-help summary{cursor:pointer;font-weight:600}.play-help ul,.explain-list{padding-left:18px;margin:6px 0}
 kbd{background:#2b313a;border:1px solid #47505c;border-radius:3px;padding:0 4px;font-size:12px}
 @media (max-width:900px){.play-layout{grid-template-columns:1fr;height:auto}}
+.joint-preview{border:1px solid #39424f;border-radius:6px;margin:6px 14px;padding:6px 10px;font-size:13px}.joint-preview legend{padding:0 4px}.joint-row{display:grid;grid-template-columns:minmax(8em,auto) 1fr 4.5em;gap:8px;align-items:center}.joint-row output{font-variant-numeric:tabular-nums;text-align:right}
