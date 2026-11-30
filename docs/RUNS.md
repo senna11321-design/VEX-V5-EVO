@@ -56,6 +56,37 @@ On the play page (`#/play`) every run is recorded automatically:
   runs out is saved **incomplete**, and recording stops until the field is
   reset or a match starts.
 
+## Runs page (`#/runs`)
+
+`apps/web/src/runs/app.ts`. It is linked from the home page and the play page
+("Compare runs").
+
+- **Saved runs.** A table of saved runs. Tick the runs to compare. Each run
+  has three actions:
+  - **Rename:** an inline form for the label and team number. The id never
+    changes. The label text is selected so typing replaces it, and Escape
+    cancels.
+  - **Pin as baseline:** a toggle button with `aria-pressed`.
+  - **Delete:** asks first ("This cannot be undone"); Escape or Cancel keeps
+    the run. Runs that could not be loaded are listed with the reason and can
+    be removed.
+- **Baseline.** Fastest complete run, pinned run, or previous run of the same
+  kind and robot (relative to the newest selected run). The page opens on the
+  pinned run when one is pinned. When there is no baseline, the page says why
+  and how to get one.
+- **Comparison.** Totals (rank, Δ and Δ %), segments (time, Δ and ★ best,
+  "Not reached"), the frankensplit, and action timing per run.
+  - Every Δ is written in words with an arrow, never colour alone:
+    **▼ −0.42 s faster**, **▲ +0.18 s slower**, **= 0.00 s, same**
+    (**earlier**/**later** for actions).
+  - Deltas are rounded to the 0.01 s shown, so "−0.00 s" never appears.
+- **Timeline.** The baseline and one chosen run on one time axis. Actions
+  use different shapes (● grab, ○ release, ■ stack, ◆ toggle, …), plus │
+  splits, ⚑ finish and ✖ stopped. The timeline is a labelled image; the
+  action timing table gives the exact times as text.
+- **Export.** The comparison as JSON (`evo-run-comparison.json`) or CSV
+  (`evo-run-comparison.csv`), saved through `platform.files.save`.
+
 ## Delta maths (`deltas.ts`)
 
 All times are simulated milliseconds. **Δ = run − baseline**: negative is
