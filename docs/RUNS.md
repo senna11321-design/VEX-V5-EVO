@@ -83,7 +83,8 @@ On the play page (`#/play`) every run is recorded automatically:
     be removed.
 - **Baseline.** Fastest complete run, pinned run, or previous run of the same
   kind and robot (relative to the newest selected run). The page opens on the
-  pinned run when one is pinned. When there is no baseline, the page says why
+  pinned run when one is pinned. Deleting the pinned run switches to the
+  fastest complete run and announces it. When there is no baseline, the page says why
   and how to get one.
 - **Comparison.** Totals (rank, Δ and Δ %), segments (time, Δ and ★ best,
   "Not reached"), the frankensplit, and action timing per run.
