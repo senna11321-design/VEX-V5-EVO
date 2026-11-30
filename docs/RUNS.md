@@ -67,6 +67,26 @@ On the play page (`#/play`) every run is recorded automatically:
   runs out is saved **incomplete**, and recording stops until the field is
   reset or a match starts.
 
+On the code page (`#/code`) every program run is recorded too
+(`FieldRunCapture` in `runs/field-capture.ts`, hooked into the program
+worker's step):
+
+- **Run** records a **Program** run. It is complete when the program
+  finishes; Stop or an error makes it incomplete.
+- **Run match** records a **Head-to-Head** run. It gets the "Driver Control
+  starts" split, ends when the match clock runs out, and stores the final
+  match score.
+- The run records:
+  - controller axes and buttons (changes only)
+  - field actions
+  - phases
+  - the score, sampled at 0 ms, then every 24 steps (0.1 s) and after every
+    field action, all in simulated time
+- Two runs of the same program give identical records (tested with real
+  Python on Pyodide in `apps/web/test/code-capture.test.ts`).
+- **Save run** (enabled when a run ends) stores it; **Compare runs** opens
+  `#/runs`.
+
 ## Delta maths (`deltas.ts`)
 
 All times are simulated milliseconds. **Δ = run − baseline**: negative is
