@@ -1,5 +1,6 @@
 import { python } from "@codemirror/lang-python";
 import { indentWithTab } from "@codemirror/commands";
+import { indentUnit } from "@codemirror/language";
 import { EditorView, keymap } from "@codemirror/view";
 import { basicSetup } from "codemirror";
 
@@ -25,6 +26,8 @@ export function createEditor(parent: HTMLElement, doc: string, options: { readon
     extensions: [
       basicSetup,
       keymap.of([indentWithTab]),
+      // Four spaces per level, as in PEP 8 and the starter program.
+      indentUnit.of("    "),
       python(),
       EditorView.contentAttributes.of({ "aria-label": options.label, "aria-describedby": options.describedBy }),
       EditorView.updateListener.of((update) => {

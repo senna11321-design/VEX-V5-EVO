@@ -6,6 +6,7 @@
   "dependencies": {
     "@codemirror/commands": "6.11.2",
     "@codemirror/lang-python": "6.2.1",
+    "@codemirror/language": "6.13.1",
     "@codemirror/view": "6.44.2",
     "@evo/core": "0.1.0",
     "@evo/platform": "0.1.0",

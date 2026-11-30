@@ -12,8 +12,9 @@ loses indentation, and has no highlighting.
 ## Decision
 
 - **CodeMirror 6:** `codemirror` 6.0.2 with `@codemirror/lang-python` 6.2.1,
-  plus `@codemirror/view` 6.44.2 and `@codemirror/commands` 6.11.2 as direct
-  dependencies (for `indentWithTab` and the content attributes). All are MIT
+  plus `@codemirror/view` 6.44.2, `@codemirror/commands` 6.11.2 and
+  `@codemirror/language` 6.13.1 as direct dependencies (for `indentWithTab`,
+  the four-space indent unit and the content attributes). All are MIT
   and pinned. Versions and licences were checked with `npm view` on 2026-12-01.
 - **Tab** indents. **Esc then Tab** (or Shift-Tab) moves focus out of the editor:
   CodeMirror's built-in "tab-focus mode" turns on for two seconds after
