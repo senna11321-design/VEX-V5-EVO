@@ -1353,6 +1353,65 @@
         "status": "placeholder",
         "note": "Not published; measure"
       }
+    },
+    {
+      "id": "kit.v5-claw-assembly",
+      "name": "V5 Claw Assembly",
+      "family": "claw",
+      "material": "mixed",
+      "v5Legal": true,
+      "electronic": false,
+      "cuttable": false,
+      "size_m": [
+        {
+          "value": 0.1016,
+          "status": "placeholder",
+          "note": "Claw envelope not published; placeholder 4 in long, measure"
+        },
+        {
+          "value": 0.0762,
+          "status": "placeholder",
+          "note": "placeholder 3 in wide, measure"
+        },
+        {
+          "value": 0.0381,
+          "status": "placeholder",
+          "note": "placeholder 1.5 in tall, measure"
+        }
+      ],
+      "mass_kg": {
+        "value": 0.1,
+        "status": "placeholder",
+        "note": "Not published; placeholder 100 g, measure"
+      },
+      "mountHoles": {
+        "status": "placeholder",
+        "note": "One threaded mount on the top face at the first 0.5 in grid point. Replace with measured positions."
+      }
+    },
+    {
+      "id": "kit.intake-rollers",
+      "name": "Intake Roller",
+      "family": "roller",
+      "material": "mixed",
+      "v5Legal": true,
+      "electronic": false,
+      "cuttable": false,
+      "diameter_m": {
+        "value": 0.0508,
+        "status": "placeholder",
+        "note": "Roller diameter not published; placeholder 2 in, measure"
+      },
+      "width_m": {
+        "value": 0.0254,
+        "status": "placeholder",
+        "note": "placeholder 1 in, measure"
+      },
+      "mass_kg": {
+        "value": 0.02,
+        "status": "placeholder",
+        "note": "Not published; placeholder 20 g, measure"
+      }
     }
   ]
 }
