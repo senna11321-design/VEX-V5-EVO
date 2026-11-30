@@ -1,0 +1,65 @@
+# Publishes the simulator and Part Lab to GitHub Pages after each merge to main.
+# Simulator: <pages url>/   Part Lab: <pages url>/modeler/
+# Action versions checked against their GitHub releases on 2026-11-30:
+# configure-pages v6.0.0, upload-pages-artifact v5.0.0, deploy-pages v5.0.1.
+name: Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Configure Pages
+        id: pages
+        uses: actions/configure-pages@v6
+
+      - name: Build simulator and Part Lab
+        env:
+          BASE_PATH: ${{ steps.pages.outputs.base_path }}/
+          VITE_MODELER_URL: ${{ steps.pages.outputs.base_url }}/modeler/
+          VITE_SIMULATOR_URL: ${{ steps.pages.outputs.base_url }}/
+        run: |
+          npm run build --workspace @evo/web -- --base="$BASE_PATH"
+          npm run build --workspace @evo/modeler
+          mkdir -p _site
+          cp -R apps/web/dist/. _site/
+          cp -R apps/modeler/dist _site/modeler
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
