@@ -59,7 +59,7 @@ limits cut plastic sheet. `migratePartV2ToV3` defaults older parts to
 `"3d-print"`. The v2 schema is kept as
 [`schemas/modeler.v2.schema.json`](./schemas/modeler.v2.schema.json).
 
-Robot assemblies use schema version 2,
+Robot assemblies use schema version 3,
 [`schemas/robot-assembly.schema.json`](./schemas/robot-assembly.schema.json):
 
 - placed parts on a 90° rotation grid
@@ -69,8 +69,26 @@ Robot assemblies use schema version 2,
 - embedded custom parts
 - poses for expansion checks
 - a `competition` or `practice` rules mode
+- **new in v3:**
+  - `kit`: the kit the robot is built from (`276-7120` Classroom Super Kit,
+    `276-7130` Competition Starter Kit, `276-7140` Competition Super Kit)
+  - `team`: editable `number`, `name` and `plateText`; the robot `id` stays
+    immutable and is never shown as a team name
+  - `joints`: revolute or linear joints. `moving` parts turn about (or slide
+    along) a unit `axis` through `origin_m`, between `limits` (rad or m) that
+    include 0, the stored position. They turn on a shaft link or slide on a
+    track part, and are optionally driven by a motor (with a ratio) or a
+    pneumatic cylinder. A part is moved directly by at most one joint; joints
+    nest (an arm on a lift) but may not form a loop.
+  - `mechanisms`: generated sub-assemblies (`basic-arm`, `flipper`, `lift`,
+    `pneumatic-actuator`, `elastic-actuator`, `intake`, `bumper-brace`) with
+    their definition id and version, parameters and mount. Parts a mechanism
+    generates carry `mechanism: <id>`.
 
-`loadRobotAssembly` migrates the version 1 `robot` format above. Rotations
+`loadRobotAssembly` migrates version 2 (adds `kit: "276-7120"`, empty `joints`
+and `mechanisms`; the v2 schema is kept as
+[`schemas/robot-assembly.v2.schema.json`](./schemas/robot-assembly.v2.schema.json))
+and the version 1 `robot` format above. Rotations
 must be multiples of 90°; v1 connections had no hole references, so they are
 kept under `extensions["evo.v1"]` and the parts show as unfastened. See
 [`BUILDER.md`](./BUILDER.md).
@@ -203,3 +221,18 @@ rules.
   "inputs": []
 }
 ```
+
+## Game data (schemaVersion 1)
+
+- `packages/core/data/games/override-v2.1.json` follows
+  [`schemas/game.schema.json`](./schemas/game.schema.json): timing, points,
+  AWP criteria, ranking, field (Quadrants, Midfield, Goals, Toggles,
+  Loaders) and the starting layout, in metres with inch sources.
+- `packages/core/data/games/override-sim.json` follows
+  [`schemas/game-sim.schema.json`](./schemas/game-sim.schema.json):
+  playable-field simulation values; every unpublished value carries
+  `status: "placeholder"`.
+
+Both are validated in `packages/core/test/game-data.test.ts`, including
+broken-data cases. These files ship with the app and are not user documents,
+so no migration exists yet; a version 2 will add one, as for other formats.
