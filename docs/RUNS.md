@@ -26,6 +26,47 @@ unique ids, and every time within `0 … duration_ms`.
 | `splits` | `[{id, label, t_ms}]`; `id` aligns runs, `label` is editable. `evo.finish` is reserved. |
 | `events` | `phase`, `input` (one event per change of value), `action` (`grab`, `release`, `stack`, `toggle`, `intake`, `flipper`, `drive-start`, `drive-stop`, `turn`, with optional `target`), `score` and `fault`. |
 
+## Capture (`recorder.ts`, `#/play`)
+
+`RunRecorder` builds a record from simulated time only (core reads no
+clock), so the same inputs give an identical record (tested in
+`packages/core/test/runs-capture.test.ts`).
+
+- **Field actions.** `OverrideFieldSim.actions` logs `grab` and `release`
+  (target: the bottom object of the held unit), `stack` (target: the Goal) and
+  `toggle` (target: the quadrant), each with the step `tick`. Run time is
+  `(tick + 1 − startTick) × step`, the end of the step it happened in, using
+  the same integer-tick arithmetic as the inputs.
+- **Inputs** are thinned: a control is recorded at its first sample and then
+  only when its value changes, so replaying the events gives back every
+  sample.
+- **Scores** are recorded when they change.
+- **Splits.** Manual splits from `split()` are numbered `split-1`,
+  `split-2`, …, so the n-th split aligns across runs. Automatic splits use
+  fixed ids and don't change that numbering:
+  - `phase-<phase>`: a match period that starts after 0 ms, for example
+    `phase-driver` when Driver Control starts 15 s into Head-to-Head.
+  - `first-score`: the first time the run's own Alliance score goes above
+    its starting value.
+- **Drive actions.** `drive()` derives `drive-start`, `turn` and
+  `drive-stop` from the tank-drive commands. A command of 0.05 or less
+  counts as stopped. A moving robot is turning when its left and right
+  commands differ by more than 0.2.
+
+On the play page (`#/play`) every run is recorded automatically:
+
+- Loading or resetting the field starts a **Practice** (`free`) run. Starting
+  a match starts a **Head-to-Head** or **Driving Skills** run.
+- Driver Control starting and the first red points add automatic splits.
+- **T** marks a split and announces it ("Split 1 at 12.35 s") in the live
+  region.
+- A match run ends **complete** when the match clock runs out. Its duration
+  leaves out the SC1 settling delay, and its score is the final match score.
+- **Save run** stores the run through `platform.storage` (one key per run
+  plus an index: `apps/web/src/runs/store.ts`). A run saved before the clock
+  runs out is saved **incomplete**, and recording stops until the field is
+  reset or a match starts.
+
 ## Delta maths (`deltas.ts`)
 
 All times are simulated milliseconds. **Δ = run − baseline**: negative is
