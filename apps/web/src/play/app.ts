@@ -2,8 +2,11 @@ import {
   createMatch,
   driveSpecFromAssembly,
   evaluateField,
+  hashText,
   loadRobotAssembly,
   OverrideFieldSim,
+  RunRecorder,
+  runTime_ms,
   sampleRobot,
   scoreMatch,
   startMatch,
@@ -15,9 +18,12 @@ import {
   type MatchType,
   type RobotAssembly,
   type RobotInput,
+  type RunKind,
+  type RunRecord,
 } from "@evo/core";
 import type { PlatformServices } from "@evo/platform";
 import { BUILDER_AUTOSAVE_KEY } from "../builder/app.js";
+import { saveRun } from "../runs/store.js";
 import type { FieldView, ViewRobot } from "./field-view.js";
 
 export interface PlayOptions {
@@ -26,11 +32,26 @@ export interface PlayOptions {
   readonly createView?: (container: HTMLElement, robots: readonly ViewRobot[]) => Promise<FieldView | null>;
   /** Override for tests: called instead of requestAnimationFrame. */
   readonly schedule?: (callback: (time_ms: number) => void) => void;
+  /** Immutable id for a new run (default: a random UUID from the browser). */
+  readonly newRunId?: () => string;
+  /** ISO time stamped on saved runs (default: the browser clock). */
+  readonly now?: () => string;
 }
 
 const STEP_S = 1 / 240;
 const MAX_STEPS_PER_FRAME = 24;
 const PHASE_NAMES: Record<MatchState["phase"], string> = { "pre-match": "Practice (match not started)", autonomous: "Autonomous", driver: "Driver Control", scoring: "Scoring (objects settling)", ended: "Match over" };
+
+/** The playable field has no random elements; runs record this seed for replay. */
+const FIELD_SEED = 0;
+const MS_PER_S = 1000;
+/** HH:MM:SS inside an ISO 8601 time stamp. */
+const ISO_TIME_START = 11;
+const ISO_TIME_END = 19;
+const SECONDS_DECIMALS = 2;
+const RUN_KIND: Record<MatchType, RunKind> = { headToHead: "head-to-head", drivingSkills: "driving-skills", autonomousCodingSkills: "coding-skills" };
+const KIND_LABEL: Record<RunKind, string> = { autonomous: "Autonomous", program: "Program", replay: "Replay", "head-to-head": "Head-to-Head", "driving-skills": "Driving Skills", "coding-skills": "Coding Skills", free: "Practice" };
+const seconds = (ms: number) => `${(ms / MS_PER_S).toFixed(SECONDS_DECIMALS)} s`;
 
 const esc = (text: string) => text.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.ceil(s % 60) === 60 ? 0 : Math.ceil(s % 60)).padStart(2, "0")}`;
@@ -57,6 +78,8 @@ export async function mountPlay(options: PlayOptions) {
       </select></label>
       <button type="button" id="p-start" class="button primary">Start match</button>
       <button type="button" id="p-reset">Reset field</button>
+      <button type="button" id="p-save">Save run</button>
+      <a href="#/runs" class="button secondary">Compare runs</a>
     </div>
   </header>
   <div class="play-layout">
@@ -73,6 +96,8 @@ export async function mountPlay(options: PlayOptions) {
           <li><kbd>A</kbd>/<kbd>D</kbd> or <kbd>←</kbd>/<kbd>→</kbd>: turn</li>
           <li><kbd>Space</kbd>: grab the Pin or Cup in front, or set a Toggle you're next to</li>
           <li><kbd>E</kbd>: release (over a Goal it stacks there)</li>
+          <li><kbd>T</kbd>: mark a split (a numbered checkpoint for comparing runs)</li>
+          <li>Every run is recorded. <strong>Save run</strong> keeps it for comparison; a run saved before the match ends is marked incomplete.</li>
           <li>Gamepad: left stick drive, right stick turn, A grab, B release</li>
           <li>Driving works in practice and in Driver Control; Autonomous needs code (coming next).</li>
         </ul>
@@ -88,6 +113,11 @@ export async function mountPlay(options: PlayOptions) {
     const target = event.target as HTMLElement | null;
     if (target !== null && ["INPUT", "SELECT", "TEXTAREA"].includes(target.tagName)) return;
     const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
+    if (key === "t") {
+      event.preventDefault();
+      if (down && !event.repeat) markSplit();
+      return;
+    }
     if (["w", "a", "s", "d", "e", " ", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(key)) {
       event.preventDefault();
       if (down) pressed.add(key);
@@ -131,6 +161,71 @@ export async function mountPlay(options: PlayOptions) {
   let accumulator = 0;
   let disposed = false;
 
+  // ---------- Run capture (Delta System) ----------
+  let recorder: RunRecorder | null = null;
+  let runStartTick = 0;
+  /** Run time at which the match clock ran out; nothing is recorded after it. */
+  let runEnd_ms: number | null = null;
+  let saved = false;
+  const runNow = () => (field === null ? 0 : runTime_ms(field.ticks - runStartTick, field.step_s));
+  const recording = () => recorder !== null && !recorder.isFinished && runEnd_ms === null;
+
+  const startRecording = (kind: RunKind, phase: string) => {
+    if (field === null) return;
+    recorder = new RunRecorder({
+      id: (options.newRunId ?? (() => crypto.randomUUID()))(),
+      // Default label: kind and start time (UTC, HH:MM:SS), so saved runs are told apart; renamed on the Runs page.
+      label: `${KIND_LABEL[kind]} ${(options.now ?? (() => new Date().toISOString()))().slice(ISO_TIME_START, ISO_TIME_END)}`,
+      kind,
+      robot: { assemblyId: assembly.id, assemblyName: assembly.name, hash: hashText(JSON.stringify(assembly)) },
+      seed: FIELD_SEED,
+      robotId: "red1",
+      alliance: "red",
+    });
+    recorder.skipFieldActions(field.actions);
+    runStartTick = field.ticks;
+    runEnd_ms = null;
+    saved = false;
+    recorder.phase(0, phase);
+  };
+
+  function markSplit() {
+    if (recorder === null || !recording()) {
+      status("No run is being recorded. Reset the field or start a match to record a new run.");
+      return;
+    }
+    const split = recorder.split(runNow());
+    status(`${split.label} at ${seconds(split.t_ms)}.`);
+  }
+
+  const finishRun = (completed: boolean, score?: { red: number; blue: number }): RunRecord | null => {
+    if (recorder === null) return null;
+    if (recorder.record !== null) return recorder.record;
+    const createdAt = (options.now ?? (() => new Date().toISOString()))();
+    return recorder.finish({ duration_ms: runEnd_ms ?? runNow(), completed, createdAt, ...(score === undefined ? {} : { score }) });
+  };
+
+  const saveCurrentRun = async () => {
+    if (recorder === null) {
+      status("There is no run to save yet. Drive or start a match first.");
+      return;
+    }
+    if (saved) {
+      status("This run is already saved. Reset the field or start a match to record a new run.");
+      return;
+    }
+    // Saved during the match: incomplete. After the clock ran out: complete.
+    const record = finishRun(runEnd_ms !== null);
+    if (record === null) return;
+    try {
+      await saveRun(platform.storage, record);
+      saved = true;
+      status(`Run saved: ${record.label}, ${record.completed ? "complete" : "incomplete"}, ${seconds(record.duration_ms)}, ${record.splits.length} split${record.splits.length === 1 ? "" : "s"}.${record.completed ? "" : " Recording stopped; reset the field or start a match to record again."}`);
+    } catch (error) {
+      status(`The run could not be saved (${error instanceof Error ? error.message : "storage error"}). Free some browser storage and try again.`);
+    }
+  };
+
   const loadRobot = async (): Promise<boolean> => {
     if ($<HTMLSelectElement>("#p-robot").value === "sample") {
       assembly = sampleRobot();
@@ -165,6 +260,7 @@ export async function mountPlay(options: PlayOptions) {
     match = createMatch($<HTMLSelectElement>("#p-type").value as MatchType);
     autoState = null;
     final = null;
+    startRecording("free", "pre-match");
     update();
   };
 
@@ -196,7 +292,13 @@ export async function mountPlay(options: PlayOptions) {
       let steps = 0;
       while (accumulator >= STEP_S && steps < MAX_STEPS_PER_FRAME) {
         const drive = match.phase === "pre-match" || match.phase === "driver";
-        field.step({ red1: drive ? driverInput() : { left: 0, right: 0, grab: false, release: false } });
+        const input = drive ? driverInput() : { left: 0, right: 0, grab: false, release: false };
+        if (recording()) {
+          recorder!.input(runNow(), { left: input.left, right: input.right, grab: input.grab ? 1 : 0, release: input.release ? 1 : 0 });
+          recorder!.drive(runNow(), input.left, input.right);
+        }
+        field.step({ red1: input });
+        if (recording()) recorder!.fieldActions(field.actions, runStartTick, field.step_s);
         const before = match.phase;
         const result = stepMatch(match, STEP_S, field.atRest());
         match = result.state;
@@ -204,13 +306,25 @@ export async function mountPlay(options: PlayOptions) {
           if (event.kind === "endgame") status("Endgame: last 10 seconds.");
           if (event.kind === "phase" && before === "autonomous") autoState = field.fieldState();
           if (event.kind === "phase") status(`${PHASE_NAMES[event.phase]}.`);
+          if (event.kind === "phase" && recording()) {
+            // The run ends when the match clock runs out; the SC1 settling delay is not part of its time.
+            const ends = event.phase === "scoring" || event.phase === "ended";
+            // A new period (Driver Control after Autonomous) becomes an automatic split.
+            recorder!.phase(runNow(), event.phase, { split: !ends, label: `${PHASE_NAMES[event.phase]} starts` });
+            if (ends) runEnd_ms = runNow();
+          }
           if (event.kind === "phase" && event.phase === "ended") {
             final = scoreMatch(autoState ?? field.fieldState(), field.fieldState());
-            status(`Match over. Red ${final.red}, blue ${final.blue}.`);
+            if (!saved) finishRun(true, { red: final.red, blue: final.blue });
+            status(`Match over. Red ${final.red}, blue ${final.blue}.${saved ? "" : " Press Save run to keep this run."}`);
           }
         }
         accumulator -= STEP_S;
         steps += 1;
+      }
+      if (recording()) {
+        const live = evaluateField(field.fieldState(), "final");
+        recorder!.score(runNow(), live.red, live.blue);
       }
       view?.render(field.snapshot());
       update();
@@ -224,10 +338,12 @@ export async function mountPlay(options: PlayOptions) {
       match = startMatch(createMatch($<HTMLSelectElement>("#p-type").value as MatchType));
       autoState = null;
       final = null;
+      startRecording(RUN_KIND[match.type], match.phase);
       status(`${PHASE_NAMES[match.phase]} started.`);
       update();
     }
     if (target?.id === "p-reset") void reset().then(() => status("Field reset."));
+    if (target?.id === "p-save") void saveCurrentRun();
   });
   root.addEventListener("change", (event) => {
     const id = (event.target as HTMLElement).id;
@@ -239,6 +355,8 @@ export async function mountPlay(options: PlayOptions) {
   return {
     get match() { return match; },
     get field() { return field; },
+    /** The run being recorded or just finished (null before the field loads). */
+    get run() { return recorder; },
     dispose() {
       disposed = true;
       window.removeEventListener("keydown", keydown);

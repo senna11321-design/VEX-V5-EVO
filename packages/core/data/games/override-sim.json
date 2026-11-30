@@ -31,7 +31,9 @@
   "stallTorque_Nm": 1.05,
   "status": "derived",
   "source": "https://kb.vex.com/hc/en-us/articles/360044325872-Understanding-V5-Smart-Motor-11W-Performance",
-  "note": "Derived: published 2.1 N m stall torque for the 100 rpm (36:1) cartridge, halved for the 200 rpm (18:1) cartridge by the gear ratio; approximate 200 rpm free speed published. Straight-line torque-speed curve (APPROXIMATION)."
+  "note": "Derived: published 2.1 N m stall torque for the 100 rpm (36:1) cartridge, halved for the 200 rpm (18:1) cartridge by the gear ratio; approximate 200 rpm free speed published. Straight-line torque-speed curve (APPROXIMATION).",
+  "unloadedTimeConstant_s": 0.05,
+  "unloadedNote": "APPROXIMATION: time constant for a mechanism motor with no simulated load (placeholder)."
  },
  "objects": {
   "pin": {
@@ -68,5 +70,52 @@
    "heading_rad": 3.141592653589793
   },
   "note": "Example poses touching nothing, on each Alliance's side of the Autonomous Line; not taken from SG1 drawings."
+ },
+ "program": {
+  "velocityGain_per_rad_s": 0.05,
+  "positionTolerance_deg": 1,
+  "callsPerAutoStep": 200,
+  "holdGain_per_rad": 1.0,
+  "note": "Tuning for the simulated V5 motor control loops and for programs that never call wait(). Stated values, not VEX firmware (APPROXIMATION).",
+  "smartTurn": {
+   "gain_pct_per_deg": 1.5,
+   "minimumSpeed_pct": 4,
+   "settleRate_deg_s": 5,
+   "note": "SmartDrive heading loop: speed = gain × error × turn constant, at least the minimum, at most the turn velocity; the turn ends inside the threshold once the turn rate is below settleRate. Stated tuning, not VEX firmware (APPROXIMATION)."
+  },
+  "dispatchInterval_ms": 10,
+  "dispatchNote": "Blocking commands (spin_for, drive_for, turns) check for completion and run event callbacks this often, in simulated time."
+ },
+ "sensors": {
+  "inertial": {
+   "bias_rad_s": 0,
+   "driftRate_rad_s2": 0,
+   "noiseAmplitude_rad_s": 0.002,
+   "calibration_s": 2,
+   "status": "placeholder",
+   "source": "https://api.vex.com/v5/home/python/Drivetrain.html (calibration: 'Keep the robot still for about 2 seconds')",
+   "note": "Noise, bias and drift are not published; placeholders until measured. Seeded uniform noise (physics/sensors.ts)."
+  },
+  "rangeFinder": {
+   "minimumRange_m": 0.03,
+   "maximumRange_m": 3.0,
+   "noiseAmplitude_m": 0.002,
+   "status": "placeholder",
+   "note": "Range and noise not taken from a VEX page read for this feature; placeholders until checked against the product page or measured. Mounted at the robot's front centre, facing forward (APPROXIMATION)."
+  },
+  "bumper": {
+   "contactDistance_m": 0.006,
+   "status": "placeholder",
+   "note": "A bumper on the robot's front reads pressed when the front face (probed at its centre and at this fraction of the half-width to each side) is within contactDistance of a wall, Goal, Loader or loose Pin/Cup (APPROXIMATION).",
+   "cornerProbeFraction": 0.9
+  },
+  "potentiometer": {
+   "range_deg": 250,
+   "v2Range_deg": 330,
+   "status": "published",
+   "source": "https://api.vex.com/v5/home/python/3-wire/potentiometer.html",
+   "note": "Reads the angle of the motor it is assigned to in the Ports table, clamped to the range (APPROXIMATION: mounted on the motor shaft)."
+  },
+  "seed": 20261130
  }
 }
