@@ -39,7 +39,7 @@ export function sampleRobot(): RobotAssembly {
     if (found === undefined) throw new Error(`sample: ${instance}:${id} missing`);
     return found;
   };
-  const draft = (): RobotAssembly => ({ schemaVersion: 2, documentType: "evo-robot-assembly", id: "sample.drivebase", name: "Sample drive base", ruleset: "v5rc.override.v2.1", mode: "competition", instances: [...instances], fasteners: [...fasteners], shafts: [...shafts], customParts: [], poses: [] });
+  const draft = (): RobotAssembly => ({ schemaVersion: 3, documentType: "evo-robot-assembly", id: "sample.drivebase", name: "Sample drive base", kit: "276-7120", ruleset: "v5rc.override.v2.1", mode: "competition", instances: [...instances], fasteners: [...fasteners], shafts: [...shafts], joints: [], mechanisms: [], customParts: [], poses: [] });
   const mate = (id: string, partId: string, partHole: string, rotation: QuarterTurns, target: { instance: string; hole: string }, side: 1 | -1, extra: Partial<AssemblyInstance> = {}) =>
     add({ id, partId, rotation, position_m: positionToMate(geometry(partId, extra.cutToHoles), partHole, rotation, hole(target.instance, target.hole), side), ...extra });
   const screw = (id: string, screwPartId: string, holes: Fastener["holes"], nut?: string) => fasteners.push({ id, screwPartId, holes, nutPartId: nut });

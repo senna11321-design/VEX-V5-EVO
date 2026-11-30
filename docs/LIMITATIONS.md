@@ -108,8 +108,19 @@
   rigid robot on flat ground. It ignores suspension, wheel compliance, and
   dynamic load transfer, so real robots can tip earlier under jerky driving.
 - **Expansion checks.** APPROXIMATION in `builder/checks.ts`: SG2/SG3 are
-  checked only at the starting pose and at user-declared poses. There is no
-  joint-motion model yet.
+  checked at the starting pose, at user-declared poses, and across every
+  joint's range. Moving mechanisms that have no joint are checked only at the
+  declared poses.
+- **Joint sampling.** APPROXIMATION in `builder/joints.ts`: revolute joints are
+  sampled every 15° (`jointSampleStep_rad`), so a part can reach up to
+  r·(1 − cos 7.5°) ≈ 0.9 % of its radius further between samples. Above
+  4096 combinations (`maxJointSweepStates`) each joint is swept on its own
+  with the others at their limits, and the checker says so.
+- **Turned part boxes.** APPROXIMATION in `builder/joints.ts`: a part turned by
+  a joint to an angle that isn't a multiple of 90° is represented by the
+  axis-aligned box around it. Size can be over-estimated by up to √2 in the
+  turned plane, so the checks err towards reporting a problem. Interference
+  between parts is checked at the stored joint positions only.
 - **Placeholder part data.** Values without a published source are marked
   `placeholder` in `data/parts/v5-parts.json`, and the checker lists every
   part that uses one. Main gaps:
@@ -177,8 +188,10 @@
 - **Field positions.** Goal, Toggle, Loader and starting-object positions
   were transcribed by hand from the Appendix A drawings
   (`data/games/override-v2.1.json` records each source). The Midfield tape
-  width (0.76 in) is derived from the 34.05 in dimension. Load Zone size is
-  an APPROXIMATION measured from drawing pixels (about ±0.3 in).
+  width (0.76 in) is an APPROXIMATION in `game/layout.ts`, derived from the
+  34.05 in dimension. Load Zone size is an APPROXIMATION recorded in the
+  game data (measured from drawing pixels, about ±0.3 in); no code uses it
+  yet.
 - **Scoring input.** APPROXIMATION in `game/override.ts`: scoring works on
   nesting relations (which Pin Half is inside which Goal or Cup half) and
   Toggle settings already judged against SC4. Turning 3D poses into those
@@ -233,6 +246,28 @@
 - **Action matching** pairs the k-th occurrence of each `(action, target)`
   pair; it does not detect reordered routines (a different first target
   shifts every later match).
+
+## Coding (V5 Python, Step 5 part C1)
+
+- **Interpreter.** Programs run on CPython 3.14 (Pyodide); the V5 Brain runs
+  MicroPython. Code that works here may use features the Brain lacks.
+- **Timing.** APPROXIMATION in `code/v5-bridge.ts`: simulated time advances
+  only inside API calls (`wait`, motor, controller and screen calls). A loop
+  that never calls the API pauses the simulation; one that calls it without
+  `wait` advances one step every 200 calls. A real Brain time-slices threads.
+- **Motor control.** APPROXIMATION: velocity and position loops are a
+  feed-forward plus proportional controller with stated gains
+  (`override-sim.json` "program"), not VEX firmware. Drive motors use a
+  linear DC model (torque = stall × (command − speed/free speed)).
+  Mechanism motors have no simulated load (first-order lag).
+- **Not simulated yet.** Sensors, DriveTrain/SmartDrive, Thread, Event,
+  button callbacks, AI Vision, Pneumatics, SD card, VEXlink, partner
+  controller; they raise a clear `NotImplementedError`.
+- **Battery** reads a fixed 12.8 V and 100 %.
+- **Isolation.** Python needs a cross-origin-isolated page; on static
+  hosting a service worker provides it after one reload (ADR 0005). If the
+  browser blocks it, Python is unavailable on that browser.
+- **Hardware.** Exported programs are not verified on a real robot.
 
 ## Remaining platform and product work
 

@@ -8,5 +8,9 @@
   "standardGravity_m_s2": 9.80665,
   "standardGravitySource": "Standard acceleration of gravity, 3rd CGPM (1901); https://physics.nist.gov/cgi-bin/cuu/Value?gn",
   "ruleComparisonTolerance_m": 1e-09,
-  "ruleComparisonToleranceNote": "Absolute tolerance for comparing computed sizes with rule limits (floating-point rounding only; no physical allowance)."
+  "ruleComparisonToleranceNote": "Absolute tolerance for comparing computed sizes with rule limits (floating-point rounding only; no physical allowance).",
+  "jointSampleStep_rad": 0.2617993877991494,
+  "jointSampleStepNote": "15 degree sampling of revolute joints for SG2/SG3 expansion checks (project choice; error bound in docs/LIMITATIONS.md).",
+  "maxJointSweepStates": 4096,
+  "maxJointSweepStatesNote": "Above this many joint-sample combinations, each joint is swept on its own with the others at their limits (project choice to bound check time)."
 }
