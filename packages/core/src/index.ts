@@ -4,3 +4,4 @@ export * from "./physics/index.js";
 export * from "./modeler/index.js";
 export * from "./builder/index.js";
 export * from "./game/index.js";
+export * from "./code/index.js";

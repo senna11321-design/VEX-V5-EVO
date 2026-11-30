@@ -3,9 +3,9 @@
 - [x] Step 0 — Architecture and scaffold (complete; Ubuntu, Windows, and macOS CI passed in [run 46179006096](https://github.com/senna11321-design/VEX-V5-EVO/actions/runs/46179006096))
 - [x] Step 1 — Physics core (complete; Ubuntu, Windows, and macOS CI passed in [run 46182724811](https://github.com/senna11321-design/VEX-V5-EVO/actions/runs/46182724811))
 - [x] Step 2 — Part modeler (complete; merged in PR #4; Ubuntu, Windows, and macOS CI passed in [run 46271329323](https://github.com/senna11321-design/VEX-V5-EVO/actions/runs/46271329323))
-- [ ] Step 3 — Robot assembly and buildability (implementation complete; Ubuntu, Windows, and macOS CI passed in [run 46275351084](https://github.com/senna11321-design/VEX-V5-EVO/actions/runs/46275351084); awaiting owner review)
-- [ ] Step 4 — Data-driven game platform
-- [ ] Step 5 — Coding API and controls
+- [ ] Step 3 — Robot assembly and buildability (merged in PR #6; realistic part models in PR #8. Completion — missing kit parts, Brain wiring, Competition kits, measured values — waits on the owner's part measurements)
+- [ ] Step 4 — Data-driven game platform (Override engine merged in PR #9; playable field in PR #11; opponents, referee-call detection, Skills scoring and replay remain)
+- [ ] Step 5 — Coding API and controls (V5 Python part C1 in review; C2 sensors and drivetrain, C3 record-to-code and export next)
 - [ ] Step 6 — Calibration, packaging, and distribution
 
 ## Step 0 completion record
@@ -270,3 +270,36 @@ See [`LIMITATIONS.md`](./LIMITATIONS.md):
    Game Rules sections and the field dimensions, then propose the game
    platform design.
 
+
+## Step 4 progress record
+
+### Summary
+
+- **4a (PR #9):** `data/games/override-v2.1.json` (timing, points, AWP,
+  ranking, field, Goals, Toggles, Loaders and the 73-object starting layout
+  transcribed from Appendix A); `evaluateField` (SC2–SC6) with a rule-ID
+  reason per object; `autonomousBonus` (SC7); `autonomousWinPoint` (SC8,
+  standard and Worlds-qualifying); fixed-step match flow; `rankTeams` (WP,
+  AP, SP, T13).
+- **4b (PR #11):** `OverrideFieldSim` and the `#/play` page: driving with
+  keyboard or gamepad, grab and stack Pins and Cups, Toggles, match timer,
+  live score with explanations.
+
+### What is tested
+
+The manual's SC5 table and Figure SC2-2, the AWP variants, Autonomous Bonus
+cases, match timing at 240 Hz, ranking, zones, a drive-speed hand
+calculation (1.064 m/s free speed), grab-and-score, and the play page with
+axe. CI passed on Ubuntu, Windows and macOS for both pull requests.
+
+### Known limitations
+
+See `LIMITATIONS.md` ("Step 4 game engine", "Playable field").
+
+### Next three tasks
+
+1. Merge Step 5 part C1 (V5 Python), then C2 (sensors, drivetrain,
+   callbacks) and C3 (record controls to code, export).
+2. Audit plan P1: one source of truth for the workflow instructions.
+3. Audit plan P3: damping and contact tuning, then opponents and the fault
+   system (P6, P5).

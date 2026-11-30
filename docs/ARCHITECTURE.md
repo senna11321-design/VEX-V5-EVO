@@ -2,9 +2,11 @@
 
 ## Scope and status
 
-Step 0 established the web-first TypeScript scaffold, Step 1 added the headless
-physics engine, and Step 2 is building an independent part modeler. Robot
-assembly, game logic, and controller integration remain future steps.
+Step 0 established the web-first TypeScript scaffold, Step 1 the headless
+physics engine, Step 2 the independent part modeler, Step 3 the robot
+builder, and Step 4 the V5RC *Override* game platform with a playable field.
+Step 5 (V5 Python coding) is in review; the desktop shell and real
+controller integration remain future work.
 
 ## Module diagram
 
@@ -53,7 +55,14 @@ desktop shells compose implementations at startup.
 
   The UI lives in `apps/web/src/builder` (simulator `#/builder` route), with
   a lazily loaded three.js view ([ADR 0004](./adr/0004-3d-renderer.md)).
-- Game, scripting, and input remain future modules.
+- `packages/core/src/game`: headless *Override* game engine (`docs/GAME.md`):
+  game data with sources, SC2–SC8 scoring with a reason per point, match
+  flow, T13 ranking, field zones, and `OverrideFieldSim` (Rapier field with
+  Pins, Cups, Goals and robots built from builder assemblies). The UI is
+  `apps/web/src/play` (`#/play`), sharing part drawing with the builder via
+  `apps/web/src/three/part-meshes.ts`.
+- Scripting (V5 Python on Pyodide in a Web Worker) is in review
+  (ADR 0005); input uses the platform `InputPort` for gamepads.
 
 ## Headless core and host boundary
 
