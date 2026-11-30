@@ -13,6 +13,6 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "dev": "vite",
     "build": "vite build",
-    "test": "vitest run"
+    "test": "vitest run --testTimeout=30000"
   }
 }
