@@ -156,6 +156,18 @@
     new version.
 - **Fastener tolerances.** Screw grip checks use placeholder nut heights. Hole
   alignment allows 0.5 mm (`builder-defaults.json`).
+- **Detailed part models.** APPROXIMATION in `builder/visual.ts`: the 3D view
+  draws our own models (holes, gear teeth, wheel rollers, screws, nuts) built
+  from `data/parts` and the appearance-only values in
+  `data/builder-visuals.json`. They are for appearance only: mass,
+  interference, hole alignment, rule checks and physics still use the box
+  geometry. Gear tooth tips (one module), standoff hex corners, mecanum roller
+  ends and electronics decals may sit up to a few millimetres outside the
+  checked boxes. Gears are drawn at the library's placeholder pitch diameter
+  (not yet the published 1.5 / 2.5 / 3.5 in) so they match the checked size;
+  this updates with the Step 3 completion data. Screw heads, nut size and
+  roller counts are drawn proportions, not measurements. "Detailed parts"
+  in the toolbar switches back to the simple boxes.
 - **3D view.** The view needs WebGL; without it, every action still works from
   the lists and inspector. Outline thickness may render as one pixel on some
   GPUs, so selection is also shown in the placed-parts list and the inspector.

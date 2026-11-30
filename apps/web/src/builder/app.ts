@@ -77,6 +77,7 @@ export async function mountBuilder(options: BuilderOptions): Promise<BuilderHand
       <button type="button" id="b-sample">Load sample</button>
       <button type="button" id="b-open">Open</button>
       <button type="button" id="b-save">Save</button>
+      <button type="button" id="b-detail" aria-pressed="true" title="Switch between detailed part models and the simple boxes the checks use">Detailed parts</button>
       <label class="mode-label">Rules <select id="b-mode"><option value="competition">V5RC competition</option><option value="practice">Practice (rules as warnings)</option></select></label>
     </div>
     <span id="b-save-status" role="status">Saved locally</span>
@@ -183,7 +184,7 @@ export async function mountBuilder(options: BuilderOptions): Promise<BuilderHand
     renderInspector();
     renderPanel();
     try {
-      viewport?.update(placeAssembly(current, undefined, backend), selected);
+      viewport?.update(placeAssembly(current, undefined, backend), selected, current);
     } catch {
       // The checker already reports placement errors.
     }
@@ -385,6 +386,13 @@ export async function mountBuilder(options: BuilderOptions): Promise<BuilderHand
       case "b-save": void save(`${slug(design().name)}.evorobot.json`, "application/vnd.evo.robot+json", textBytes(JSON.stringify(design(), null, 2)), "Robot file saved."); return;
       case "b-open": void openRobot(); return;
       case "b-add-custom": void addCustom(); return;
+      case "b-detail": {
+        const detailed = target.getAttribute("aria-pressed") !== "true";
+        target.setAttribute("aria-pressed", String(detailed));
+        viewport?.setDetailed(detailed);
+        announce(detailed ? "Showing detailed part models." : "Showing simple boxes (the shapes the checks use).");
+        return;
+      }
     }
   });
 
