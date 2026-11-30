@@ -215,6 +215,13 @@
   best segments; the frankensplit can then miss a faster combined segment.
 - **Incomplete runs** get no time Δ; they are compared by score at equal time
   only.
+- **Capture on the play page.** Practice runs have no end condition, so they
+  are always saved incomplete and never ranked. Use a Driving Skills or
+  Head-to-Head match for ranked times. Only grab, release, stack and Toggle
+  actions are logged: there is no intake or flipper mechanism in the field
+  simulation yet, and drive start/stop and turns are not derived from inputs.
+  The code page does not capture runs yet. Run ids come from the browser
+  (`crypto.randomUUID`).
 - **Action matching** pairs the k-th occurrence of each `(action, target)`
   pair; it does not detect reordered routines (a different first target
   shifts every later match).
