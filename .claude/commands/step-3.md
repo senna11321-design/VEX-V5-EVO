@@ -34,12 +34,14 @@ Arguments: `$ARGUMENTS`
   the table and failures, propose fixes, and STOP.
 
 ## Goal
-Build robots from Super Kit parts on the 0.5 in grid, with real fasteners, and
+Build robots from VEX V5 kit parts on the 0.5 in grid, with real fasteners, and
 reject anything that cannot be built in real life or breaks V5RC robot rules.
+Kits: V5 Classroom Super Kit (276-7120), V5 Competition Starter Kit (276-7130)
+and V5 Competition Super Kit (276-7140), each from its official contents list.
 
 ## Read first
-`packages/core/data/v5-classroom-super-kit.json`, `docs/FORMATS.md`,
-`docs/schemas/`, `packages/core/src/modeler/physics-bridge.ts`, `platform/src/ports.ts`.
+`packages/core/data/kits/` and `packages/core/data/parts/`, `docs/FORMATS.md`,
+`docs/schemas/`, `packages/core/src/modeler/physics-bridge.ts`, `platform/src/index.ts`.
 
 ## Before designing
 Ask the owner to paste the current V5RC **Robot** rules section (size,

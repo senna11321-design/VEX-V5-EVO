@@ -198,8 +198,10 @@
 - **Field positions.** Goal, Toggle, Loader and starting-object positions
   were transcribed by hand from the Appendix A drawings
   (`data/games/override-v2.1.json` records each source). The Midfield tape
-  width (0.76 in) is derived from the 34.05 in dimension. Load Zone size is
-  an APPROXIMATION measured from drawing pixels (about ±0.3 in).
+  width (0.76 in) is an APPROXIMATION in `game/layout.ts`, derived from the
+  34.05 in dimension. Load Zone size is an APPROXIMATION recorded in the
+  game data (measured from drawing pixels, about ±0.3 in); no code uses it
+  yet.
 - **Scoring input.** APPROXIMATION in `game/override.ts`: scoring works on
   nesting relations (which Pin Half is inside which Goal or Cup half) and
   Toggle settings already judged against SC4. Turning 3D poses into those
@@ -227,6 +229,50 @@
 - **Robot Skills scoring** (RSC rules) is not implemented yet; Skills
   matches run with the correct timing only.
 - **Q&A.** No official Q&A rulings are applied.
+
+## Delta System (run comparison)
+
+- **Segments are defined by splits.** Phase boundaries become segments
+  through automatic `phase-*` splits. A run that skipped a split has no time for the segment after it,
+  so its time between the two neighbouring splits is not counted towards the
+  best segments; the frankensplit can then miss a faster combined segment.
+- **Incomplete runs** get no time Δ; they are compared by score at equal time
+  only.
+- **Capture on the play page.** Practice runs have no end condition, so they
+  are always saved incomplete and never ranked. Use a Driving Skills or
+  Head-to-Head match for ranked times. Only grab, release, stack and Toggle
+  actions come from the field, because there is no intake or flipper
+  mechanism in the field simulation yet. Drive start/stop and turn actions
+  are derived from the drive commands with fixed thresholds (APPROXIMATION in
+  `runs/recorder.ts`), so an analog stick held right at a threshold can log
+  repeated actions.
+  The code page does not capture runs yet. Run ids come from the browser
+  (`crypto.randomUUID`).
+- **Action matching** pairs the k-th occurrence of each `(action, target)`
+  pair; it does not detect reordered routines (a different first target
+  shifts every later match).
+
+## Coding (V5 Python, Step 5 part C1)
+
+- **Interpreter.** Programs run on CPython 3.14 (Pyodide); the V5 Brain runs
+  MicroPython. Code that works here may use features the Brain lacks.
+- **Timing.** APPROXIMATION in `code/v5-bridge.ts`: simulated time advances
+  only inside API calls (`wait`, motor, controller and screen calls). A loop
+  that never calls the API pauses the simulation; one that calls it without
+  `wait` advances one step every 200 calls. A real Brain time-slices threads.
+- **Motor control.** APPROXIMATION: velocity and position loops are a
+  feed-forward plus proportional controller with stated gains
+  (`override-sim.json` "program"), not VEX firmware. Drive motors use a
+  linear DC model (torque = stall × (command − speed/free speed)).
+  Mechanism motors have no simulated load (first-order lag).
+- **Not simulated yet.** Sensors, DriveTrain/SmartDrive, Thread, Event,
+  button callbacks, AI Vision, Pneumatics, SD card, VEXlink, partner
+  controller; they raise a clear `NotImplementedError`.
+- **Battery** reads a fixed 12.8 V and 100 %.
+- **Isolation.** Python needs a cross-origin-isolated page; on static
+  hosting a service worker provides it after one reload (ADR 0005). If the
+  browser blocks it, Python is unavailable on that browser.
+- **Hardware.** Exported programs are not verified on a real robot.
 
 ## Remaining platform and product work
 

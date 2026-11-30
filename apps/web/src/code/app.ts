@@ -1,0 +1,344 @@
+import { CONTROLLER_BUTTONS, driveSpecFromAssembly, loadRobotAssembly, sampleRobot, type PortMap, type RobotAssembly, type RobotDriveSpec, type ScreenOp } from "@evo/core";
+import type { PlatformServices } from "@evo/platform";
+import { BUILDER_AUTOSAVE_KEY } from "../builder/app.js";
+import type { FieldView, ViewRobot } from "../play/field-view.js";
+import { CONTROL, REASON, type FromWorker, type ToWorker } from "./protocol.js";
+
+export const PROGRAM_KEY = "evo.code.program.v1";
+export const PORTS_KEY = "evo.code.ports.v1";
+
+export interface CodeOptions {
+  readonly root: HTMLElement;
+  readonly platform: PlatformServices;
+  readonly createView?: (container: HTMLElement, robots: readonly ViewRobot[]) => Promise<FieldView | null>;
+  /** Creates the program worker; omitted in tests (no Python). */
+  readonly createWorker?: () => Worker;
+  /** URL of the self-hosted Pyodide files, ending in "/". */
+  readonly pyodideURL?: string;
+}
+
+/** Motor instance → Smart Port (1–21), as chosen in the Ports table. */
+export type PortAssignment = Readonly<Record<string, number>>;
+
+const esc = (text: string) => text.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
+const ident = (id: string) => id.replace(/[^a-zA-Z0-9]+/g, "_").replace(/^(\d)/, "_$1").toLowerCase();
+
+/**
+ * Default wiring: left drive motors first, then right, then the rest, from
+ * port 1. Mirrored motors get `reverse=True` in the generated program (as a
+ * real V5 program would), so FORWARD always drives the robot forward.
+ */
+export function defaultPorts(spec: RobotDriveSpec): PortAssignment {
+  const out: Record<string, number> = {};
+  const side = (s: "left" | "right") => [...new Set(spec.wheels.filter((w) => w.side === s && w.motor !== undefined).map((w) => w.motor!))];
+  let port = 1;
+  for (const id of [...side("left"), ...side("right"), ...(spec.motors ?? []).filter((m) => !m.drive).map((m) => m.id)]) {
+    if (out[id] === undefined && port <= 21) out[id] = port++;
+  }
+  return out;
+}
+
+/** Ports table problems, in plain words. */
+export function portProblems(assignment: PortAssignment): string[] {
+  const byPort = new Map<number, string[]>();
+  for (const [motor, port] of Object.entries(assignment)) byPort.set(port, [...(byPort.get(port) ?? []), motor]);
+  return [...byPort].filter(([, motors]) => motors.length > 1).map(([port, motors]) => `Port ${port} is used by ${motors.join(" and ")}. Each Smart Port takes one device.`);
+}
+
+/** Starter program from the wiring: drive groups, other motors, arcade driver control, Competition. */
+export function starterProgram(spec: RobotDriveSpec, assignment: PortAssignment): string {
+  const motorLine = (id: string) => {
+    const wheel = spec.wheels.find((w) => w.motor === id);
+    const reverse = wheel?.forwardSign === -1 ? "True" : "False";
+    return `Motor(Ports.PORT${assignment[id]}, GearSetting.RATIO_18_1, ${reverse})`;
+  };
+  const group = (s: "left" | "right") => [...new Set(spec.wheels.filter((w) => w.side === s && w.motor !== undefined && assignment[w.motor] !== undefined).map((w) => w.motor!))];
+  const others = (spec.motors ?? []).filter((m) => !m.drive && assignment[m.id] !== undefined);
+  const lines = [
+    "# V5 Python program (VEXcode V5 compatible API). Ports match the Ports table.",
+    "from vex import *",
+    "",
+    "brain = Brain()",
+    "controller = Controller()",
+  ];
+  for (const s of ["left", "right"] as const) {
+    const ids = group(s);
+    if (ids.length > 0) lines.push(`${s}_drive = MotorGroup(${ids.map(motorLine).join(", ")})`);
+  }
+  for (const m of others) lines.push(`${ident(m.id)} = ${motorLine(m.id)}`);
+  const hasDrive = group("left").length > 0 && group("right").length > 0;
+  lines.push(
+    "",
+    "",
+    "def autonomous():",
+    "    # Runs by itself for the first 0:15 of a match.",
+    hasDrive ? "    left_drive.spin_for(FORWARD, 720, DEGREES, wait=False)\n    right_drive.spin_for(FORWARD, 720, DEGREES)" : "    wait(1, SECONDS)",
+    "",
+    "",
+    "def driver_control():",
+    "    # Runs for the 1:45 Driver Control Period. Left stick drives, right stick turns.",
+    "    while True:",
+    hasDrive ? "        forward = controller.axis3.position()\n        turn = controller.axis1.position()\n        left_drive.spin(FORWARD, forward + turn, PERCENT)\n        right_drive.spin(FORWARD, forward - turn, PERCENT)" : "        pass",
+    "        wait(20, MSEC)",
+    "",
+    "",
+    "competition = Competition(driver_control, autonomous)",
+    "",
+  );
+  return lines.join("\n");
+}
+
+const KEYS: Record<string, { axis?: [number, number]; button?: string }> = {
+  w: { axis: [3, 100] }, s: { axis: [3, -100] }, a: { axis: [4, -100] }, d: { axis: [4, 100] },
+  i: { axis: [2, 100] }, k: { axis: [2, -100] }, j: { axis: [1, -100] }, l: { axis: [1, 100] },
+  q: { button: "L1" }, z: { button: "L2" }, o: { button: "R1" }, m: { button: "R2" },
+  "1": { button: "A" }, "2": { button: "B" }, "3": { button: "X" }, "4": { button: "Y" },
+  ArrowUp: { button: "Up" }, ArrowDown: { button: "Down" }, ArrowLeft: { button: "Left" }, ArrowRight: { button: "Right" },
+};
+// Standard gamepad layout (W3C Gamepad API "standard" mapping) → V5 buttons.
+const PAD_BUTTONS: Record<number, string> = { 0: "A", 1: "B", 2: "X", 3: "Y", 4: "L1", 5: "R1", 6: "L2", 7: "R2", 12: "Up", 13: "Down", 14: "Left", 15: "Right" };
+
+export async function mountCode(options: CodeOptions) {
+  const { root, platform } = options;
+  const isolated = typeof crossOriginIsolated === "boolean" && crossOriginIsolated;
+  root.innerHTML = `
+  <header class="app-header builder-header">
+    <a class="brand" href="#/">EVO SIMULATOR</a>
+    <h1 class="builder-title">Code (V5 Python)</h1>
+    <div class="builder-actions" role="group" aria-label="Program">
+      <label class="mode-label">Robot <select id="c-robot"><option value="sample">Sample drive base</option><option value="builder">My robot from the builder</option></select></label>
+      <button type="button" id="c-run" class="button primary">Run</button>
+      <button type="button" id="c-match">Run match (0:15 + 1:45)</button>
+      <button type="button" id="c-stop" disabled>Stop</button>
+      <button type="button" id="c-starter">New starter program</button>
+    </div>
+    <span id="c-status" role="status">Loading…</span>
+  </header>
+  <div class="code-layout">
+    <section class="code-editor" aria-label="Program editor">
+      <label for="c-source" class="visually-hidden">Python program</label>
+      <textarea id="c-source" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+      <div id="c-errors" role="alert" class="code-errors"></div>
+      <details open><summary>Ports (which motor is in which Smart Port)</summary><table class="ports"><thead><tr><th scope="col">Motor</th><th scope="col">Smart Port</th></tr></thead><tbody id="c-ports"></tbody></table><p id="c-port-problems" class="code-errors"></p></details>
+    </section>
+    <section class="code-run" aria-label="Robot">
+      <div id="c-view" class="builder-viewport code-viewport" role="img" aria-label="3D view of the robot on the Override field."><p class="viewport-fallback"></p></div>
+      <div class="code-panels">
+        <figure class="brain-panel"><figcaption>Brain screen</figcaption><canvas id="c-brain" width="480" height="272" aria-describedby="c-brain-text"></canvas><ul id="c-brain-text" class="visually-hidden"></ul></figure>
+        <section class="controller-panel" aria-label="Controller">
+          <h2>Controller</h2>
+          <p class="play-note">Controller screen:</p><pre id="c-controller-screen" class="controller-screen"></pre>
+          <p id="c-controller-state" class="play-note"></p>
+          <details><summary>Keyboard controls</summary><ul class="play-help">
+            <li>Left stick: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> (axis 3 / axis 4)</li>
+            <li>Right stick: <kbd>I</kbd><kbd>J</kbd><kbd>K</kbd><kbd>L</kbd> (axis 2 / axis 1)</li>
+            <li>L1 <kbd>Q</kbd>, L2 <kbd>Z</kbd>, R1 <kbd>O</kbd>, R2 <kbd>M</kbd>; A B X Y <kbd>1</kbd>–<kbd>4</kbd>; arrows: arrow keys</li>
+            <li>Keys work when the editor isn't focused (press <kbd>Esc</kbd> in the editor to leave it). A gamepad works any time.</li>
+          </ul></details>
+        </section>
+      </div>
+      <p class="play-note" id="c-match-state"></p>
+    </section>
+  </div>`;
+  const $ = <T extends HTMLElement>(selector: string) => root.querySelector<T>(selector)!;
+  const setStatus = (text: string) => { $("#c-status").textContent = text; };
+
+  let assembly: RobotAssembly = sampleRobot();
+  let spec = driveSpecFromAssembly(assembly);
+  let assignment: PortAssignment = defaultPorts(spec);
+  let view: FieldView | null = null;
+  let worker: Worker | null = null;
+  let ready = false;
+  const control = isolated ? new Int32Array(new SharedArrayBuffer(CONTROL.length * 4)) : new Int32Array(CONTROL.length);
+  const interrupt = isolated ? new Uint8Array(new SharedArrayBuffer(1)) : new Uint8Array(1);
+
+  const source = $<HTMLTextAreaElement>("#c-source");
+  source.value = (await platform.storage.read(PROGRAM_KEY)) ?? starterProgram(spec, assignment);
+  let saveTimer: ReturnType<typeof setTimeout> | undefined;
+  source.addEventListener("input", () => {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => void platform.storage.write(PROGRAM_KEY, source.value), 400);
+  });
+  source.addEventListener("keydown", (event) => {
+    if (event.key === "Tab" && !event.shiftKey) {
+      // Indent with four spaces; Esc then Tab leaves the editor (keyboard users are never trapped).
+      event.preventDefault();
+      const { selectionStart: a, selectionEnd: b } = source;
+      source.setRangeText("    ", a, b, "end");
+    }
+    if (event.key === "Escape") source.blur();
+  });
+
+  const renderPorts = () => {
+    const motors = spec.motors ?? [];
+    $("#c-ports").innerHTML = motors.map((m) => `<tr><th scope="row">${esc(m.id)}${m.drive ? " (drive)" : ""}</th><td><select data-motor="${esc(m.id)}" aria-label="Smart Port for ${esc(m.id)}"><option value="">Not plugged in</option>${Array.from({ length: 21 }, (_, i) => `<option value="${i + 1}" ${assignment[m.id] === i + 1 ? "selected" : ""}>Port ${i + 1}</option>`).join("")}</select></td></tr>`).join("");
+    $("#c-port-problems").textContent = portProblems(assignment).join(" ");
+  };
+  const portMap = (): PortMap => Object.fromEntries(Object.entries(assignment).map(([instance, port]) => [port, { kind: "motor" as const, instance }]));
+
+  const brainText = (ops: readonly ScreenOp[]) => {
+    const canvas = $<HTMLCanvasElement>("#c-brain");
+    const g = canvas.getContext("2d");
+    if (g !== null) {
+      g.fillStyle = "#000";
+      g.fillRect(0, 0, 480, 272);
+      g.strokeStyle = g.fillStyle = "#fff";
+      g.font = "16px monospace";
+      for (const op of ops) {
+        // V5 rows are 20 px apart; columns about 10 px wide in the default monospace font.
+        if (op.op === "text") g.fillText(op.text, (op.column - 1) * 10 + 2, op.row * 20 - 4);
+        if (op.op === "rect") g.strokeRect(op.x, op.y, op.w, op.h);
+        if (op.op === "circle") { g.beginPath(); g.arc(op.x, op.y, op.r, 0, 2 * Math.PI); g.stroke(); }
+        if (op.op === "line") { g.beginPath(); g.moveTo(op.x1, op.y1); g.lineTo(op.x2, op.y2); g.stroke(); }
+      }
+    }
+    $("#c-brain-text").innerHTML = ops.filter((o) => o.op === "text").map((o) => `<li>${esc((o as { text: string }).text)}</li>`).join("");
+  };
+
+  const pressed = new Set<string>();
+  const writeController = (pad: { axes: number[]; buttons: Set<string> } | null) => {
+    const axes = [0, 0, 0, 0];
+    for (const key of pressed) {
+      const map = KEYS[key];
+      if (map?.axis !== undefined) axes[map.axis[0] - 1] = Math.max(-100, Math.min(100, axes[map.axis[0] - 1]! + map.axis[1]));
+    }
+    if (pad !== null) pad.axes.forEach((v, i) => { if (v !== 0) axes[i] = v; });
+    const buttons = new Set([...pressed].map((k) => KEYS[k]?.button).filter((b): b is string => b !== undefined));
+    pad?.buttons.forEach((b) => buttons.add(b));
+    axes.forEach((v, i) => Atomics.store(control, CONTROL.axis1 + i, Math.round(v)));
+    Atomics.store(control, CONTROL.buttons, CONTROLLER_BUTTONS.reduce((mask, b, i) => mask | (buttons.has(b) ? 1 << i : 0), 0));
+    $("#c-controller-state").textContent = `Axis 1 ${axes[0]}, axis 2 ${axes[1]}, axis 3 ${axes[2]}, axis 4 ${axes[3]}. Buttons: ${buttons.size === 0 ? "none" : [...buttons].join(", ")}.`;
+  };
+  const onKey = (event: KeyboardEvent, down: boolean) => {
+    const target = event.target as HTMLElement | null;
+    if (target !== null && ["INPUT", "SELECT", "TEXTAREA"].includes(target.tagName)) return;
+    const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
+    if (KEYS[key] === undefined) return;
+    event.preventDefault();
+    if (down) pressed.add(key);
+    else pressed.delete(key);
+    writeController(null);
+  };
+  const keydown = (e: KeyboardEvent) => onKey(e, true);
+  const keyup = (e: KeyboardEvent) => onKey(e, false);
+  window.addEventListener("keydown", keydown);
+  window.addEventListener("keyup", keyup);
+  const pollPad = setInterval(() => {
+    void platform.input.readGamepads().then((pads) => {
+      const pad = pads[0];
+      if (pad === undefined) return;
+      const dz = (v: number | undefined) => (v === undefined || Math.abs(v) < 0.08 ? 0 : Math.round(v * 100));
+      // Standard mapping: axes 0/1 left stick, 2/3 right stick (y down) → V5 axis4/3 and axis1/2.
+      writeController({ axes: [dz(pad.axes[2]), -dz(pad.axes[3]), -dz(pad.axes[1]), dz(pad.axes[0])], buttons: new Set(Object.entries(PAD_BUTTONS).filter(([i]) => (pad.buttons[Number(i)] ?? 0) > 0.5).map(([, b]) => b)) });
+    }).catch(() => undefined);
+  }, 20);
+
+  const loadRobot = async () => {
+    if ($<HTMLSelectElement>("#c-robot").value === "builder") {
+      const saved = await platform.storage.read(BUILDER_AUTOSAVE_KEY);
+      if (saved === null) { setStatus("No builder robot is saved yet; using the sample drive base."); assembly = sampleRobot(); }
+      else assembly = loadRobotAssembly(JSON.parse(saved));
+    } else assembly = sampleRobot();
+    spec = driveSpecFromAssembly(assembly);
+    const saved = await platform.storage.read(PORTS_KEY);
+    const stored = saved === null ? null : (JSON.parse(saved) as PortAssignment);
+    const known = new Set((spec.motors ?? []).map((m) => m.id));
+    assignment = stored !== null && Object.keys(stored).every((id) => known.has(id)) ? stored : defaultPorts(spec);
+    renderPorts();
+    view?.dispose();
+    const container = $("#c-view");
+    container.querySelector("canvas")?.remove();
+    view = options.createView === undefined ? null : await options.createView(container, [{ id: "red1", assembly, spec }]).catch(() => null);
+  };
+
+  const startWorker = () => {
+    if (options.createWorker === undefined) { setStatus("Python is not available here."); return; }
+    if (!isolated) {
+      setStatus("Python needs this page to be cross-origin isolated. Reload the page; if this stays, your browser blocked the helper service worker.");
+      $<HTMLButtonElement>("#c-run").disabled = $<HTMLButtonElement>("#c-match").disabled = true;
+      return;
+    }
+    worker?.terminate();
+    worker = options.createWorker();
+    ready = false;
+    setStatus("Starting Python (first time downloads about 10 MB)…");
+    worker.addEventListener("message", (event: MessageEvent<FromWorker>) => {
+      const m = event.data;
+      if (m.type === "ready") { ready = true; setStatus("Ready. Run your program."); }
+      if (m.type === "failed") setStatus(m.message);
+      if (m.type === "frame") {
+        view?.render(m.snapshot);
+        brainText(m.screen);
+        $("#c-controller-screen").textContent = m.controllerScreen.rows.join("\n");
+        if (m.controllerScreen.rumble !== null) setStatus(`Controller rumble: ${m.controllerScreen.rumble}`);
+        $("#c-match-state").textContent = m.phase === "free" ? `Running · ${m.time_s.toFixed(1)} s · red ${m.score.red}, blue ${m.score.blue}` : `${m.phase} · ${Math.ceil(m.timeLeft_s)} s left · red ${m.score.red}, blue ${m.score.blue}`;
+      }
+      if (m.type === "done") {
+        $<HTMLButtonElement>("#c-stop").disabled = true;
+        const r = m.result;
+        $("#c-errors").textContent = r.status === "error" ? `${r.error.line === undefined ? "" : `Line ${r.error.line}: `}${r.error.message}` : "";
+        if (r.status === "error" && r.error.line !== undefined) {
+          const lines = source.value.split("\n");
+          const start = lines.slice(0, r.error.line - 1).join("\n").length + (r.error.line > 1 ? 1 : 0);
+          source.setSelectionRange(start, start + (lines[r.error.line - 1]?.length ?? 0));
+        }
+        setStatus(r.status === "error" ? "The program stopped with an error." : r.status === "stopped" ? "Stopped." : m.final !== undefined ? `Match over: red ${m.final.red}, blue ${m.final.blue}. ${m.final.summary}` : "Program finished.");
+      }
+    });
+    const message: ToWorker = { type: "init", assembly, ports: portMap(), indexURL: options.pyodideURL ?? "./pyodide/", control: control.buffer as SharedArrayBuffer, interrupt: interrupt.buffer as SharedArrayBuffer };
+    worker.postMessage(message);
+  };
+
+  const run = (mode: "free" | "match") => {
+    const problems = portProblems(assignment);
+    if (problems.length > 0) { $("#c-errors").textContent = problems.join(" "); return; }
+    if (worker === null || !ready) { setStatus("Python is still starting."); return; }
+    $("#c-errors").textContent = "";
+    $<HTMLButtonElement>("#c-stop").disabled = false;
+    setStatus(mode === "match" ? "Match running: autonomous first." : "Running.");
+    worker.postMessage({ type: "run", code: source.value, mode } satisfies ToWorker);
+  };
+
+  root.addEventListener("click", (event) => {
+    const id = (event.target as HTMLElement).closest("button")?.id;
+    if (id === "c-run") run("free");
+    if (id === "c-match") run("match");
+    if (id === "c-stop") {
+      Atomics.store(control, CONTROL.reason, REASON.stop);
+      interrupt[0] = 2;
+      setStatus("Stopping…");
+    }
+    if (id === "c-starter") {
+      source.value = starterProgram(spec, assignment);
+      void platform.storage.write(PROGRAM_KEY, source.value);
+    }
+  });
+  root.addEventListener("change", (event) => {
+    const target = event.target as HTMLSelectElement;
+    if (target.id === "c-robot") void loadRobot().then(startWorker);
+    const motor = target.dataset.motor;
+    if (motor !== undefined) {
+      const next = { ...assignment };
+      if (target.value === "") delete next[motor];
+      else next[motor] = Number(target.value);
+      assignment = next;
+      renderPorts();
+      void platform.storage.write(PORTS_KEY, JSON.stringify(assignment));
+      startWorker();
+    }
+  });
+
+  await loadRobot();
+  writeController(null);
+  startWorker();
+  return {
+    get assignment() { return assignment; },
+    dispose() {
+      clearInterval(pollPad);
+      window.removeEventListener("keydown", keydown);
+      window.removeEventListener("keyup", keyup);
+      worker?.terminate();
+      view?.dispose();
+    },
+  };
+}

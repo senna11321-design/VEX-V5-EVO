@@ -2,7 +2,7 @@ import sim from "../../data/games/override-sim.json";
 import { assemblyMass } from "../builder/outputs.js";
 import { placeAssembly, type RobotAssembly } from "../builder/assembly.js";
 import { boundsOf } from "../builder/library.js";
-import { torqueAtSpeed, type MotorModel } from "../physics/motor.js";
+import type { MotorModel } from "../physics/motor.js";
 import { RapierPhysicsWorld, type Quaternion } from "../physics/rapier-world.js";
 import type { Vector3 } from "../physics/types.js";
 import { computeWheelContact, type WheelModel } from "../physics/wheel.js";
@@ -35,9 +35,20 @@ export interface DriveWheel {
   readonly side: "left" | "right";
   readonly powered: boolean;
   readonly omni: boolean;
+  /** Instance id of the motor turning this wheel, if any. */
+  readonly motor?: string;
+  /**
+   * +1 if spinning the motor FORWARD (counter-clockwise seen from its output
+   * face) drives the robot forward, −1 if the motor is mounted mirrored.
+   * Positive spin is a rotation vector along the output axis a; the wheel
+   * pushes the robot along a × z, so the sign is that of a·ŷ (robot +x forward).
+   */
+  readonly forwardSign?: 1 | -1;
 }
 
 export interface RobotDriveSpec {
+  /** Every motor instance; `drive` motors turn wheels, the rest run free (mechanisms). */
+  readonly motors?: readonly { readonly id: string; readonly drive: boolean }[];
   readonly mass_kg: number;
   readonly halfExtents_m: Vector3;
   readonly wheels: readonly DriveWheel[];
@@ -56,7 +67,8 @@ export function driveSpecFromAssembly(assembly: RobotAssembly): RobotDriveSpec {
     if (item.definition?.family !== "wheel") continue;
     const box = boundsOf(item.worldBoxes);
     const link = assembly.shafts.find((shaft) => shaft.holes.some((ref) => ref.instance === item.instance.id));
-    const powered = link?.holes.some((ref) => motorOutputs.has(`${ref.instance}:${ref.hole}`)) ?? false;
+    const motorRef = link?.holes.find((ref) => motorOutputs.has(`${ref.instance}:${ref.hole}`));
+    const powered = motorRef !== undefined;
     const cy = (box.min.y + box.max.y) / 2;
     wheels.push({
       id: item.instance.id,
@@ -65,9 +77,13 @@ export function driveSpecFromAssembly(assembly: RobotAssembly): RobotDriveSpec {
       side: cy >= centre.y ? "left" : "right",
       powered,
       omni: item.definition.id.includes("omni"),
+      ...(motorRef === undefined ? {} : { motor: motorRef.instance, forwardSign: (placed.find((p) => p.instance.id === motorRef.instance)?.worldHoles.get(motorRef.hole)?.axis.y ?? 1) >= 0 ? 1 : -1 }),
     });
   }
+  const driveMotors = new Set(wheels.map((w) => w.motor).filter((m): m is string => m !== undefined));
+  const motors = placed.filter((item) => item.definition?.family === "motor").map((item) => ({ id: item.instance.id, drive: driveMotors.has(item.instance.id) }));
   return {
+    motors,
     mass_kg: assemblyMass(assembly).mass_kg,
     halfExtents_m: { x: (bounds.max.x - bounds.min.x) / 2, y: (bounds.max.y - bounds.min.y) / 2, z: (bounds.max.z - bounds.min.z) / 2 },
     wheels,
@@ -83,6 +99,18 @@ export interface RobotInput {
   readonly grab: boolean;
   /** Release whatever the robot holds. */
   readonly release: boolean;
+  /**
+   * Per-motor commands, −1…1, by motor instance id. A drive motor listed here
+   * overrides `left`/`right` for its wheels (used by programs).
+   */
+  readonly motors?: Readonly<Record<string, number>>;
+}
+
+/** A motor's shaft state as its encoder reports it. */
+export interface MotorReading {
+  readonly angle_rad: number;
+  readonly speed_rad_s: number;
+  readonly command: number;
 }
 
 export interface FieldRobot {
@@ -132,6 +160,20 @@ export interface RobotPose {
   readonly holding: string | null;
 }
 
+/**
+ * One mechanism action, logged by the field for run capture (Delta System).
+ * `t_s` is the simulated time at the end of the step it happened in.
+ * Targets: grab/release → the bottom object of the unit; stack → the Goal id;
+ * toggle → the quadrant id.
+ */
+export interface FieldActionEvent {
+  readonly tick: number;
+  readonly t_s: number;
+  readonly robotId: string;
+  readonly action: "grab" | "release" | "stack" | "toggle";
+  readonly target: string;
+}
+
 export interface FieldSnapshot {
   readonly objects: readonly ObjectPose[];
   readonly robots: readonly RobotPose[];
@@ -179,6 +221,7 @@ export class OverrideFieldSim {
   private readonly holding = new Map<string, string>();
   private readonly prevGrab = new Map<string, boolean>();
   private tick = 0;
+  private readonly actionLog: FieldActionEvent[] = [];
   /** Nestings recorded when objects join Goal stacks (including the starting Goal Pins). */
   private readonly stackNestings: Nesting[] = [];
 
@@ -336,11 +379,16 @@ export class OverrideFieldSim {
         const point = { x: state.position_m.x + rx, y: state.position_m.y + ry, z: state.position_m.z };
         let traction = 0;
         if (wheel.powered) {
-          const command = Math.max(-1, Math.min(1, wheel.side === "left" ? input.left : input.right));
-          // APPROXIMATION: the wheel rolls without slip for the motor-speed estimate; the motor's straight-line curve gives torque.
+          // Program motor commands are in motor terms (mounting decides robot direction); tank input is robot-forward.
+          const own = wheel.motor === undefined ? undefined : input.motors?.[wheel.motor];
+          const sign = wheel.forwardSign ?? 1;
+          const command = Math.max(-1, Math.min(1, own === undefined ? (wheel.side === "left" ? input.left : input.right) : own * sign));
+          if (wheel.motor !== undefined) this.driveWheelSpeeds.set(`${robot.id}:${wheel.motor}`, (sign * vLong) / wheel.radius_m);
+          // APPROXIMATION: the wheel rolls without slip for the motor-speed estimate. Linear DC motor:
+          // τ = τ_stall × (command − ω/ω_free), so a command c settles at c × free speed unloaded
+          // (the command acts like a voltage fraction).
           const omegaWheel = vLong / wheel.radius_m;
-          const along = command >= 0 ? omegaWheel : -omegaWheel;
-          const torque = command * torqueAtSpeed(motor, Math.max(0, along));
+          const torque = motor.stallTorque_Nm * (command - omegaWheel / motor.freeSpeed_rad_s);
           const model: WheelModel = { id: wheel.id, type: wheel.omni ? "omni" : "standard", radius_m: wheel.radius_m, tractionDirection: { x: 1, y: 0, z: 0 }, lateralFrictionScale: 1 };
           traction = computeWheelContact(model, { wheelAngularSpeed_rad_s: omegaWheel, groundSpeedAlongTraction_m_s: vLong, normalLoad_N: normal, requestedTraction_N: torque / wheel.radius_m, friction: sim.friction.wheelOnTile }).traction_N;
         }
@@ -350,10 +398,65 @@ export class OverrideFieldSim {
         const lateral = Math.max(-lateralLimit, Math.min(lateralLimit, (-shareMass * vLat) / dt));
         this.world.applyBodyForceAtPoint(bodyId, { x: fwd.x * traction + left.x * lateral, y: fwd.y * traction + left.y * lateral, z: 0 }, point);
       }
+      this.updateMotors(robot, input, dt);
       this.manipulate(robot, input, state.position_m, heading);
     }
     this.world.step();
     this.tick += 1;
+  }
+
+  private logAction(robotId: string, action: FieldActionEvent["action"], target: string): void {
+    this.actionLog.push({ tick: this.tick, t_s: (this.tick + 1) * sim.simulation.fixedTimestep_s, robotId, action, target });
+  }
+
+  /** Every mechanism action so far, in order (grab, release, stack, toggle). */
+  get actions(): readonly FieldActionEvent[] {
+    return this.actionLog;
+  }
+
+  private readonly driveWheelSpeeds = new Map<string, number>();
+  private readonly motorReadings = new Map<string, { angle_rad: number; speed_rad_s: number; command: number }>();
+
+  /**
+   * Encoders: a drive motor turns with its wheel (rolling without slip);
+   * a mechanism motor with no simulated load approaches command × free speed
+   * with a first-order lag.
+   */
+  private updateMotors(robot: FieldRobot, input: RobotInput, dt: number): void {
+    for (const motorInfo of robot.spec.motors ?? []) {
+      const key = `${robot.id}:${motorInfo.id}`;
+      const reading = this.motorReadings.get(key) ?? { angle_rad: 0, speed_rad_s: 0, command: 0 };
+      const command = Math.max(-1, Math.min(1, input.motors?.[motorInfo.id] ?? 0));
+      if (motorInfo.drive) {
+        reading.speed_rad_s = this.driveWheelSpeeds.get(key) ?? 0;
+      } else {
+        // APPROXIMATION: unloaded mechanism motor; time constant from data (no arm inertia simulated yet).
+        const target = command * motor.freeSpeed_rad_s;
+        reading.speed_rad_s += (target - reading.speed_rad_s) * Math.min(1, dt / sim.motor.unloadedTimeConstant_s);
+      }
+      reading.command = motorInfo.drive ? (input.motors?.[motorInfo.id] ?? reading.command) : command;
+      reading.angle_rad += reading.speed_rad_s * dt;
+      this.motorReadings.set(key, reading);
+    }
+  }
+
+  /** Encoder reading for a motor instance (radians of the motor output shaft). */
+  motorReading(robotId: string, motorId: string): MotorReading {
+    const reading = this.motorReadings.get(`${robotId}:${motorId}`);
+    return reading === undefined ? { angle_rad: 0, speed_rad_s: 0, command: 0 } : { ...reading };
+  }
+
+  /** Resets a motor's encoder angle (Motor.set_position). */
+  setMotorAngle(robotId: string, motorId: string, angle_rad: number): void {
+    const key = `${robotId}:${motorId}`;
+    const reading = this.motorReadings.get(key) ?? { angle_rad: 0, speed_rad_s: 0, command: 0 };
+    reading.angle_rad = angle_rad;
+    this.motorReadings.set(key, reading);
+  }
+
+  /** Robot heading in radians, counter-clockwise from +x (for the Inertial sensor). */
+  robotHeading(robotId: string): number {
+    return headingOf(this.world.bodyState(`robot.${robotId}`).rotationQuaternion);
   }
 
   private holdPoint(robot: FieldRobot, position: Vector3, heading: number): Vector3 {
@@ -381,6 +484,7 @@ export class OverrideFieldSim {
       const reach = Math.max(robot.spec.halfExtents_m.x, robot.spec.halfExtents_m.y) + sim.toggle.activationDistance_m;
       if (along <= el.toggle.length_m / 2 && away <= reach) {
         this.toggles[toggle.quadrant as QuadrantId] = robot.alliance;
+        this.logAction(robot.id, "toggle", toggle.quadrant);
         return;
       }
     }
@@ -397,6 +501,7 @@ export class OverrideFieldSim {
     best.unit.lying = null;
     this.holding.set(robot.id, best.unit.id);
     this.world.setBodyMotion(best.unit.id, "kinematic");
+    this.logAction(robot.id, "grab", best.unit.members[0]!);
   }
 
   private release(robot: FieldRobot, unit: Unit, hold: Vector3): void {
@@ -410,10 +515,12 @@ export class OverrideFieldSim {
       this.units.delete(unit.id);
       this.world.setBodyMotion(unit.id, "fixed");
       this.world.setBodyPose(unit.id, { x: goal.x_m, y: goal.y_m, z: -1 }, UPRIGHT);
+      this.logAction(robot.id, "stack", goal.id);
       return;
     }
     this.world.setBodyMotion(unit.id, "dynamic");
     this.world.setBodyPose(unit.id, { x: hold.x, y: hold.y, z: this.unitHeight(unit) / 2 + 0.001 }, UPRIGHT);
+    this.logAction(robot.id, "release", unit.members[0]!);
   }
 
   /** Whether the unit's bottom can nest onto the Goal stack's top (Pins nest into Goals and Cups; Cups onto Pins). */
@@ -518,6 +625,11 @@ export class OverrideFieldSim {
       const v = this.world.bodyState(id).linearVelocity_m_s;
       return Math.hypot(v.x, v.y, v.z) < speed_m_s;
     });
+  }
+
+  /** Fixed step length, s (1/240). */
+  get step_s(): number {
+    return sim.simulation.fixedTimestep_s;
   }
 
   get ticks(): number {

@@ -1,0 +1,99 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://evo-simulator.invalid/schemas/run-record.schema.json",
+  "title": "EVO run record, schema version 1",
+  "description": "One saved run (autonomous routine, program, replay, match or skills run) with named splits and a time-sorted event log. Times are simulated milliseconds from the start of the run. Ordering (sorted events, splits in time order, times within duration) is checked by loadRunRecord. See docs/RUNS.md.",
+  "type": "object",
+  "required": ["schemaVersion", "documentType", "id", "label", "robot", "kind", "createdAt", "seed", "duration_ms", "completed", "splits", "events"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "documentType": { "const": "evo-run" },
+    "id": { "$ref": "#/$defs/id" },
+    "label": { "type": "string" },
+    "team": {
+      "type": "object",
+      "properties": { "number": { "type": "string" }, "name": { "type": "string" } },
+      "additionalProperties": false
+    },
+    "robot": {
+      "type": "object",
+      "required": ["assemblyId", "assemblyName", "hash"],
+      "properties": {
+        "assemblyId": { "$ref": "#/$defs/id" },
+        "assemblyName": { "type": "string" },
+        "hash": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "kind": { "enum": ["autonomous", "program", "replay", "head-to-head", "driving-skills", "coding-skills", "free"] },
+    "createdAt": { "type": "string", "minLength": 1, "description": "ISO 8601 time supplied by the host." },
+    "seed": { "type": "integer" },
+    "duration_ms": { "$ref": "#/$defs/time" },
+    "completed": { "type": "boolean" },
+    "score": { "$ref": "#/$defs/score" },
+    "splits": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "label", "t_ms"],
+        "properties": {
+          "id": { "$ref": "#/$defs/id" },
+          "label": { "type": "string" },
+          "t_ms": { "$ref": "#/$defs/time" }
+        },
+        "additionalProperties": false
+      }
+    },
+    "events": { "type": "array", "items": { "$ref": "#/$defs/event" } }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "id": { "type": "string", "minLength": 1 },
+    "time": { "type": "number", "minimum": 0 },
+    "score": {
+      "type": "object",
+      "required": ["red", "blue"],
+      "properties": { "red": { "type": "number" }, "blue": { "type": "number" } },
+      "additionalProperties": false
+    },
+    "event": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["t_ms", "kind", "phase"],
+          "properties": { "t_ms": { "$ref": "#/$defs/time" }, "kind": { "const": "phase" }, "phase": { "type": "string" } },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["t_ms", "kind", "control", "value"],
+          "properties": { "t_ms": { "$ref": "#/$defs/time" }, "kind": { "const": "input" }, "control": { "type": "string" }, "value": { "type": "number" } },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["t_ms", "kind", "action"],
+          "properties": {
+            "t_ms": { "$ref": "#/$defs/time" },
+            "kind": { "const": "action" },
+            "action": { "enum": ["grab", "release", "stack", "toggle", "intake", "flipper", "drive-start", "drive-stop", "turn"] },
+            "target": { "type": "string" }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["t_ms", "kind", "red", "blue"],
+          "properties": { "t_ms": { "$ref": "#/$defs/time" }, "kind": { "const": "score" }, "red": { "type": "number" }, "blue": { "type": "number" } },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["t_ms", "kind", "ruleId", "severity"],
+          "properties": { "t_ms": { "$ref": "#/$defs/time" }, "kind": { "const": "fault" }, "ruleId": { "type": "string" }, "severity": { "type": "string" } },
+          "additionalProperties": false
+        }
+      ]
+    }
+  }
+}

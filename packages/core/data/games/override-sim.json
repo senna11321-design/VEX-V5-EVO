@@ -31,7 +31,9 @@
   "stallTorque_Nm": 1.05,
   "status": "derived",
   "source": "https://kb.vex.com/hc/en-us/articles/360044325872-Understanding-V5-Smart-Motor-11W-Performance",
-  "note": "Derived: published 2.1 N m stall torque for the 100 rpm (36:1) cartridge, halved for the 200 rpm (18:1) cartridge by the gear ratio; approximate 200 rpm free speed published. Straight-line torque-speed curve (APPROXIMATION)."
+  "note": "Derived: published 2.1 N m stall torque for the 100 rpm (36:1) cartridge, halved for the 200 rpm (18:1) cartridge by the gear ratio; approximate 200 rpm free speed published. Straight-line torque-speed curve (APPROXIMATION).",
+  "unloadedTimeConstant_s": 0.05,
+  "unloadedNote": "APPROXIMATION: time constant for a mechanism motor with no simulated load (placeholder)."
  },
  "objects": {
   "pin": {
@@ -68,5 +70,12 @@
    "heading_rad": 3.141592653589793
   },
   "note": "Example poses touching nothing, on each Alliance's side of the Autonomous Line; not taken from SG1 drawings."
+ },
+ "program": {
+  "velocityGain_per_rad_s": 0.05,
+  "positionTolerance_deg": 1,
+  "callsPerAutoStep": 200,
+  "holdGain_per_rad": 1.0,
+  "note": "Tuning for the simulated V5 motor control loops and for programs that never call wait(). Stated values, not VEX firmware (APPROXIMATION)."
  }
 }
