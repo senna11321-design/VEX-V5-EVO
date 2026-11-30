@@ -102,11 +102,11 @@ describe("Override field page", () => {
     expect(runs).toHaveLength(1);
     const saved = runs[0]!;
     // run-1: field loaded, run-2: match type changed (field reset), run-3: match started.
-    expect(saved).toMatchObject({ id: "run-3", kind: "driving-skills", completed: false, createdAt: "2026-11-30T12:00:00.000Z", label: "Driving Skills" });
+    expect(saved).toMatchObject({ id: "run-3", kind: "driving-skills", completed: false, createdAt: "2026-11-30T12:00:00.000Z", label: "Driving Skills 12:00:00" });
     expect(saved.duration_ms).toBeGreaterThan(1400);
     expect(saved.splits.map((s) => s.id)).toEqual(["split-1"]);
     expect(saved.events.some((e) => e.kind === "input" && e.control === "left" && e.value === 1)).toBe(true);
-    expect(root.querySelector("#p-status")!.textContent).toMatch(/Run saved: Driving Skills, incomplete/);
+    expect(root.querySelector("#p-status")!.textContent).toMatch(/Run saved: Driving Skills 12:00:00, incomplete/);
     root.querySelector<HTMLButtonElement>("#p-save")!.click();
     await flush();
     expect(root.querySelector("#p-status")!.textContent).toMatch(/already saved/);

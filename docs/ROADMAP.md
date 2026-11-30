@@ -12,7 +12,7 @@
 
 - [x] Run record format, delta maths, JSON/CSV comparison export (core)
 - [x] Capture runs on the play page (action-event log, T split key, Save run)
-- [ ] `#/runs` page: runs list, comparison table, timeline, export
+- [x] `#/runs` page: runs list, comparison table, timeline, export
 - [x] Capture runs from the code page
 
 ## Step 0 completion record

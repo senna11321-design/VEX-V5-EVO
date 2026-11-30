@@ -239,8 +239,13 @@
   On the code page, program runs record controller inputs but no drive
   actions (a program sets motors, not left/right drive commands), and the
   score is sampled every 0.1 s, so a change between samples is timed to the
-  next sample unless a field action caused it. Run ids come from the browser
+  next sample unless a field action caused it. On the play page, **Start match does not reset the
+  field**, so a run started without pressing Reset field first begins where
+  the last one ended; reset first for comparable runs. Run ids come from the browser
   (`crypto.randomUUID`).
+- **Runs page.** The timeline shows two runs at a time (the baseline and one
+  chosen run). Export writes the comparison only; there is no import of runs
+  or comparisons yet. Runs are kept in this browser's storage only.
 - **Action matching** pairs the k-th occurrence of each `(action, target)`
   pair; it does not detect reordered routines (a different first target
   shifts every later match).

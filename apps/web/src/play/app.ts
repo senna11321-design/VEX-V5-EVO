@@ -45,6 +45,9 @@ const PHASE_NAMES: Record<MatchState["phase"], string> = { "pre-match": "Practic
 /** The playable field has no random elements; runs record this seed for replay. */
 const FIELD_SEED = 0;
 const MS_PER_S = 1000;
+/** HH:MM:SS inside an ISO 8601 time stamp. */
+const ISO_TIME_START = 11;
+const ISO_TIME_END = 19;
 const SECONDS_DECIMALS = 2;
 const RUN_KIND: Record<MatchType, RunKind> = { headToHead: "head-to-head", drivingSkills: "driving-skills", autonomousCodingSkills: "coding-skills" };
 const KIND_LABEL: Record<RunKind, string> = { autonomous: "Autonomous", program: "Program", replay: "Replay", "head-to-head": "Head-to-Head", "driving-skills": "Driving Skills", "coding-skills": "Coding Skills", free: "Practice" };
@@ -76,6 +79,7 @@ export async function mountPlay(options: PlayOptions) {
       <button type="button" id="p-start" class="button primary">Start match</button>
       <button type="button" id="p-reset">Reset field</button>
       <button type="button" id="p-save">Save run</button>
+      <a href="#/runs" class="button secondary">Compare runs</a>
     </div>
   </header>
   <div class="play-layout">
@@ -170,7 +174,8 @@ export async function mountPlay(options: PlayOptions) {
     if (field === null) return;
     recorder = new RunRecorder({
       id: (options.newRunId ?? (() => crypto.randomUUID()))(),
-      label: KIND_LABEL[kind],
+      // Default label: kind and start time (UTC, HH:MM:SS), so saved runs are told apart; renamed on the Runs page.
+      label: `${KIND_LABEL[kind]} ${(options.now ?? (() => new Date().toISOString()))().slice(ISO_TIME_START, ISO_TIME_END)}`,
       kind,
       robot: { assemblyId: assembly.id, assemblyName: assembly.name, hash: hashText(JSON.stringify(assembly)) },
       seed: FIELD_SEED,
