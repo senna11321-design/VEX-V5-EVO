@@ -335,6 +335,10 @@ export class OverrideFieldSim {
         frictionCoefficient: 0,
         frictionCombine: "min",
         restitutionCoefficient: 0,
+        // APPROXIMATION: damping stands in for rolling resistance and tile compliance (override-sim.json "damping").
+        linearDamping_per_s: sim.damping.robot.linear_per_s,
+        angularDamping_per_s: sim.damping.robot.angular_per_s,
+        ccd: sim.damping.ccd.robots,
       });
     }
   }
@@ -366,6 +370,10 @@ export class OverrideFieldSim {
       shape: { type: "cylinder", radius_m: radius, halfHeight_m: lying === null ? height / 2 : PIN_LENGTH / 2 },
       frictionCoefficient: sim.friction.objectOnTile,
       restitutionCoefficient: sim.objects.restitution,
+      // APPROXIMATION: damping stands in for rolling resistance, tile compliance and air drag (override-sim.json "damping").
+      linearDamping_per_s: sim.damping.object.linear_per_s,
+      angularDamping_per_s: sim.damping.object.angular_per_s,
+      ccd: sim.damping.ccd.objects,
     });
   }
 

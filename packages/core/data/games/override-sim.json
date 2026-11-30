@@ -10,7 +10,7 @@
    "y": 0,
    "z": -9.80665
   },
-  "solverIterations": 8,
+  "solverIterations": 12,
   "maxCcdSubsteps": 1
  },
  "friction": {
@@ -20,7 +20,7 @@
    "status": "placeholder",
    "note": "Same synthetic values as data/physics-demo.json"
   },
-  "objectOnTile": 0.5,
+  "objectOnTile": 0.6,
   "objectStatus": "placeholder",
   "omniLateralScale": 0.1,
   "omniNote": "Roller wheels resist sideways slip far less than solid tyres (APPROXIMATION)."
@@ -46,7 +46,14 @@
    "status": "placeholder",
    "note": "Not published; measure"
   },
-  "restitution": 0.1
+  "restitution": 0.02
+  },
+  "damping": {
+    "object": { "linear_per_s": 0.6, "angular_per_s": 1.5 },
+    "robot": { "linear_per_s": 0.3, "angular_per_s": 2.0 },
+    "ccd": { "objects": true, "robots": true },
+    "status": "tuned",
+    "note": "APPROXIMATION: damping stands in for rolling resistance, foam-tile compliance and air drag, which are not modelled. Values are tuned for a grounded feel (audit P3), not measured; tests in game-physics-feel.test.ts guard the behaviour."
  },
  "manipulator": {
   "reach_m": 0.1,

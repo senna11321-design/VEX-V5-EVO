@@ -224,6 +224,17 @@
   - Toggles flip to the Alliance of a robot that runs its mechanism next to
     them; there is no Toggle hinge physics.
   - Pin and Cup masses, wheel–tile and object–tile friction are placeholders.
+  - APPROXIMATION: velocity damping stands in for rolling resistance, tile
+    compliance and air drag (objects 0.6 / 1.5 s⁻¹ linear / angular, robots
+    0.3 / 2.0 s⁻¹), with object restitution 0.02, 12 solver iterations and
+    continuous collision detection on objects and robots
+    (`override-sim.json` "damping"). The values are tuned, not measured. In
+    the tested cases (a dropped Pin, a rolled Pin, a robot pushing a Pin) the
+    behaviour was already settled before these values, so they change it only
+    slightly; a robot coasts about 15 % shorter and its top speed is about 1 %
+    lower (1.053 instead of 1.064 m/s).
+  - Robot–robot contact, a separate bumper collider, and sideways grip at the
+    wheel contact height (so hard turns can tip a tall robot) are not done yet.
   - One red robot only; no opponents or partner yet. Match Loads and Preloads
     are not handed in yet. Skills scoring uses Head-to-Head rules.
 - **Robot Skills scoring** (RSC rules) is not implemented yet; Skills

@@ -14,7 +14,8 @@
     "objects",
     "manipulator",
     "toggle",
-    "startPoses"
+    "startPoses",
+    "damping"
   ],
   "properties": {
     "schemaVersion": {
@@ -493,6 +494,84 @@
         },
         "seed": {
           "type": "integer"
+        }
+      },
+      "additionalProperties": false
+    },
+    "damping": {
+      "description": "Rigid-body velocity damping (1/s) and continuous collision detection for field objects and robots.",
+      "type": "object",
+      "required": [
+        "object",
+        "robot",
+        "ccd",
+        "status",
+        "note"
+      ],
+      "properties": {
+        "object": {
+          "type": "object",
+          "required": [
+            "linear_per_s",
+            "angular_per_s"
+          ],
+          "properties": {
+            "linear_per_s": {
+              "type": "number",
+              "minimum": 0
+            },
+            "angular_per_s": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "additionalProperties": false
+        },
+        "robot": {
+          "type": "object",
+          "required": [
+            "linear_per_s",
+            "angular_per_s"
+          ],
+          "properties": {
+            "linear_per_s": {
+              "type": "number",
+              "minimum": 0
+            },
+            "angular_per_s": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "additionalProperties": false
+        },
+        "ccd": {
+          "type": "object",
+          "required": [
+            "objects",
+            "robots"
+          ],
+          "properties": {
+            "objects": {
+              "type": "boolean"
+            },
+            "robots": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false
+        },
+        "status": {
+          "enum": [
+            "published",
+            "derived",
+            "placeholder",
+            "measured",
+            "tuned"
+          ]
+        },
+        "note": {
+          "type": "string"
         }
       },
       "additionalProperties": false
