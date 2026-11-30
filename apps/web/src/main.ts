@@ -27,12 +27,18 @@ async function geometryBackend(): Promise<PartGeometryBackend> {
   }
 }
 
-// Switching between the home page and the builder reloads so each view starts clean.
+// Switching between the home page, builder and field reloads so each view starts clean.
+const viewOf = (hash: string) => (hash.startsWith("#/builder") ? "builder" : hash.startsWith("#/play") ? "play" : "home");
+const currentView = viewOf(window.location.hash);
 window.addEventListener("hashchange", () => {
-  if (window.location.hash.startsWith("#/builder") !== isBuilder) window.location.reload();
+  if (viewOf(window.location.hash) !== currentView) window.location.reload();
 });
-const isBuilder = window.location.hash.startsWith("#/builder");
-if (isBuilder) {
+const isBuilder = currentView === "builder";
+if (currentView === "play") {
+  document.title = "Override field · EVO Simulator";
+  const [{ mountPlay }, { createFieldView }] = await Promise.all([import("./play/app.js"), import("./play/field-view.js")]);
+  await mountPlay({ root: app, platform, createView: createFieldView });
+} else if (isBuilder) {
   document.title = "Robot builder · EVO Simulator";
   const [{ mountBuilder }, { createThreeViewport }] = await Promise.all([import("./builder/app.js"), import("./builder/viewport.js")]);
   await mountBuilder({ root: app, platform, viewportFactory: createThreeViewport, backend: await geometryBackend() });
@@ -90,9 +96,9 @@ async function home(): Promise<void> {
     </section>` : importedPartCard(importedPart);
 
   app.innerHTML = `
-    <header class="app-header"><a class="brand" href="${import.meta.env.BASE_URL}"><span class="brand-mark">E</span>EVO SIMULATOR</a><nav><a href="#/builder">Builder</a><a href="#parts">Parts</a><a href="${modelerUrl}" target="_blank" rel="noreferrer">Part Lab ↗</a></nav><span class="head-status"><i></i> Local workspace</span></header>
+    <header class="app-header"><a class="brand" href="${import.meta.env.BASE_URL}"><span class="brand-mark">E</span>EVO SIMULATOR</a><nav><a href="#/builder">Builder</a><a href="#/play">Play Override</a><a href="#parts">Parts</a><a href="${modelerUrl}" target="_blank" rel="noreferrer">Part Lab ↗</a></nav><span class="head-status"><i></i> Local workspace</span></header>
     <main class="home"><div class="eyebrow">VEX V5 CLASSROOM SUPER KIT · DESIGN WORKSPACE</div><h1>Build an idea.<br/><span>Test what happens.</span></h1><p class="intro">Design and organize custom robot parts, then connect them to the simulator as the builder takes shape.</p>
-      <div class="quick-grid"><a class="quick-card" href="${modelerUrl}" target="_blank" rel="noreferrer"><span class="quick-symbol">✎</span><div><b>Open Part Lab</b><small>Sketch, add features, export STL / 3MF</small></div><span class="arrow">↗</span></a><a class="quick-card" href="#/builder"><span class="quick-symbol" aria-hidden="true">▧</span><div><b>Robot builder</b><small>Assemble Super Kit parts and check V5RC rules</small></div><span class="arrow" aria-hidden="true">→</span></a></div>
+      <div class="quick-grid"><a class="quick-card" href="${modelerUrl}" target="_blank" rel="noreferrer"><span class="quick-symbol">✎</span><div><b>Open Part Lab</b><small>Sketch, add features, export STL / 3MF</small></div><span class="arrow">↗</span></a><a class="quick-card" href="#/builder"><span class="quick-symbol" aria-hidden="true">▧</span><div><b>Robot builder</b><small>Assemble Super Kit parts and check V5RC rules</small></div><span class="arrow" aria-hidden="true">→</span></a><a class="quick-card" href="#/play"><span class="quick-symbol" aria-hidden="true">▶</span><div><b>Play Override</b><small>Drive on the V5RC Override field with live scoring</small></div><span class="arrow" aria-hidden="true">→</span></a></div>
       <section id="parts" class="parts-section"><div class="section-heading"><div><div class="eyebrow">YOUR WORKSPACE</div><h2>Imported parts</h2></div><div class="part-actions"><span class="part-count">${importedPart === null ? "0 parts" : "1 part"}</span><button id="import-file" class="button secondary">Import part file</button></div></div>${importError === null ? "" : `<div class="error-card">Import failed: ${escapeHtml(importError)}</div>`}${partCard}</section>
       <footer>Unofficial community project · Data stays in this browser · <a href="${modelerUrl}" target="_blank" rel="noreferrer">Open standalone modeler</a></footer>
     </main>`;

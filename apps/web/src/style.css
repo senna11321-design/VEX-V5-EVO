@@ -61,3 +61,14 @@
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
 @media (max-width:1100px){.builder-layout{grid-template-columns:220px minmax(0,1fr);height:auto}.builder-inspector{grid-column:1 / -1}.builder-viewport{min-height:360px}}
 @media (max-width:700px){.builder-layout{grid-template-columns:1fr}}
+.play-layout{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:12px;height:calc(100vh - 64px);padding:0 12px 12px}
+.play-viewport{min-height:420px}
+.play-panel{overflow:auto;background:#1a1f26;border-radius:8px;padding:12px;color:#dfe5ec}
+.play-clock{font-size:15px;margin:0 0 8px}.play-clock strong{font-size:28px;font-variant-numeric:tabular-nums;margin-left:6px}
+.endgame-badge{margin-left:8px;padding:2px 8px;border-radius:4px;background:#f2c200;color:#111;font-weight:700;font-size:12px}
+.play-score{display:flex;gap:10px;margin:0 0 8px}.score{flex:1;padding:8px;border-radius:6px;font-size:14px}.score strong{display:block;font-size:30px}
+.red-score{background:#5a1220;border-left:6px solid #ff5a6e}.blue-score{background:#0d2c56;border-left:6px dashed #6aa8ff}
+.play-note{font-size:13px;color:#c3ccd8;margin:4px 0}
+.play-help{margin-top:10px;font-size:13px}.play-help summary{cursor:pointer;font-weight:600}.play-help ul,.explain-list{padding-left:18px;margin:6px 0}
+kbd{background:#2b313a;border:1px solid #47505c;border-radius:3px;padding:0 4px;font-size:12px}
+@media (max-width:900px){.play-layout{grid-template-columns:1fr;height:auto}}

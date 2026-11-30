@@ -187,6 +187,22 @@
   Autonomous Line, SG9/SG10 protected Goals, SG13 Load Zones, GG17 Holding)
   are not detected. Violations are entered as records and feed SC7, SC8 and
   Disqualification ranking rules.
+- **Playable field.** APPROXIMATION in `game/field-sim.ts` and
+  `data/games/override-sim.json`:
+  - A robot is one rigid box (its assembly bounds) that slides without
+    friction; each wheel adds motor torque traction and sideways grip at its
+    contact point. Omni wheels grip sideways at 10 % (a stated guess).
+  - Motors use a straight-line torque–speed curve for the 18:1 (200 rpm)
+    cartridge, derived from VEX's published 100 rpm stall torque.
+  - Pins and Cups that sit together move as one rigid cylinder. A robot holds
+    one at a hold point in front of it (no intake mechanism is simulated);
+    releasing it over a Goal adds it to that Goal's stack and records the
+    nesting for exact SC2–SC8 scoring. Goal stacks cannot be taken apart.
+  - Toggles flip to the Alliance of a robot that runs its mechanism next to
+    them; there is no Toggle hinge physics.
+  - Pin and Cup masses, wheel–tile and object–tile friction are placeholders.
+  - One red robot only; no opponents or partner yet. Match Loads and Preloads
+    are not handed in yet. Skills scoring uses Head-to-Head rules.
 - **Robot Skills scoring** (RSC rules) is not implemented yet; Skills
   matches run with the correct timing only.
 - **Q&A.** No official Q&A rulings are applied.

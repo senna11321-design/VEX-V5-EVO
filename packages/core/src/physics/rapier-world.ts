@@ -17,7 +17,16 @@ import {
 export type BodyMotion = "dynamic" | "fixed" | "kinematic";
 export type ColliderShape =
   | { readonly type: "box"; readonly halfExtents_m: Vector3 }
-  | { readonly type: "sphere"; readonly radius_m: number };
+  | { readonly type: "sphere"; readonly radius_m: number }
+  /** Cylinder whose axis is the body's local +Z (Rapier's own axis is Y; the adapter rotates it). */
+  | { readonly type: "cylinder"; readonly radius_m: number; readonly halfHeight_m: number };
+
+export interface Quaternion {
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+  readonly w: number;
+}
 
 export interface BodySpec {
   readonly id: string;
@@ -31,6 +40,13 @@ export interface BodySpec {
   readonly inertia_kg_m2?: Vector3;
   readonly frictionCoefficient: number;
   readonly restitutionCoefficient: number;
+  /** Initial orientation; identity when omitted. */
+  readonly rotation?: Quaternion;
+  /**
+   * How this collider's friction combines with the other surface's. Rapier
+   * averages by default; "min" lets a frictionless chassis slide on any floor.
+   */
+  readonly frictionCombine?: "average" | "min" | "max" | "multiply";
 }
 
 export interface JointSpec {
@@ -155,6 +171,7 @@ export class RapierPhysicsWorld {
       spec.position_m.y,
       spec.position_m.z,
     );
+    if (spec.rotation !== undefined) bodyDescription.setRotation(normalizeQuaternion(spec.rotation));
     const body = this.world.createRigidBody(bodyDescription);
     const collider = this.colliderDescription(spec);
     if (spec.motion === "dynamic") {
@@ -167,6 +184,10 @@ export class RapierPhysicsWorld {
       }
     }
     collider.setFriction(spec.frictionCoefficient);
+    if (spec.frictionCombine !== undefined) {
+      const rules = { average: RAPIER.CoefficientCombineRule.Average, min: RAPIER.CoefficientCombineRule.Min, max: RAPIER.CoefficientCombineRule.Max, multiply: RAPIER.CoefficientCombineRule.Multiply };
+      collider.setFrictionCombineRule(rules[spec.frictionCombine]);
+    }
     collider.setRestitution(spec.restitutionCoefficient);
     collider.setActiveEvents(RAPIER.ActiveEvents.CONTACT_FORCE_EVENTS);
     const colliderHandle = this.world.createCollider(collider, body).handle;
@@ -275,6 +296,41 @@ export class RapierPhysicsWorld {
     this.requireBody(bodyId).addForceAtPoint(force_N, point_m, true);
   }
 
+  /** Moves a kinematic body to a pose for the next tick (used for objects a robot is holding). */
+  public setKinematicPose(bodyId: string, position_m: Vector3, rotation: Quaternion): void {
+    validateVector(position_m, "position_m");
+    const body = this.requireBody(bodyId);
+    body.setNextKinematicTranslation(position_m);
+    body.setNextKinematicRotation(normalizeQuaternion(rotation));
+  }
+
+  /** Teleports a body (any motion type) and clears its velocity. */
+  public setBodyPose(bodyId: string, position_m: Vector3, rotation: Quaternion): void {
+    validateVector(position_m, "position_m");
+    const body = this.requireBody(bodyId);
+    body.setTranslation(position_m, true);
+    body.setRotation(normalizeQuaternion(rotation), true);
+    body.setLinvel({ x: 0, y: 0, z: 0 }, true);
+    body.setAngvel({ x: 0, y: 0, z: 0 }, true);
+  }
+
+  /** Switches a body between dynamic, kinematic and fixed (e.g. picked up, dropped, stacked). */
+  public setBodyMotion(bodyId: string, motion: BodyMotion): void {
+    const type = motion === "dynamic" ? RAPIER.RigidBodyType.Dynamic : motion === "kinematic" ? RAPIER.RigidBodyType.KinematicPositionBased : RAPIER.RigidBodyType.Fixed;
+    this.requireBody(bodyId).setBodyType(type, true);
+  }
+
+  public setBodyAngularVelocity(bodyId: string, velocity_rad_s: Vector3): void {
+    validateVector(velocity_rad_s, "velocity_rad_s");
+    this.requireBody(bodyId).setAngvel(velocity_rad_s, true);
+  }
+
+  /** Body id for a collider handle reported in contact events, if any. */
+  public bodyIdForCollider(handle: number): string | undefined {
+    for (const [id, collider] of this.colliders) if (collider === handle) return id;
+    return undefined;
+  }
+
   public bodyState(bodyId: string): BodyState {
     const body = this.requireBody(bodyId);
     return {
@@ -358,6 +414,12 @@ export class RapierPhysicsWorld {
       assertPositive(spec.shape.radius_m, "radius_m");
       return RAPIER.ColliderDesc.ball(spec.shape.radius_m);
     }
+    if (spec.shape.type === "cylinder") {
+      assertPositive(spec.shape.radius_m, "radius_m");
+      assertPositive(spec.shape.halfHeight_m, "halfHeight_m");
+      // Rapier cylinders run along local Y; a quarter turn about X puts the axis on +Z.
+      return RAPIER.ColliderDesc.cylinder(spec.shape.halfHeight_m, spec.shape.radius_m).setRotation({ x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 });
+    }
     validateVector(spec.shape.halfExtents_m, "halfExtents_m");
     assertPositive(spec.shape.halfExtents_m.x, "halfExtents_m.x");
     assertPositive(spec.shape.halfExtents_m.y, "halfExtents_m.y");
@@ -385,12 +447,18 @@ const identityRotation = { x: 0, y: 0, z: 0, w: 1 };
 function boxInertia(mass_kg: number, shape: ColliderShape): Vector3 {
   const x = shape.type === "box" ? shape.halfExtents_m.x * 2 : shape.radius_m * 2;
   const y = shape.type === "box" ? shape.halfExtents_m.y * 2 : shape.radius_m * 2;
-  const z = shape.type === "box" ? shape.halfExtents_m.z * 2 : shape.radius_m * 2;
+  const z = shape.type === "box" ? shape.halfExtents_m.z * 2 : shape.type === "cylinder" ? shape.halfHeight_m * 2 : shape.radius_m * 2;
   return {
     x: (mass_kg * (y ** 2 + z ** 2)) / 12,
     y: (mass_kg * (x ** 2 + z ** 2)) / 12,
     z: (mass_kg * (x ** 2 + y ** 2)) / 12,
   };
+}
+
+function normalizeQuaternion(q: Quaternion): Quaternion {
+  const n = Math.hypot(q.x, q.y, q.z, q.w);
+  if (!Number.isFinite(n) || n === 0) throw new RangeError("rotation must be a non-zero finite quaternion");
+  return { x: q.x / n, y: q.y / n, z: q.z / n, w: q.w / n };
 }
 
 function validateVector(value: Vector3, name: string): void {
