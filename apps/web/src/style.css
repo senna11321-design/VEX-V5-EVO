@@ -88,7 +88,7 @@ kbd{background:#2b313a;border:1px solid #47505c;border-radius:3px;padding:0 4px;
 .tl-mark,.tl-split,.tl-end{position:absolute;top:2px;transform:translateX(-50%);font-size:14px;line-height:1}
 .tl-split{color:#ffd27a}.tl-end{color:#c3ccd8}
 .runs-page td .delta{display:block}
-.runs-page th[scope=row],.runs-page thead th{overflow-wrap:anywhere}.runs-table th[scope=row]{max-width:18rem}
+.runs-page th[scope=row]{overflow-wrap:anywhere}.runs-table th[scope=row]{max-width:18rem}
 .joint-preview{border:1px solid #39424f;border-radius:6px;margin:6px 14px;padding:6px 10px;font-size:13px}.joint-preview legend{padding:0 4px}.joint-row{display:grid;grid-template-columns:minmax(8em,auto) 1fr 4.5em;gap:8px;align-items:center}.joint-row output{font-variant-numeric:tabular-nums;text-align:right}
 .code-layout{display:grid;grid-template-columns:minmax(320px,1fr) minmax(0,1.2fr);gap:12px;padding:0 12px 12px;min-height:calc(100vh - 64px)}
 .code-editor{display:flex;flex-direction:column;gap:8px;color:#dfe5ec}
