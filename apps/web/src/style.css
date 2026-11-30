@@ -72,6 +72,23 @@
 .play-help{margin-top:10px;font-size:13px}.play-help summary{cursor:pointer;font-weight:600}.play-help ul,.explain-list{padding-left:18px;margin:6px 0}
 kbd{background:#2b313a;border:1px solid #47505c;border-radius:3px;padding:0 4px;font-size:12px}
 @media (max-width:900px){.play-layout{grid-template-columns:1fr;height:auto}}
+.runs-page{max-width:1200px;margin:0 auto;padding:16px 20px 40px;font-size:14px}
+.runs-page h2{font-size:18px;margin:18px 0 8px}.runs-page h3{font-size:15px;margin:18px 0 6px}
+.runs-page button,.runs-page select,.runs-page input:not([type=checkbox]){background:#20262f;border:1px solid #39424f;color:#e9edf3;border-radius:6px;padding:6px 10px;font:inherit;font-size:13px}
+.runs-page button{cursor:pointer}.runs-page a{color:#a7c5f4}
+.table-scroll{overflow-x:auto}.runs-table td,.runs-table th{vertical-align:top}.num{font-variant-numeric:tabular-nums}
+.row-actions{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.inline-form{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.inline-form label{display:flex;gap:4px;align-items:center;font-size:12px;color:#c3ccd8}
+.form-error{color:#f0a3a3;font-size:12px}
+.delta-better{color:#8fdcae}.delta-worse{color:#f4b183}.delta-same,.delta-none{color:#c3ccd8}
+.timeline{border:1px solid #303946;border-radius:6px;padding:8px;background:#141a22;margin:8px 0}
+.tl-lane{display:grid;grid-template-columns:180px 1fr;gap:8px;align-items:center;min-height:30px}
+.tl-name{font-size:12px;color:#c3ccd8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tl-track{position:relative;height:24px;border-bottom:1px solid #47505c}
+.tl-mark,.tl-split,.tl-end{position:absolute;top:2px;transform:translateX(-50%);font-size:14px;line-height:1}
+.tl-split{color:#ffd27a}.tl-end{color:#c3ccd8}
+.runs-page td .delta{display:block}
+.runs-page th[scope=row],.runs-page thead th{overflow-wrap:anywhere}.runs-table th[scope=row]{max-width:18rem}
 .joint-preview{border:1px solid #39424f;border-radius:6px;margin:6px 14px;padding:6px 10px;font-size:13px}.joint-preview legend{padding:0 4px}.joint-row{display:grid;grid-template-columns:minmax(8em,auto) 1fr 4.5em;gap:8px;align-items:center}.joint-row output{font-variant-numeric:tabular-nums;text-align:right}
 .code-layout{display:grid;grid-template-columns:minmax(320px,1fr) minmax(0,1.2fr);gap:12px;padding:0 12px 12px;min-height:calc(100vh - 64px)}
 .code-editor{display:flex;flex-direction:column;gap:8px;color:#dfe5ec}

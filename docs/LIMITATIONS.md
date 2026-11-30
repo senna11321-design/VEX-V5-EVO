@@ -236,8 +236,13 @@
   are derived from the drive commands with fixed thresholds (APPROXIMATION in
   `runs/recorder.ts`), so an analog stick held right at a threshold can log
   repeated actions.
-  The code page does not capture runs yet. Run ids come from the browser
+  The code page does not capture runs yet. **Start match does not reset the
+  field**, so a run started without pressing Reset field first begins where
+  the last one ended; reset first for comparable runs. Run ids come from the browser
   (`crypto.randomUUID`).
+- **Runs page.** The timeline shows two runs at a time (the baseline and one
+  chosen run). Export writes the comparison only; there is no import of runs
+  or comparisons yet. Runs are kept in this browser's storage only.
 - **Action matching** pairs the k-th occurrence of each `(action, target)`
   pair; it does not detect reordered routines (a different first target
   shifts every later match).
