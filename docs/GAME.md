@@ -1,0 +1,36 @@
+# Game engine (V5RC Override)
+
+Headless rules for V5RC Override, manual v2.1 (2026-10-08). Code lives in
+`packages/core/src/game/`; data in `packages/core/data/games/override-v2.1.json`
+(rule IDs, numbers and links only; no manual text).
+
+## Field frame
+
+Metres, origin at the bottom-left inside corner seen from the audience;
++x to the right, +y away from the audience, +z up. Positions were transcribed
+from the Appendix A drawings; each list records its drawing.
+
+## Scoring (`override.ts`)
+
+- `evaluateField(state, "autonomous" | "final")` applies SC2–SC6 to a field
+  state given as nesting relations, and explains every Pin Half, Cup and Robot
+  with its rule ID.
+- `autonomousBonus` (SC7), `autonomousWinPoint` (SC8, standard or
+  Worlds-qualifying), and `scoreMatch` for a full Head-to-Head result.
+
+## Match flow (`match.ts`)
+
+`createMatch` / `startMatch` / `stepMatch` run Autonomous 0:15 then Driver
+1:45 (Endgame flag for the last 10 s), then the SC1 scoring delay (5 s, or
+earlier when everything is at rest). Skills matches run one 1:00 period.
+
+## Ranking (`match.ts`)
+
+`rankTeams` totals Win Points, Autonomous Points and Strength of Schedule
+Points (glossary) and sorts by T13; the final random draw uses the seeded
+PRNG, so results repeat for the same seed.
+
+## Zones (`layout.ts`)
+
+`inMidfield`, `quadrantAt`, `autonomousSide`, and `startingFieldState()` for
+the Head-to-Head starting layout.
