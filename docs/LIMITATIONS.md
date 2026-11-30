@@ -209,6 +209,28 @@
   matches run with the correct timing only.
 - **Q&A.** No official Q&A rulings are applied.
 
+## Coding (V5 Python, Step 5 part C1)
+
+- **Interpreter.** Programs run on CPython 3.14 (Pyodide); the V5 Brain runs
+  MicroPython. Code that works here may use features the Brain lacks.
+- **Timing.** APPROXIMATION in `code/v5-bridge.ts`: simulated time advances
+  only inside API calls (`wait`, motor, controller and screen calls). A loop
+  that never calls the API pauses the simulation; one that calls it without
+  `wait` advances one step every 200 calls. A real Brain time-slices threads.
+- **Motor control.** APPROXIMATION: velocity and position loops are a
+  feed-forward plus proportional controller with stated gains
+  (`override-sim.json` "program"), not VEX firmware. Drive motors use a
+  linear DC model (torque = stall × (command − speed/free speed)).
+  Mechanism motors have no simulated load (first-order lag).
+- **Not simulated yet.** Sensors, DriveTrain/SmartDrive, Thread, Event,
+  button callbacks, AI Vision, Pneumatics, SD card, VEXlink, partner
+  controller; they raise a clear `NotImplementedError`.
+- **Battery** reads a fixed 12.8 V and 100 %.
+- **Isolation.** Python needs a cross-origin-isolated page; on static
+  hosting a service worker provides it after one reload (ADR 0005). If the
+  browser blocks it, Python is unavailable on that browser.
+- **Hardware.** Exported programs are not verified on a real robot.
+
 ## Remaining platform and product work
 
 - The desktop platform adapter defines a restricted preload bridge contract;
