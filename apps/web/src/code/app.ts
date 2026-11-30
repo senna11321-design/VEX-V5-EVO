@@ -158,65 +158,113 @@ export async function mountCode(options: CodeOptions) {
   const { root, platform } = options;
   const isolated = typeof crossOriginIsolated === "boolean" && crossOriginIsolated;
   root.innerHTML = `
-  <header class="app-header builder-header">
-    <a class="brand" href="#/">EVO SIMULATOR</a>
-    <h1 class="builder-title">Code (V5 Python)</h1>
-    <div class="builder-actions" role="group" aria-label="Program">
-      <label class="mode-label">Robot <select id="c-robot"><option value="sample">Sample drive base</option><option value="builder">My robot from the builder</option></select></label>
-      <button type="button" id="c-run" class="button primary">Run</button>
-      <button type="button" id="c-match">Run match (0:15 + 1:45)</button>
-      <button type="button" id="c-stop" disabled>Stop</button>
-      <button type="button" id="c-starter">New starter program</button>
+  <div class="vr-page">
+  <header class="vr-toolbar">
+    <a class="vr-brand" href="#/">EVO</a>
+    <h1 class="vr-title">V5 Python</h1>
+    <label class="vr-robot">Robot <select id="c-robot"><option value="sample">Sample drive base</option><option value="builder">My robot from the builder</option></select></label>
+    <div class="vr-actions" role="group" aria-label="Program">
+      <button type="button" id="c-starter">New</button>
       <button type="button" id="c-export">Export .py</button>
-      <button type="button" id="c-copy">Copy program</button>
+      <button type="button" id="c-copy">Copy</button>
     </div>
-    <span id="c-status" role="status">Loading…</span>
+    <span id="c-status" class="vr-status" role="status">Loading…</span>
   </header>
   <div class="code-layout">
-    <section class="code-editor" aria-label="Program editor">
+    <section class="code-editor vr-card" aria-label="Program editor">
+      <div class="vr-card-head"><h2>Program</h2><span class="vr-tag">VEX V5 Python</span></div>
       <div id="c-source" class="code-source"></div>
-      <p id="c-editor-help" class="play-note">Tab indents. To leave the editor with the keyboard, press <kbd>Esc</kbd> then <kbd>Tab</kbd>.</p>
-      <div id="c-errors" role="alert" class="code-errors"></div>
-      <section class="code-export" aria-labelledby="c-export-title">
-        <h2 id="c-export-title">Export for VEXcode V5</h2>
-        <p class="play-note"><strong>Not verified on a real robot.</strong> Paste the program into a VEXcode V5 Python project. Before export it is checked against the MicroPython modules VEX lists for the V5 Brain (MicroPython 1.13, based on Python 3.4).</p>
-        <div id="c-check" aria-live="polite"></div>
+      <p id="c-editor-help" class="vr-hint">Tab indents. To leave the editor with the keyboard, press <kbd>Esc</kbd> then <kbd>Tab</kbd>.</p>
+      <section class="vr-console" aria-labelledby="c-console-title">
+        <h2 id="c-console-title" class="vr-console-title">Console</h2>
+        <div id="c-errors" role="alert" class="code-errors"></div>
+        <section class="code-export" aria-labelledby="c-export-title">
+          <h3 id="c-export-title">Export for VEXcode V5</h3>
+          <p class="play-note"><strong>Not verified on a real robot.</strong> Paste the program into a VEXcode V5 Python project. Before export it is checked against the MicroPython modules VEX lists for the V5 Brain (MicroPython 1.13, based on Python 3.4).</p>
+          <div id="c-check" aria-live="polite"></div>
+        </section>
       </section>
-      <details open><summary>Ports (which device is in which port)</summary><table class="ports"><caption class="visually-hidden">Smart Ports</caption><thead><tr><th scope="col">Device</th><th scope="col">Smart Port</th></tr></thead><tbody id="c-ports"></tbody></table>
-      <table class="ports"><caption class="visually-hidden">3-wire ports</caption><thead><tr><th scope="col">3-wire port</th><th scope="col">Device</th></tr></thead><tbody id="c-3wire"></tbody></table>
-      <p class="play-note">Sensors sit on the robot's front (Bumper, Range Finder) or on a motor's shaft (Potentiometer) until the builder places them.</p><p id="c-port-problems" class="code-errors"></p></details>
     </section>
-    <section class="code-run" aria-label="Robot">
+    <section class="code-run vr-card" aria-label="Playground">
+      <div class="vr-card-head vr-playground-head">
+        <h2>Playground</h2>
+        <div class="vr-run" role="group" aria-label="Run">
+          <button type="button" id="c-run" class="vr-start">▶ Start</button>
+          <button type="button" id="c-stop" class="vr-stop" disabled>■ Stop</button>
+          <button type="button" id="c-match">Run match (0:15 + 1:45)</button>
+        </div>
+      </div>
       <div id="c-view" class="builder-viewport code-viewport" role="img" aria-label="3D view of the robot on the Override field."><p class="viewport-fallback"></p></div>
-      <div class="code-panels">
-        <figure class="brain-panel"><figcaption id="c-brain-caption">Brain screen (touch: click, or focus it and hold Space; arrow keys move the touch point)</figcaption><canvas id="c-brain" width="480" height="240" tabindex="0" role="button" aria-labelledby="c-brain-caption" aria-describedby="c-brain-text c-touch-state"></canvas><ul id="c-brain-text" class="visually-hidden"></ul><p id="c-touch-state" class="play-note">Not touched. Touch point 240, 120.</p></figure>
-        <section class="controller-panel" aria-label="Controller">
-          <h2>Controller</h2>
-          <p class="play-note">Controller screen:</p><pre id="c-controller-screen" class="controller-screen"></pre>
-          <p id="c-controller-state" class="play-note"></p>
+      <p class="vr-match" id="c-match-state"></p>
+      <div class="vr-tabs" role="tablist" aria-label="Robot panels">
+        <button type="button" role="tab" id="c-tab-brain" aria-controls="c-panel-brain" aria-selected="true">Brain</button>
+        <button type="button" role="tab" id="c-tab-controller" aria-controls="c-panel-controller" aria-selected="false" tabindex="-1">Controller</button>
+        <button type="button" role="tab" id="c-tab-record" aria-controls="c-panel-record" aria-selected="false" tabindex="-1">Record</button>
+        <button type="button" role="tab" id="c-tab-devices" aria-controls="c-panel-devices" aria-selected="false" tabindex="-1">Devices</button>
+      </div>
+      <div class="vr-panels">
+        <div role="tabpanel" id="c-panel-brain" aria-labelledby="c-tab-brain">
+          <figure class="brain-panel"><figcaption id="c-brain-caption">Brain screen (touch: click, or focus it and hold Space; arrow keys move the touch point)</figcaption><canvas id="c-brain" width="480" height="240" tabindex="0" role="button" aria-labelledby="c-brain-caption" aria-describedby="c-brain-text c-touch-state"></canvas><ul id="c-brain-text" class="visually-hidden"></ul><p id="c-touch-state" class="play-note">Not touched. Touch point 240, 120.</p></figure>
+        </div>
+        <div role="tabpanel" id="c-panel-controller" aria-labelledby="c-tab-controller" hidden>
+          <section class="controller-panel" aria-label="Controller">
+            <p class="play-note">Controller screen:</p><pre id="c-controller-screen" class="controller-screen"></pre>
+            <p id="c-controller-state" class="play-note"></p>
+            <details><summary>Keyboard controls</summary><ul class="play-help">
+              <li>Left stick: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> (axis 3 / axis 4)</li>
+              <li>Right stick: <kbd>I</kbd><kbd>J</kbd><kbd>K</kbd><kbd>L</kbd> (axis 2 / axis 1)</li>
+              <li>L1 <kbd>Q</kbd>, L2 <kbd>Z</kbd>, R1 <kbd>O</kbd>, R2 <kbd>M</kbd>; A B X Y <kbd>1</kbd>–<kbd>4</kbd>; arrows: arrow keys</li>
+              <li>Keys work when the editor isn't focused (press <kbd>Esc</kbd> in the editor to leave it). A gamepad works any time.</li>
+            </ul></details>
+          </section>
+        </div>
+        <div role="tabpanel" id="c-panel-record" aria-labelledby="c-tab-record" hidden>
           <p><button type="button" id="c-record" aria-pressed="false" aria-describedby="c-record-help">● Record</button> <span id="c-record-state" role="status"></span></p>
           <p id="c-record-help" class="play-note">While your program runs, Record samples the motor commands your driving produces (50 times a second), then turns them into an <code>autonomous()</code> you can insert.</p>
           <div id="c-recorded" hidden>
             <p class="record-warning"><strong>⚠ Warning:</strong> replayed commands drift on a real robot (battery level, wheel slip, field differences). Readable steps with a SmartDrive (Inertial heading) drift less.</p>
-            <div class="builder-actions" role="group" aria-label="Recorded driving">
+            <div class="vr-actions" role="group" aria-label="Recorded driving">
               <button type="button" id="c-insert-exact">Insert exact replay</button>
               <button type="button" id="c-insert-steps">Insert readable steps</button>
             </div>
             <details><summary>Preview the generated code</summary><pre id="c-recorded-steps" class="code-preview" tabindex="0" aria-label="Readable steps"></pre><pre id="c-recorded-exact" class="code-preview" tabindex="0" aria-label="Exact replay"></pre></details>
           </div>
-          <details><summary>Keyboard controls</summary><ul class="play-help">
-            <li>Left stick: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> (axis 3 / axis 4)</li>
-            <li>Right stick: <kbd>I</kbd><kbd>J</kbd><kbd>K</kbd><kbd>L</kbd> (axis 2 / axis 1)</li>
-            <li>L1 <kbd>Q</kbd>, L2 <kbd>Z</kbd>, R1 <kbd>O</kbd>, R2 <kbd>M</kbd>; A B X Y <kbd>1</kbd>–<kbd>4</kbd>; arrows: arrow keys</li>
-            <li>Keys work when the editor isn't focused (press <kbd>Esc</kbd> in the editor to leave it). A gamepad works any time.</li>
-          </ul></details>
-        </section>
+        </div>
+        <div role="tabpanel" id="c-panel-devices" aria-labelledby="c-tab-devices" hidden>
+          <table class="ports"><caption class="visually-hidden">Smart Ports</caption><thead><tr><th scope="col">Device</th><th scope="col">Smart Port</th></tr></thead><tbody id="c-ports"></tbody></table>
+          <table class="ports"><caption class="visually-hidden">3-wire ports</caption><thead><tr><th scope="col">3-wire port</th><th scope="col">Device</th></tr></thead><tbody id="c-3wire"></tbody></table>
+          <p class="play-note">Sensors sit on the robot's front (Bumper, Range Finder) or on a motor's shaft (Potentiometer) until the builder places them.</p><p id="c-port-problems" class="code-errors"></p>
+        </div>
       </div>
-      <p class="play-note" id="c-match-state"></p>
     </section>
+  </div>
   </div>`;
   const $ = <T extends HTMLElement>(selector: string) => root.querySelector<T>(selector)!;
   const setStatus = (text: string) => { $("#c-status").textContent = text; };
+
+  // Robot panel tabs (WAI-ARIA tabs pattern: arrow keys, Home and End move between tabs).
+  const tabs = [...root.querySelectorAll<HTMLButtonElement>('.vr-tabs [role="tab"]')];
+  const selectTab = (tab: HTMLButtonElement) => {
+    for (const t of tabs) {
+      const on = t === tab;
+      t.setAttribute("aria-selected", String(on));
+      t.tabIndex = on ? 0 : -1;
+      $(`#${t.getAttribute("aria-controls")!}`).hidden = !on;
+    }
+  };
+  for (const tab of tabs) {
+    tab.addEventListener("click", () => selectTab(tab));
+    tab.addEventListener("keydown", (event) => {
+      const i = tabs.indexOf(tab);
+      const next = event.key === "ArrowRight" ? tabs[(i + 1) % tabs.length] : event.key === "ArrowLeft" ? tabs[(i - 1 + tabs.length) % tabs.length] : event.key === "Home" ? tabs[0] : event.key === "End" ? tabs[tabs.length - 1] : undefined;
+      if (next === undefined) return;
+      event.preventDefault();
+      // Keep the arrow keys from also driving the virtual controller.
+      event.stopPropagation();
+      selectTab(next);
+      next.focus();
+    });
+  }
 
   let assembly: RobotAssembly = sampleRobot();
   let spec = driveSpecFromAssembly(assembly);

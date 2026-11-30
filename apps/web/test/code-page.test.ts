@@ -85,6 +85,25 @@ describe("Code page", () => {
     handle.dispose();
   });
 
+  it("switches the playground tabs by click and arrow keys, without moving the Controller", async () => {
+    document.body.innerHTML = `<main id="app"></main>`;
+    const root = document.querySelector<HTMLElement>("#app")!;
+    const handle = await mountCode({ root, platform: platform() });
+    const tab = (id: string) => root.querySelector<HTMLButtonElement>(`#c-tab-${id}`)!;
+    const shown = () => [...root.querySelectorAll<HTMLElement>('[role="tabpanel"]')].filter((p) => !p.hidden).map((p) => p.id);
+    expect(shown()).toEqual(["c-panel-brain"]);
+    tab("devices").click();
+    expect(shown()).toEqual(["c-panel-devices"]);
+    expect(tab("devices").getAttribute("aria-selected")).toBe("true");
+    expect(tab("brain").tabIndex).toBe(-1);
+    tab("devices").dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+    expect(shown()).toEqual(["c-panel-brain"]);
+    expect(document.activeElement).toBe(tab("brain"));
+    // The arrow key switched tabs; it did not press the Controller's Right button.
+    expect(root.querySelector("#c-controller-state")!.textContent).not.toMatch(/Right/);
+    handle.dispose();
+  });
+
   it("assigns sensors in the Ports table and touches the Brain screen from the keyboard", async () => {
     document.body.innerHTML = `<main id="app"></main>`;
     const root = document.querySelector<HTMLElement>("#app")!;
