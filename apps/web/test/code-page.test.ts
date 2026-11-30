@@ -70,4 +70,39 @@ describe("Code page", () => {
     expect(root.querySelector("#c-port-problems")!.textContent).toMatch(/Port 1 is used by/);
     handle.dispose();
   });
+
+  it("saves the finished run through the StoragePort when Save run is pressed", async () => {
+    const { RunRecorder } = await import("@evo/core");
+    const { listRuns } = await import("../src/runs/store.js");
+    const run = new RunRecorder({ id: "code-run", label: "Program 10:00:00", kind: "program", robot: { assemblyId: "sample", assemblyName: "Sample", hash: "h" }, seed: 0 }).finish({ duration_ms: 1000, completed: true, createdAt: "2026-12-01T10:00:00.000Z" });
+    // A stand-in worker: answers init with "ready" and lets the test send "done".
+    const listeners: ((event: MessageEvent) => void)[] = [];
+    const fake = {
+      addEventListener: (_: string, listener: (event: MessageEvent) => void) => { listeners.push(listener); },
+      postMessage: (message: { type: string }) => { if (message.type === "init") queueMicrotask(() => listeners.forEach((l) => l({ data: { type: "ready" } } as MessageEvent))); },
+      terminate: () => undefined,
+    } as unknown as Worker;
+    const isolated = Object.getOwnPropertyDescriptor(globalThis, "crossOriginIsolated");
+    Object.defineProperty(globalThis, "crossOriginIsolated", { value: true, configurable: true });
+    try {
+      const values = new Map<string, string>();
+      document.body.innerHTML = `<main id="app"></main>`;
+      const root = document.querySelector<HTMLElement>("#app")!;
+      const handle = await mountCode({ root, platform: platform(values), createWorker: () => fake });
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      const save = root.querySelector<HTMLButtonElement>("#c-save-run")!;
+      expect(save.disabled).toBe(true);
+      listeners.forEach((l) => l({ data: { type: "done", result: { status: "finished" }, run } } as MessageEvent));
+      expect(save.disabled).toBe(false);
+      save.click();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      expect((await listRuns(platform(values).storage)).runs).toEqual([run]);
+      expect(root.querySelector("#c-status")!.textContent).toBe("Run saved: Program 10:00:00, complete, 1.00 s. Compare it on the Runs page.");
+      expect(save.disabled).toBe(true);
+      handle.dispose();
+    } finally {
+      if (isolated === undefined) delete (globalThis as { crossOriginIsolated?: boolean }).crossOriginIsolated;
+      else Object.defineProperty(globalThis, "crossOriginIsolated", isolated);
+    }
+  });
 });

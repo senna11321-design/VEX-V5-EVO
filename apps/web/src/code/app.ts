@@ -1,9 +1,11 @@
-import { CONTROLLER_BUTTONS, driveSpecFromAssembly, loadRobotAssembly, sampleRobot, type PortMap, type RobotAssembly, type RobotDriveSpec, type ScreenOp } from "@evo/core";
+import { CONTROLLER_BUTTONS, driveSpecFromAssembly, loadRobotAssembly, sampleRobot, type PortMap, type RobotAssembly, type RobotDriveSpec, type RunRecord, type ScreenOp } from "@evo/core";
 import type { PlatformServices } from "@evo/platform";
 import { BUILDER_AUTOSAVE_KEY } from "../builder/app.js";
+import { saveRun } from "../runs/store.js";
 import type { FieldView, ViewRobot } from "../play/field-view.js";
 import { CONTROL, REASON, type FromWorker, type ToWorker } from "./protocol.js";
 
+const MS_PER_S = 1000;
 export const PROGRAM_KEY = "evo.code.program.v1";
 export const PORTS_KEY = "evo.code.ports.v1";
 
@@ -111,6 +113,8 @@ export async function mountCode(options: CodeOptions) {
       <button type="button" id="c-match">Run match (0:15 + 1:45)</button>
       <button type="button" id="c-stop" disabled>Stop</button>
       <button type="button" id="c-starter">New starter program</button>
+      <button type="button" id="c-save-run" disabled>Save run</button>
+      <a href="#/runs" class="button secondary">Compare runs</a>
     </div>
     <span id="c-status" role="status">Loading…</span>
   </header>
@@ -148,6 +152,8 @@ export async function mountCode(options: CodeOptions) {
   let assignment: PortAssignment = defaultPorts(spec);
   let view: FieldView | null = null;
   let worker: Worker | null = null;
+  /** The last finished run (Delta System), until it is saved or a new run starts. */
+  let lastRun: RunRecord | null = null;
   let ready = false;
   const control = isolated ? new Int32Array(new SharedArrayBuffer(CONTROL.length * 4)) : new Int32Array(CONTROL.length);
   const interrupt = isolated ? new Uint8Array(new SharedArrayBuffer(1)) : new Uint8Array(1);
@@ -275,6 +281,8 @@ export async function mountCode(options: CodeOptions) {
       }
       if (m.type === "done") {
         $<HTMLButtonElement>("#c-stop").disabled = true;
+        lastRun = m.run ?? null;
+        $<HTMLButtonElement>("#c-save-run").disabled = lastRun === null;
         const r = m.result;
         $("#c-errors").textContent = r.status === "error" ? `${r.error.line === undefined ? "" : `Line ${r.error.line}: `}${r.error.message}` : "";
         if (r.status === "error" && r.error.line !== undefined) {
@@ -295,6 +303,8 @@ export async function mountCode(options: CodeOptions) {
     if (worker === null || !ready) { setStatus("Python is still starting."); return; }
     $("#c-errors").textContent = "";
     $<HTMLButtonElement>("#c-stop").disabled = false;
+    lastRun = null;
+    $<HTMLButtonElement>("#c-save-run").disabled = true;
     setStatus(mode === "match" ? "Match running: autonomous first." : "Running.");
     worker.postMessage({ type: "run", code: source.value, mode } satisfies ToWorker);
   };
@@ -307,6 +317,17 @@ export async function mountCode(options: CodeOptions) {
       Atomics.store(control, CONTROL.reason, REASON.stop);
       interrupt[0] = 2;
       setStatus("Stopping…");
+    }
+    if (id === "c-save-run" && lastRun !== null) {
+      const record = lastRun;
+      void saveRun(platform.storage, record).then(
+        () => {
+          lastRun = null;
+          $<HTMLButtonElement>("#c-save-run").disabled = true;
+          setStatus(`Run saved: ${record.label}, ${record.completed ? "complete" : "incomplete"}, ${(record.duration_ms / MS_PER_S).toFixed(2)} s. Compare it on the Runs page.`);
+        },
+        (error: unknown) => setStatus(`The run could not be saved (${error instanceof Error ? error.message : "storage error"}). Free some browser storage and try again.`),
+      );
     }
     if (id === "c-starter") {
       source.value = starterProgram(spec, assignment);
