@@ -1,0 +1,210 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://evo-simulator.invalid/schemas/mechanism.schema.json",
+  "title": "EVO mechanism definitions, schema version 1",
+  "description": "Parameter ranges and requirements for generated mechanism sub-assemblies (packages/core/data/mechanisms/mechanisms.json). Units: SI, or holes/count as stated per parameter.",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "id",
+    "note",
+    "definitions"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "id": {
+      "type": "string"
+    },
+    "note": {
+      "type": "string"
+    },
+    "definitions": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/definition"
+      }
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "param": {
+      "type": "object",
+      "required": [
+        "name",
+        "label",
+        "type",
+        "default"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1
+        },
+        "type": {
+          "enum": [
+            "integer",
+            "number",
+            "enum"
+          ]
+        },
+        "unit": {
+          "type": "string"
+        },
+        "min": {
+          "type": "number"
+        },
+        "max": {
+          "type": "number"
+        },
+        "step": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "options": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "boolean"
+              }
+            ]
+          }
+        },
+        "default": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "boolean"
+            }
+          ]
+        },
+        "note": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "definition": {
+      "type": "object",
+      "required": [
+        "schemaVersion",
+        "id",
+        "version",
+        "kind",
+        "name",
+        "kitLegality",
+        "available",
+        "description",
+        "params",
+        "requires"
+      ],
+      "properties": {
+        "schemaVersion": {
+          "const": 1
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^evo\\.mech\\.[a-z0-9-]+$"
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "kind": {
+          "enum": [
+            "basic-arm",
+            "flipper",
+            "lift",
+            "pneumatic-actuator",
+            "elastic-actuator",
+            "intake",
+            "bumper-brace"
+          ]
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kitLegality": {
+          "enum": [
+            "base-kit",
+            "pneumatics-addon",
+            "custom"
+          ]
+        },
+        "available": {
+          "type": "boolean"
+        },
+        "unavailableReason": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "params": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/param"
+          }
+        },
+        "requires": {
+          "type": "object",
+          "required": [
+            "mount"
+          ],
+          "properties": {
+            "mount": {
+              "const": "plate-holes"
+            },
+            "holesInRow": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "motors": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "pneumatics": {
+              "type": "object",
+              "required": [
+                "cylinders",
+                "tanks"
+              ],
+              "properties": {
+                "cylinders": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "tanks": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}
