@@ -34,3 +34,13 @@ PRNG, so results repeat for the same seed.
 
 `inMidfield`, `quadrantAt`, `autonomousSide`, and `startingFieldState()` for
 the Head-to-Head starting layout.
+
+## Playable field (`field-sim.ts`, web `#/play`)
+
+`OverrideFieldSim` runs the field in Rapier at 240 Hz: walls, Goals, Loaders,
+the 73 starting Pins and Cups, and robots built from builder assemblies
+(`driveSpecFromAssembly`). `fieldState()` feeds the scoring engine and
+`snapshot()` feeds the 3D view. The web page runs the match clock, drives the
+red robot from the keyboard or a gamepad (through the platform input port),
+and shows the live score with a reason for every point. Simplifications are
+listed in `LIMITATIONS.md` ("Playable field").
