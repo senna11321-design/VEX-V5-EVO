@@ -2,6 +2,9 @@ import { CONTROLLER_BUTTONS, driveSpecFromAssembly, loadRobotAssembly, sampleRob
 import type { PlatformServices } from "@evo/platform";
 import { BUILDER_AUTOSAVE_KEY } from "../builder/app.js";
 import type { FieldView, ViewRobot } from "../play/field-view.js";
+import { exactReplay, readableSteps, type Recording } from "@evo/core";
+import { createEditor, replaceFunction } from "./editor.js";
+import { checkMicroPython, type CheckIssue } from "./micropython-check.js";
 import { CONTROL, REASON, type FromWorker, type ToWorker } from "./protocol.js";
 
 export const PROGRAM_KEY = "evo.code.program.v1";
@@ -164,14 +167,21 @@ export async function mountCode(options: CodeOptions) {
       <button type="button" id="c-match">Run match (0:15 + 1:45)</button>
       <button type="button" id="c-stop" disabled>Stop</button>
       <button type="button" id="c-starter">New starter program</button>
+      <button type="button" id="c-export">Export .py</button>
+      <button type="button" id="c-copy">Copy program</button>
     </div>
     <span id="c-status" role="status">Loading…</span>
   </header>
   <div class="code-layout">
     <section class="code-editor" aria-label="Program editor">
-      <label for="c-source" class="visually-hidden">Python program</label>
-      <textarea id="c-source" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+      <div id="c-source" class="code-source"></div>
+      <p id="c-editor-help" class="play-note">Tab indents. To leave the editor with the keyboard, press <kbd>Esc</kbd> then <kbd>Tab</kbd>.</p>
       <div id="c-errors" role="alert" class="code-errors"></div>
+      <section class="code-export" aria-labelledby="c-export-title">
+        <h2 id="c-export-title">Export for VEXcode V5</h2>
+        <p class="play-note"><strong>Not verified on a real robot.</strong> Paste the program into a VEXcode V5 Python project. Before export it is checked against the MicroPython modules VEX lists for the V5 Brain (MicroPython 1.13, based on Python 3.4).</p>
+        <div id="c-check" aria-live="polite"></div>
+      </section>
       <details open><summary>Ports (which device is in which port)</summary><table class="ports"><caption class="visually-hidden">Smart Ports</caption><thead><tr><th scope="col">Device</th><th scope="col">Smart Port</th></tr></thead><tbody id="c-ports"></tbody></table>
       <table class="ports"><caption class="visually-hidden">3-wire ports</caption><thead><tr><th scope="col">3-wire port</th><th scope="col">Device</th></tr></thead><tbody id="c-3wire"></tbody></table>
       <p class="play-note">Sensors sit on the robot's front (Bumper, Range Finder) or on a motor's shaft (Potentiometer) until the builder places them.</p><p id="c-port-problems" class="code-errors"></p></details>
@@ -184,6 +194,16 @@ export async function mountCode(options: CodeOptions) {
           <h2>Controller</h2>
           <p class="play-note">Controller screen:</p><pre id="c-controller-screen" class="controller-screen"></pre>
           <p id="c-controller-state" class="play-note"></p>
+          <p><button type="button" id="c-record" aria-pressed="false" aria-describedby="c-record-help">● Record</button> <span id="c-record-state" role="status"></span></p>
+          <p id="c-record-help" class="play-note">While your program runs, Record samples the motor commands your driving produces (50 times a second), then turns them into an <code>autonomous()</code> you can insert.</p>
+          <div id="c-recorded" hidden>
+            <p class="record-warning"><strong>⚠ Warning:</strong> replayed commands drift on a real robot (battery level, wheel slip, field differences). Readable steps with a SmartDrive (Inertial heading) drift less.</p>
+            <div class="builder-actions" role="group" aria-label="Recorded driving">
+              <button type="button" id="c-insert-exact">Insert exact replay</button>
+              <button type="button" id="c-insert-steps">Insert readable steps</button>
+            </div>
+            <details><summary>Preview the generated code</summary><pre id="c-recorded-steps" class="code-preview" tabindex="0" aria-label="Readable steps"></pre><pre id="c-recorded-exact" class="code-preview" tabindex="0" aria-label="Exact replay"></pre></details>
+          </div>
           <details><summary>Keyboard controls</summary><ul class="play-help">
             <li>Left stick: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> (axis 3 / axis 4)</li>
             <li>Right stick: <kbd>I</kbd><kbd>J</kbd><kbd>K</kbd><kbd>L</kbd> (axis 2 / axis 1)</li>
@@ -208,22 +228,89 @@ export async function mountCode(options: CodeOptions) {
   const control = isolated ? new Int32Array(new SharedArrayBuffer(CONTROL.length * 4)) : new Int32Array(CONTROL.length);
   const interrupt = isolated ? new Uint8Array(new SharedArrayBuffer(1)) : new Uint8Array(1);
 
-  const source = $<HTMLTextAreaElement>("#c-source");
-  source.value = (await platform.storage.read(PROGRAM_KEY)) ?? starterProgram(spec, assignment, sensors);
   let saveTimer: ReturnType<typeof setTimeout> | undefined;
-  source.addEventListener("input", () => {
-    clearTimeout(saveTimer);
-    saveTimer = setTimeout(() => void platform.storage.write(PROGRAM_KEY, source.value), 400);
+  const editor = createEditor($("#c-source"), (await platform.storage.read(PROGRAM_KEY)) ?? starterProgram(spec, assignment, sensors), {
+    label: "Python program",
+    describedBy: "c-editor-help",
+    onChange: (text) => {
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(() => void platform.storage.write(PROGRAM_KEY, text), 400);
+    },
   });
-  source.addEventListener("keydown", (event) => {
-    if (event.key === "Tab" && !event.shiftKey) {
-      // Indent with four spaces; Esc then Tab leaves the editor (keyboard users are never trapped).
-      event.preventDefault();
-      const { selectionStart: a, selectionEnd: b } = source;
-      source.setRangeText("    ", a, b, "end");
+  const setProgram = (text: string) => {
+    editor.set(text);
+    void platform.storage.write(PROGRAM_KEY, text);
+  };
+
+  // ---------- export (MicroPython check) ----------
+  const showCheck = (issues: readonly CheckIssue[], action: string) => {
+    const errors = issues.filter((i) => i.severity === "error").length;
+    const summary = issues.length === 0 ? `${action} No MicroPython problems found.` : `${action} ${errors} error${errors === 1 ? "" : "s"} and ${issues.length - errors} warning${issues.length - errors === 1 ? "" : "s"} for the V5 Brain:`;
+    $("#c-check").innerHTML = `<p>${esc(summary)}</p>${issues.length === 0 ? "" : `<ul class="check-list">${issues.map((i) => `<li><strong>${i.severity === "error" ? "Error" : "Warning"}</strong>, line ${i.line}: ${esc(i.message)}</li>`).join("")}</ul>`}`;
+  };
+  const exportProgram = async () => {
+    const text = editor.get();
+    const issues = checkMicroPython(text);
+    await platform.files.save({ suggestedName: "evo-program.py", mimeType: "text/x-python", bytes: new TextEncoder().encode(text) });
+    showCheck(issues, "Exported evo-program.py.");
+  };
+  const copyProgram = async () => {
+    const text = editor.get();
+    const issues = checkMicroPython(text);
+    try {
+      if (typeof navigator === "undefined" || navigator.clipboard === undefined) throw new Error("no clipboard");
+      await navigator.clipboard.writeText(text);
+      showCheck(issues, "Copied the program.");
+    } catch {
+      showCheck(issues, "This browser did not allow copying; use Export .py instead.");
     }
-    if (event.key === "Escape") source.blur();
-  });
+  };
+
+  // ---------- record → code ----------
+  let running = false;
+  let recording: Recording | null = null;
+  const setRecording = (on: boolean) => {
+    Atomics.store(control, CONTROL.record, on ? 1 : 0);
+    const button = $<HTMLButtonElement>("#c-record");
+    button.setAttribute("aria-pressed", String(on));
+    button.textContent = on ? "■ Stop recording" : "● Record";
+    $("#c-record-state").textContent = on ? "Recording…" : "";
+  };
+  /** The program's own variable names for mechanism motors, when it uses the starter names. */
+  const mechanismNames = (rec: Recording): Record<number, string> => {
+    const text = editor.get();
+    const names: Record<number, string> = {};
+    for (const m of rec.motors) {
+      const found = new RegExp(`^(\\w+)\\s*=\\s*Motor\\(Ports\\.PORT${m.port}\\b`, "m").exec(text);
+      if (found !== null) names[m.port] = found[1]!;
+    }
+    return names;
+  };
+  const generated = () => {
+    if (recording === null) return null;
+    const geometry = drivetrainGeometry(spec);
+    return {
+      exact: exactReplay(recording),
+      steps: readableSteps(recording, { trackWidth_mm: geometry?.trackWidth_mm ?? 1, motorNames: mechanismNames(recording) }),
+    };
+  };
+  const showRecording = (rec: Recording) => {
+    recording = rec;
+    setRecording(false);
+    const code = generated()!;
+    $("#c-recorded").hidden = false;
+    $("#c-recorded-steps").textContent = code.steps;
+    $("#c-recorded-exact").textContent = code.exact;
+    $("#c-record-state").textContent = `Recorded ${(rec.samples.length * rec.period_ms / 1000).toFixed(1)} s (${rec.samples.length} samples). Insert it as autonomous() below.`;
+  };
+  const insertRecording = (kind: "exact" | "steps") => {
+    const code = generated();
+    if (code === null) return;
+    const text = editor.get();
+    setProgram(replaceFunction(text, "autonomous", code[kind]));
+    const needsDrivetrain = kind === "steps" && !/^drivetrain\s*=/m.test(text);
+    $("#c-record-state").textContent = `Inserted ${kind === "exact" ? "the exact replay" : "readable steps"} as autonomous().${needsDrivetrain ? " Readable steps use `drivetrain`: press New starter program or define one." : ""}`;
+  };
 
   const renderPorts = () => {
     const motors = spec.motors ?? [];
@@ -349,7 +436,7 @@ export async function mountCode(options: CodeOptions) {
   };
   const onKey = (event: KeyboardEvent, down: boolean) => {
     const target = event.target as HTMLElement | null;
-    if (target !== null && ["INPUT", "SELECT", "TEXTAREA"].includes(target.tagName)) return;
+    if (target !== null && (["INPUT", "SELECT", "TEXTAREA"].includes(target.tagName) || target.isContentEditable)) return;
     const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
     if (KEYS[key] === undefined) return;
     event.preventDefault();
@@ -429,15 +516,14 @@ export async function mountCode(options: CodeOptions) {
         if (m.controllerScreen.rumble !== null) setStatus(`Controller rumble: ${m.controllerScreen.rumble}`);
         $("#c-match-state").textContent = m.phase === "free" ? `Running · ${m.time_s.toFixed(1)} s · red ${m.score.red}, blue ${m.score.blue}` : `${m.phase} · ${Math.ceil(m.timeLeft_s)} s left · red ${m.score.red}, blue ${m.score.blue}`;
       }
+      if (m.type === "recording") showRecording(m.recording);
       if (m.type === "done") {
+        running = false;
+        setRecording(false);
         $<HTMLButtonElement>("#c-stop").disabled = true;
         const r = m.result;
         $("#c-errors").textContent = r.status === "error" ? `${r.error.line === undefined ? "" : `Line ${r.error.line}: `}${r.error.message}` : "";
-        if (r.status === "error" && r.error.line !== undefined) {
-          const lines = source.value.split("\n");
-          const start = lines.slice(0, r.error.line - 1).join("\n").length + (r.error.line > 1 ? 1 : 0);
-          source.setSelectionRange(start, start + (lines[r.error.line - 1]?.length ?? 0));
-        }
+        if (r.status === "error" && r.error.line !== undefined) editor.selectLine(r.error.line);
         setStatus(r.status === "error" ? "The program stopped with an error." : r.status === "stopped" ? "Stopped." : m.final !== undefined ? `Match over: red ${m.final.red}, blue ${m.final.blue}. ${m.final.summary}` : "Program finished.");
       }
     });
@@ -452,7 +538,8 @@ export async function mountCode(options: CodeOptions) {
     $("#c-errors").textContent = "";
     $<HTMLButtonElement>("#c-stop").disabled = false;
     setStatus(mode === "match" ? "Match running: autonomous first." : "Running.");
-    worker.postMessage({ type: "run", code: source.value, mode } satisfies ToWorker);
+    running = true;
+    worker.postMessage({ type: "run", code: editor.get(), mode } satisfies ToWorker);
   };
 
   root.addEventListener("click", (event) => {
@@ -464,10 +551,16 @@ export async function mountCode(options: CodeOptions) {
       interrupt[0] = 2;
       setStatus("Stopping…");
     }
-    if (id === "c-starter") {
-      source.value = starterProgram(spec, assignment, sensors);
-      void platform.storage.write(PROGRAM_KEY, source.value);
+    if (id === "c-starter") setProgram(starterProgram(spec, assignment, sensors));
+    if (id === "c-export") void exportProgram();
+    if (id === "c-copy") void copyProgram();
+    if (id === "c-record") {
+      const on = Atomics.load(control, CONTROL.record) !== 1;
+      if (on && !running) { $("#c-record-state").textContent = "Run your program first, then record while you drive."; return; }
+      setRecording(on);
     }
+    if (id === "c-insert-exact") insertRecording("exact");
+    if (id === "c-insert-steps") insertRecording("steps");
   });
   root.addEventListener("change", (event) => {
     const target = event.target as HTMLSelectElement;
@@ -516,6 +609,11 @@ export async function mountCode(options: CodeOptions) {
       window.removeEventListener("keyup", keyup);
       worker?.terminate();
       view?.dispose();
+      editor.destroy();
     },
+    /** The editor's program text. */
+    get program() { return editor.get(); },
+    /** For tests: show a recording as if the worker had sent it. */
+    receiveRecording(rec: Recording) { showRecording(rec); },
   };
 }

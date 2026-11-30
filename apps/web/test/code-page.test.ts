@@ -3,15 +3,19 @@ import axe from "axe-core";
 import { driveSpecFromAssembly, sampleRobot } from "@evo/core";
 import type { PlatformServices } from "@evo/platform";
 import { describe, expect, it } from "vitest";
+import type { Recording } from "@evo/core";
+import { replaceFunction } from "../src/code/editor.js";
 import { defaultPorts, drivetrainGeometry, MIN_PRESS_MS, mountCode, portProblems, PROGRAM_KEY, SENSORS_KEY, starterProgram } from "../src/code/app.js";
 
 const spec = driveSpecFromAssembly(sampleRobot());
+
+const saved: { name: string; text: string }[] = [];
 
 function platform(values = new Map<string, string>()): PlatformServices {
   return {
     storage: { read: async (key) => values.get(key) ?? null, write: async (key, value) => { values.set(key, value); }, remove: async (key) => { values.delete(key); } },
     input: { readGamepads: async () => [] },
-    files: { open: async () => null, save: async () => undefined },
+    files: { open: async () => null, save: async (request) => { saved.push({ name: request.suggestedName, text: new TextDecoder().decode(request.bytes) }); } },
   };
 }
 
@@ -63,7 +67,12 @@ describe("Code page", () => {
     document.body.innerHTML = `<main id="app"></main>`;
     const root = document.querySelector<HTMLElement>("#app")!;
     const handle = await mountCode({ root, platform: platform() });
-    expect(root.querySelector<HTMLTextAreaElement>("#c-source")!.value).toContain("def driver_control():");
+    expect(handle.program).toContain("def driver_control():");
+    // The CodeMirror editor is labelled and points at its keyboard help (Esc then Tab leaves it).
+    const content = root.querySelector<HTMLElement>("#c-source .cm-content")!;
+    expect(content.getAttribute("aria-label")).toBe("Python program");
+    expect(content.getAttribute("aria-describedby")).toBe("c-editor-help");
+    expect(root.querySelector("#c-editor-help")!.textContent).toMatch(/Esc then Tab/);
     // Without a worker, Python is reported unavailable rather than failing silently.
     expect(root.querySelector("#c-status")!.textContent).toMatch(/Python/);
     window.dispatchEvent(new KeyboardEvent("keydown", { key: "w" }));
@@ -111,11 +120,74 @@ describe("Code page", () => {
     const root = document.querySelector<HTMLElement>("#app")!;
     const values = new Map([[PROGRAM_KEY, "from vex import *\n"]]);
     const handle = await mountCode({ root, platform: platform(values) });
-    expect(root.querySelector<HTMLTextAreaElement>("#c-source")!.value).toBe("from vex import *\n");
+    expect(handle.program).toBe("from vex import *\n");
     const select = root.querySelector<HTMLSelectElement>('select[data-motor="motor-lift"]')!;
     select.value = "1";
     select.dispatchEvent(new Event("change", { bubbles: true }));
     expect(root.querySelector("#c-port-problems")!.textContent).toMatch(/Port 1 is used by/);
     handle.dispose();
+  });
+
+  it("exports the program as .py with the MicroPython check, and copies it", async () => {
+    document.body.innerHTML = `<main id="app"></main>`;
+    const root = document.querySelector<HTMLElement>("#app")!;
+    const values = new Map([[PROGRAM_KEY, "from vex import *\nimport time\nprint(f\"{1}\")\n"]]);
+    const handle = await mountCode({ root, platform: platform(values) });
+    saved.length = 0;
+    root.querySelector<HTMLButtonElement>("#c-export")!.click();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(saved).toEqual([{ name: "evo-program.py", text: "from vex import *\nimport time\nprint(f\"{1}\")\n" }]);
+    const check = root.querySelector("#c-check")!.textContent!;
+    expect(check).toMatch(/Exported evo-program\.py\. 1 error and 1 warning for the V5 Brain/);
+    expect(check).toMatch(/Error, line 2: "time" is not in the MicroPython modules VEX lists for the V5 Brain; use "utime" instead\./);
+    expect(root.querySelector(".code-export")!.textContent).toMatch(/Not verified on a real robot/);
+    // Clipboard: the app copies with navigator.clipboard when the browser allows it.
+    const copied: string[] = [];
+    Object.defineProperty(navigator, "clipboard", { value: { writeText: async (t: string) => { copied.push(t); } }, configurable: true });
+    root.querySelector<HTMLButtonElement>("#c-copy")!.click();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(copied).toEqual([handle.program]);
+    expect(root.querySelector("#c-check")!.textContent).toMatch(/^Copied the program\./);
+    handle.dispose();
+  });
+
+  it("asks to run first before recording, then inserts a recording as autonomous() with a drift warning", async () => {
+    document.body.innerHTML = `<main id="app"></main>`;
+    const root = document.querySelector<HTMLElement>("#app")!;
+    const handle = await mountCode({ root, platform: platform() });
+    const record = root.querySelector<HTMLButtonElement>("#c-record")!;
+    record.click();
+    expect(root.querySelector("#c-record-state")!.textContent).toBe("Run your program first, then record while you drive.");
+    expect(record.getAttribute("aria-pressed")).toBe("false");
+    // A short recording: the lift (port 5) at 50 % for 0.1 s, then braked.
+    const rec: Recording = {
+      period_ms: 20,
+      motors: [{ port: 5, reverse: false, drive: false }],
+      samples: Array.from({ length: 10 }, (_, i) => ({ t_ms: i * 20, commands: { 5: i < 5 ? 50 : "brake" }, angles_deg: { 5: Math.min(i, 5) * 10 }, pose: { x_m: 0.35, y_m: 0.9, heading_rad: 0 }, controller: { axes: [0, 0, 0, 0], buttons: [] } })),
+    };
+    handle.receiveRecording(rec);
+    expect(root.querySelector<HTMLElement>("#c-recorded")!.hidden).toBe(false);
+    expect(root.querySelector(".record-warning")!.textContent).toMatch(/Warning: replayed commands drift on a real robot/);
+    root.querySelector<HTMLButtonElement>("#c-insert-steps")!.click();
+    // The starter program names the lift motor_lift, so the readable step uses that name.
+    expect(handle.program).toMatch(/def autonomous\(\):\n {4}# Readable steps[\s\S]* {4}motor_lift\.spin_for\(FORWARD, 50, DEGREES, 50, PERCENT\)\n\n\ndef driver_control/);
+    root.querySelector<HTMLButtonElement>("#c-insert-exact")!.click();
+    expect(handle.program).toContain("    replay_port5.spin(FORWARD, 50, PERCENT)\n    wait(100, MSEC)\n    replay_port5.stop(BRAKE)\n    wait(100, MSEC)");
+    expect(handle.program.match(/^def autonomous/gm)).toHaveLength(1);
+    const result = await axe.run(root, { resultTypes: ["violations"] });
+    expect(result.violations.map((v) => v.id)).toEqual([]);
+    handle.dispose();
+  });
+});
+
+describe("replaceFunction", () => {
+  it("replaces a top-level function and keeps what follows", () => {
+    const src = "a = 1\n\ndef autonomous():\n    x = 1\n\n    y = 2\n\n\ndef other():\n    pass\n";
+    expect(replaceFunction(src, "autonomous", "def autonomous():\n    pass\n")).toBe("a = 1\n\ndef autonomous():\n    pass\n\n\ndef other():\n    pass\n");
+  });
+
+  it("adds the function before Competition(...) or at the end", () => {
+    expect(replaceFunction("x = 1\ncomp = Competition(d, a)\n", "autonomous", "def autonomous():\n    pass")).toBe("x = 1\ndef autonomous():\n    pass\n\n\ncomp = Competition(d, a)\n");
+    expect(replaceFunction("x = 1\n", "autonomous", "def autonomous():\n    pass")).toBe("x = 1\n\n\ndef autonomous():\n    pass\n");
   });
 });

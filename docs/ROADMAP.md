@@ -280,10 +280,13 @@ See [`LIMITATIONS.md`](./LIMITATIONS.md):
   Inertial Sensor and 3-wire ports; the Brain panel takes clicks and keyboard
   touches.
 
+- **C3:** Record → code (exact replay and readable steps), `.py` export and
+  copy with the MicroPython check, CodeMirror 6 editor (ADR 0006).
+
 ### Next three tasks
 
-1. C3: Record → code (exact replay and readable steps), `.py` export and copy
-   with the MicroPython check, and the CodeMirror editor.
+1. Owner: test an exported program on a real V5 Brain (VEXcode V5 Python) and
+   report what fails, so the MicroPython check and the API can be corrected.
 2. Owner: measure the placeholder sensor values (Inertial noise and drift,
    Range Finder range and noise) and confirm what the Brain returns for an
    out-of-range Range Finder.

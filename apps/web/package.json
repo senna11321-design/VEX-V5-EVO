@@ -4,8 +4,12 @@
   "private": true,
   "type": "module",
   "dependencies": {
+    "@codemirror/commands": "6.11.2",
+    "@codemirror/lang-python": "6.2.1",
+    "@codemirror/view": "6.44.2",
     "@evo/core": "0.1.0",
     "@evo/platform": "0.1.0",
+    "codemirror": "6.0.2",
     "manifold-3d": "^3.5.5",
     "pyodide": "314.0.8",
     "three": "^0.187.0"

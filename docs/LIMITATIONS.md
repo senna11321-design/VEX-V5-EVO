@@ -207,7 +207,7 @@
   matches run with the correct timing only.
 - **Q&A.** No official Q&A rulings are applied.
 
-## Coding (V5 Python, Step 5 parts C1–C2)
+## Coding (V5 Python, Step 5 parts C1–C3)
 
 - **Interpreter.** Programs run on CPython 3.14 (Pyodide); the V5 Brain runs
   MicroPython. Code that works here may use features the Brain lacks.
@@ -245,6 +245,16 @@
   and noise are placeholders. Out of range, `distance()` returns `None`.
 - **Potentiometer.** APPROXIMATION: reads the shaft angle of the motor chosen in
   the Ports table, clamped to 0–250° (V2: 0–330°, from the reference page).
+- **Record → code.** APPROXIMATION in `core/src/code/record.ts`: exact
+  replay reproduces the recorded run only in the simulator (same seed); a
+  position move (`spin_for`) is recorded as its measured velocity. Readable
+  steps classify motion with stated thresholds (`override-sim.json`
+  "recording"): arcs become a drive or a turn, and mechanism moves become
+  sequential `spin_for` steps. Both drift on a real robot; the page warns.
+- **Export check.** The MicroPython check reads the text only: it flags imports
+  outside the modules VEX lists and some syntax newer than Python 3.4. It
+  cannot find library functions or behaviour that differ between CPython and
+  MicroPython.
 - **Battery** reads a fixed 12.8 V and 100 %.
 - **Isolation.** Python needs a cross-origin-isolated page; on static
   hosting a service worker provides it after one reload (ADR 0005). If the

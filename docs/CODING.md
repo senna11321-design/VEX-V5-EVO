@@ -86,6 +86,37 @@ So EVO runs V5 callbacks **cooperatively**:
 - Until the builder places sensors, the Bumper and Range Finder sit on the robot's front, facing forward.
 - Two devices on one port, or a program using an empty port or the wrong device, is an error that names the port.
 
+## Editor
+
+- **Highlighting:** CodeMirror 6 with Python highlighting (ADR 0006).
+- **Keyboard:** Tab indents. Press **Esc then Tab** to leave the editor with the keyboard.
+- **Errors:** an error selects its line in the editor.
+
+## Record → code
+
+1. Press **Run**, then **● Record** on the Controller panel, and drive.
+2. Press **■ Stop recording**, or stop the program.
+
+While recording, the motor commands your driving produces are sampled 50 times a second (every 20 ms), together with the controller and the robot's pose. Two ways to turn a recording into `autonomous()`:
+
+- **Exact replay:** sets each motor's command sample by sample, with identical runs merged into one `wait`. In the simulator it ends within 2 cm and 2° of the recorded run, for the same seed (tested).
+- **Readable steps:** the measured motion becomes `drivetrain.drive_for(...)`, `drivetrain.turn_for(...)` and `wait(...)`, and mechanism moves become `spin_for(...)`.
+  - Uses the `drivetrain` from the starter program.
+  - An arc becomes whichever of driving or turning dominates.
+  - Mechanism moves run one after another.
+
+**Insert** replaces the program's `autonomous()` function.
+
+**Real robots:** replayed commands drift on a real robot (battery level, wheel slip, field differences). Readable steps with a `SmartDrive` drift less. The page shows this warning next to the buttons.
+
+## Export
+
+- **Export .py** downloads the program, and **Copy program** copies it to the clipboard. Paste it into a VEXcode V5 Python project. VEX does not publish its project file format, so EVO does not write one.
+- **MicroPython check:** VEX says the Brain runs MicroPython 1.13, based on Python 3.4 ([MicroPython libraries](https://api.vex.com/v5/home/python/Micropython_libraries.html)). Each export or copy:
+  - flags as an **error** any import outside that list (plus `vex`), and names the MicroPython module to use instead, for example `utime` instead of `time`;
+  - **warns** about syntax newer than Python 3.4: f-strings, `:=`, `match`, and variable annotations.
+- **Not verified on a real robot.** Passing the check does not mean the program runs on a Brain.
+
 ## Controller
 
 **Keyboard**, used when the editor isn't focused (press Esc to leave it):

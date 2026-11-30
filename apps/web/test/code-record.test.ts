@@ -148,7 +148,7 @@ wait(0.5, SECONDS)
     field.dispose();
     const steps = segmentSteps(rec, geometry.trackWidth_mm);
     expect(steps.map((s) => s.kind)).toEqual(["drive", "turn", "drive"]);
-    const [a, b, c] = steps as [{ distance_mm: number }, { angle_deg: number }, { distance_mm: number }];
+    const [a, b, c] = steps as unknown as [{ distance_mm: number }, { angle_deg: number }, { distance_mm: number }];
     expect(Math.abs(a.distance_mm - 600)).toBeLessThanOrEqual(15);
     expect(Math.abs(b.angle_deg - 90)).toBeLessThanOrEqual(3);
     expect(Math.abs(c.distance_mm - 300)).toBeLessThanOrEqual(15);
