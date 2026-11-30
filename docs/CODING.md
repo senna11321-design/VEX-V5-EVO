@@ -7,7 +7,7 @@ Open `#/code` in the simulator.
 - **The program:** written against the VEXcode V5 Python API. EVO implements a `vex` module from the [public reference](https://api.vex.com/v5/home/python/); no VEX code is used.
 - **Layout:** the program editor is on the left with a Console below it (errors and the export check). The Playground on the right has **▶ Start**, **■ Stop** and **Run match**, the field view, and tabs for the Brain, Controller, Record and Devices (ports).
 - **Ports:** the Ports table (Devices tab) chooses which builder motor is in each Smart Port. Two devices on one port is an error.
-- **Run:** runs the program freely.
+- **▶ Start:** runs the program freely.
 - **Run match:** runs `autonomous()` for 0:15, then `driver_control()` for 1:45, with the Override scoring at the end.
 - **Stop:** interrupts any program.
 
