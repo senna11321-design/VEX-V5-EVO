@@ -3,11 +3,15 @@ import game from "../../data/games/override-v2.1.json";
 /**
  * V5RC Override scoring (manual v2.1, Scoring section SC1–SC8).
  *
- * The evaluator works on the end state as nesting relations ("this Pin Half
- * is inside that Goal / that half of that Cup"), not on raw 3D poses. The
- * physics field (PR B) decides nesting from geometry: a Pin Half is nested
- * when it breaks the opening plane of a Goal or Cup half (SC2 caution). This
- * keeps every rule here testable against the manual's own examples.
+ * APPROXIMATION:
+ * - Description: the evaluator works on the end state as nesting relations
+ *   ("this Pin Half is inside that Goal / that half of that Cup") and on
+ *   Toggle settings already judged against SC4, not on raw 3D poses.
+ * - Reason: the field simulation records nesting when it stacks objects
+ *   (a Pin Half breaking a Goal or Cup half's opening plane, SC2 caution);
+ *   relations keep every rule testable against the manual's own examples.
+ * - Impact: scores are exact for the recorded relations; how they are
+ *   produced is limited as described in LIMITATIONS.md ("Playable field").
  */
 
 export const overrideGame = game;

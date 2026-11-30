@@ -6,11 +6,16 @@ by VEX Robotics. No vendor logos, manuals, or CAD files are included.
 
 ## Status
 
-Step 0 scaffold and Step 1 physics core are complete. Step 2 is in progress:
-EVO Part Lab is an independently runnable browser app with parametric plate
-editing, hole patterns, material overrides, local autosave, undo/redo, STL/3MF
-exports, and one-click transfer into the simulator. General CAD operations and
-kernel selection remain in progress.
+- **Steps 0–2** (scaffold, physics core, part modeler): complete.
+- **Step 3** (robot builder): merged; completion work (missing kit parts,
+  Brain wiring, real measurements) waits on the owner's part measurements.
+- **Step 4** (game platform): V5RC *Override* scoring, match flow, rankings
+  and a playable field (`#/play`) are merged. Opponents, referee-call
+  detection and Skills scoring are next.
+- **Step 5** (coding): the V5 Python code page (`#/code`) is in review.
+
+See [`docs/ROADMAP.md`](docs/ROADMAP.md) for details and
+[`docs/LIMITATIONS.md`](docs/LIMITATIONS.md) for what is simplified.
 
 ## Try it
 
@@ -61,5 +66,5 @@ click. The simulator also has **Import part file** for `.evopart.json` files.
 - `platform` contains host ports and web/desktop adapters.
 - `docs/ARCHITECTURE.md` and `docs/adr/` describe boundaries and decisions.
 
-The desktop wrapper, controller access, general-purpose CAD kernel, and robot
-builder remain unimplemented or unverified. See [`docs/LIMITATIONS.md`](docs/LIMITATIONS.md).
+The desktop wrapper, real V5 controller access and a general-purpose CAD
+kernel remain unimplemented or unverified. See [`docs/LIMITATIONS.md`](docs/LIMITATIONS.md).

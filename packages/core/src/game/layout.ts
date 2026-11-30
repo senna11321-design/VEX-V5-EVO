@@ -12,7 +12,15 @@ const centre = field.midfield.vertices[0]!.y_m; // the diamond is centred on (70
 // Diamond half-diagonal of the tape centreline (L1 radius), from the vertex at (46.66, 70.20) in.
 const diamondL1 = centre - field.midfield.vertices[0]!.x_m;
 
-/** Midfield volume: inside the inner edges of the diamond tape (glossary "Midfield"). */
+/**
+ * Midfield volume: inside the inner edges of the diamond tape (glossary "Midfield").
+ *
+ * APPROXIMATION:
+ * - Description: the tape width (0.76 in) is derived from Appendix A's
+ *   34.05 in outer side length, not printed on the drawing.
+ * - Reason: TapeLineSpecs.png gives no width for the Midfield tape.
+ * - Impact: the Midfield boundary may be off by a few hundredths of an inch (SC6).
+ */
 export function inMidfield(x_m: number, y_m: number): boolean {
   // A tape of width w offset perpendicular to a 45° edge shrinks the L1 radius by (w/2)·√2.
   const inner = diamondL1 - (field.midfield.tapeWidth_m / 2) * Math.SQRT2;

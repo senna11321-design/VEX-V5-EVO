@@ -177,8 +177,10 @@
 - **Field positions.** Goal, Toggle, Loader and starting-object positions
   were transcribed by hand from the Appendix A drawings
   (`data/games/override-v2.1.json` records each source). The Midfield tape
-  width (0.76 in) is derived from the 34.05 in dimension. Load Zone size is
-  an APPROXIMATION measured from drawing pixels (about ±0.3 in).
+  width (0.76 in) is an APPROXIMATION in `game/layout.ts`, derived from the
+  34.05 in dimension. Load Zone size is an APPROXIMATION recorded in the
+  game data (measured from drawing pixels, about ±0.3 in); no code uses it
+  yet.
 - **Scoring input.** APPROXIMATION in `game/override.ts`: scoring works on
   nesting relations (which Pin Half is inside which Goal or Cup half) and
   Toggle settings already judged against SC4. Turning 3D poses into those
