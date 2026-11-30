@@ -85,6 +85,17 @@
           ],
           "default": 100,
           "note": "Recorded for the drive model and code ports; direct drive (ratio 1)."
+        },
+        {
+          "name": "start",
+          "label": "Starting position",
+          "type": "enum",
+          "options": [
+            "horizontal",
+            "vertical"
+          ],
+          "default": "horizontal",
+          "note": "Vertical folds the arm up to fit the 18 in starting size (R3). Angles are measured from horizontal; the start must lie between the lowest and highest angle."
         }
       ],
       "requires": {
@@ -166,6 +177,17 @@
           ],
           "default": 100,
           "note": "Recorded for the drive model and code ports; direct drive (ratio 1)."
+        },
+        {
+          "name": "start",
+          "label": "Starting position",
+          "type": "enum",
+          "options": [
+            "horizontal",
+            "vertical"
+          ],
+          "default": "horizontal",
+          "note": "Vertical folds the arm up to fit the 18 in starting size (R3). Angles are measured from horizontal; the start must lie between the lowest and highest angle."
         }
       ],
       "requires": {
@@ -203,6 +225,16 @@
           "max": 25,
           "default": 20,
           "step": 1
+        },
+        {
+          "name": "lower_rad",
+          "label": "Lowest angle",
+          "type": "number",
+          "unit": "rad",
+          "min": -0.5,
+          "max": 0,
+          "default": 0,
+          "step": 0.08726646259971647
         },
         {
           "name": "upper_rad",
@@ -247,6 +279,17 @@
           ],
           "default": 100,
           "note": "Recorded for the drive model and code ports; direct drive (ratio 1)."
+        },
+        {
+          "name": "start",
+          "label": "Starting position",
+          "type": "enum",
+          "options": [
+            "horizontal",
+            "vertical"
+          ],
+          "default": "horizontal",
+          "note": "Vertical folds the arm up to fit the 18 in starting size (R3). Angles are measured from horizontal; the start must lie between the lowest and highest angle."
         }
       ],
       "requires": {
@@ -293,6 +336,16 @@
           "max": 10,
           "default": 6,
           "step": 1
+        },
+        {
+          "name": "lower_rad",
+          "label": "Lowest angle",
+          "type": "number",
+          "unit": "rad",
+          "min": -0.5,
+          "max": 0,
+          "default": 0,
+          "step": 0.08726646259971647
         },
         {
           "name": "rubberBands",
@@ -348,6 +401,17 @@
           ],
           "default": 100,
           "note": "Recorded for the drive model and code ports; direct drive (ratio 1)."
+        },
+        {
+          "name": "start",
+          "label": "Starting position",
+          "type": "enum",
+          "options": [
+            "horizontal",
+            "vertical"
+          ],
+          "default": "horizontal",
+          "note": "Vertical folds the arm up to fit the 18 in starting size (R3). Angles are measured from horizontal; the start must lie between the lowest and highest angle."
         }
       ],
       "requires": {

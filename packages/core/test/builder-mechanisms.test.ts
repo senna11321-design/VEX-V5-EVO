@@ -130,6 +130,20 @@ describe("instantiateMechanism", () => {
     expect(tip(Math.PI / 2).x).toBeCloseTo(joint.origin_m.x - (t - p) / 2, 9);
   });
 
+  it("a vertical start stores the arm upright and measures limits from horizontal", () => {
+    // Upright arm: height (n·p) along z. Limits [0, π/2] from horizontal become [−π/2, 0] from the stored position.
+    const n = 15;
+    for (const direction of ["+x", "-x"]) {
+      const robot = instantiateMechanism(chassis, { id: "arm", kind: "basic-arm", params: { lengthHoles: n, start: "vertical", direction }, mount: mountFor(direction) });
+      expect(physical(robot)).toEqual([]);
+      expect(robot.joints[0]!.limits[0]).toBeCloseTo(-Math.PI / 2, 12);
+      expect(robot.joints[0]!.limits[1]).toBeCloseTo(0, 12);
+      const box = placeAssembly(robot).find((item) => item.instance.id === "arm.arm")!.worldBoxes[0]!;
+      expect(box.max.z - box.min.z).toBeCloseTo(n * p, 9);
+    }
+    expect(() => instantiateMechanism(chassis, { id: "arm", kind: "lift", params: { start: "vertical", upper_rad: 1.2 }, mount: mountFor("+x") })).toThrow(/vertical start needs a highest angle of at least 90°/);
+  });
+
   it("adds the sum of its parts and screws to the robot mass (hand calculation)", () => {
     // Basic arm, defaults (15 holes, claw, 2 in tower): 2 standoffs + bar cut 5/25 + motor + arm cut 15/25 + 2 in shaft + claw,
     // plus 6 short screws (2 standoff, 2 bar, motor, claw).

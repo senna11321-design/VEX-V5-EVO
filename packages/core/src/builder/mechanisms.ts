@@ -82,6 +82,9 @@ export function resolveMechanismParams(definition: MechanismDefinition, params: 
   const lower = resolved.lower_rad;
   const upper = resolved.upper_rad;
   if (typeof lower === "number" && typeof upper === "number" && lower > upper) throw new RangeError(`${definition.name}: the lowest angle must be below the highest`);
+  if (resolved.start === "vertical" && typeof upper === "number" && upper < Math.PI / 2 - 1e-12) {
+    throw new RangeError(`${definition.name}: a vertical start needs a highest angle of at least 90° (π/2 rad), so the arm can stand up`);
+  }
   return resolved;
 }
 
@@ -226,18 +229,22 @@ export function instantiateMechanism(assembly: RobotAssembly, request: Mechanism
       const t = armGeometry.holes.find((hole) => hole.id === "a0-0")!.depth_m;
       const width = (findPart(ARM)!.profileHoles![1] ?? 2) * p;
       const firstFlange = add(out.center, scale(outward, gap + t / 2));
-      place({ id: id("arm"), partId: ARM, rotation: turn, cutToHoles: n, position_m: positionFor(ARM, "a0-0", turn, firstFlange, n) });
+      // Stored upright: a further quarter turn about y lifts local +x to +z (3 turns for +x arms, 1 for −x arms).
+      const vertical = params.start === "vertical";
+      const armTurn: QuarterTurns = vertical ? [0, s > 0 ? 3 : 1, turn[2]] : turn;
+      const startAngle = vertical ? Math.PI / 2 : 0;
+      place({ id: id("arm"), partId: ARM, rotation: armTurn, cutToHoles: n, position_m: positionFor(ARM, "a0-0", armTurn, firstFlange, n) });
       const shaftId = shaftFor(gap + width);
       place({ id: id("shaft"), partId: shaftId, rotation: shaftRotation, position_m: add(out.center, scale(outward, -insert)) });
       shafts.push({ id: id("axle"), shaftInstance: id("shaft"), holes: [{ instance: id("motor"), hole: "out" }, { instance: id("arm"), hole: "a0-0" }, { instance: id("arm"), hole: "b0-0" }] });
       const moving = [id("arm")];
       if (params.endEffector === "claw") {
         // Claw hangs under the arm tip, screwed up through the web into its threaded mount.
-        mate("claw", CLAW, "m0", turn, { instance: id("arm"), hole: `w${n - 1}-0` }, -1);
+        mate("claw", CLAW, "m0", armTurn, { instance: id("arm"), hole: `w${n - 1}-0` }, -1);
         screw("screw-claw", SHORT_SCREW, [{ instance: id("arm"), hole: `w${n - 1}-0` }, { instance: id("claw"), hole: "m0" }]);
         moving.push(id("claw"));
       }
-      // Positive angle raises the tip: rotation about −s·y.
+      // Positive angle raises the tip: rotation about −s·y. Joint positions are relative to the stored (start) angle.
       joints.push({
         id: id("pivot"),
         kind: "revolute",
@@ -245,7 +252,7 @@ export function instantiateMechanism(assembly: RobotAssembly, request: Mechanism
         on: { shaft: id("axle") },
         axis: { x: 0, y: -s, z: 0 },
         origin_m: out.center,
-        limits: [typeof params.lower_rad === "number" ? params.lower_rad : 0, params.upper_rad as number],
+        limits: [(typeof params.lower_rad === "number" ? params.lower_rad : 0) - startAngle, (params.upper_rad as number) - startAngle],
         drive: { motor: id("motor"), ratio: 1 },
       });
     }
