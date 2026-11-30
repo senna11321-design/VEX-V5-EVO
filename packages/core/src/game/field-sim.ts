@@ -160,6 +160,20 @@ export interface RobotPose {
   readonly holding: string | null;
 }
 
+/**
+ * One mechanism action, logged by the field for run capture (Delta System).
+ * `t_s` is the simulated time at the end of the step it happened in.
+ * Targets: grab/release → the bottom object of the unit; stack → the Goal id;
+ * toggle → the quadrant id.
+ */
+export interface FieldActionEvent {
+  readonly tick: number;
+  readonly t_s: number;
+  readonly robotId: string;
+  readonly action: "grab" | "release" | "stack" | "toggle";
+  readonly target: string;
+}
+
 export interface FieldSnapshot {
   readonly objects: readonly ObjectPose[];
   readonly robots: readonly RobotPose[];
@@ -240,6 +254,7 @@ export class OverrideFieldSim {
   private readonly holding = new Map<string, string>();
   private readonly prevGrab = new Map<string, boolean>();
   private tick = 0;
+  private readonly actionLog: FieldActionEvent[] = [];
   /** Nestings recorded when objects join Goal stacks (including the starting Goal Pins). */
   private readonly stackNestings: Nesting[] = [];
 
@@ -423,6 +438,15 @@ export class OverrideFieldSim {
     this.tick += 1;
   }
 
+  private logAction(robotId: string, action: FieldActionEvent["action"], target: string): void {
+    this.actionLog.push({ tick: this.tick, t_s: (this.tick + 1) * sim.simulation.fixedTimestep_s, robotId, action, target });
+  }
+
+  /** Every mechanism action so far, in order (grab, release, stack, toggle). */
+  get actions(): readonly FieldActionEvent[] {
+    return this.actionLog;
+  }
+
   private readonly driveWheelSpeeds = new Map<string, number>();
   private readonly motorReadings = new Map<string, { angle_rad: number; speed_rad_s: number; command: number }>();
 
@@ -536,6 +560,7 @@ export class OverrideFieldSim {
       const reach = Math.max(robot.spec.halfExtents_m.x, robot.spec.halfExtents_m.y) + sim.toggle.activationDistance_m;
       if (along <= el.toggle.length_m / 2 && away <= reach) {
         this.toggles[toggle.quadrant as QuadrantId] = robot.alliance;
+        this.logAction(robot.id, "toggle", toggle.quadrant);
         return;
       }
     }
@@ -552,6 +577,7 @@ export class OverrideFieldSim {
     best.unit.lying = null;
     this.holding.set(robot.id, best.unit.id);
     this.world.setBodyMotion(best.unit.id, "kinematic");
+    this.logAction(robot.id, "grab", best.unit.members[0]!);
   }
 
   private release(robot: FieldRobot, unit: Unit, hold: Vector3): void {
@@ -565,10 +591,12 @@ export class OverrideFieldSim {
       this.units.delete(unit.id);
       this.world.setBodyMotion(unit.id, "fixed");
       this.world.setBodyPose(unit.id, { x: goal.x_m, y: goal.y_m, z: -1 }, UPRIGHT);
+      this.logAction(robot.id, "stack", goal.id);
       return;
     }
     this.world.setBodyMotion(unit.id, "dynamic");
     this.world.setBodyPose(unit.id, { x: hold.x, y: hold.y, z: this.unitHeight(unit) / 2 + 0.001 }, UPRIGHT);
+    this.logAction(robot.id, "release", unit.members[0]!);
   }
 
   /** Whether the unit's bottom can nest onto the Goal stack's top (Pins nest into Goals and Cups; Cups onto Pins). */
@@ -673,6 +701,11 @@ export class OverrideFieldSim {
       const v = this.world.bodyState(id).linearVelocity_m_s;
       return Math.hypot(v.x, v.y, v.z) < speed_m_s;
     });
+  }
+
+  /** Fixed step length, s (1/240). */
+  get step_s(): number {
+    return sim.simulation.fixedTimestep_s;
   }
 
   get ticks(): number {

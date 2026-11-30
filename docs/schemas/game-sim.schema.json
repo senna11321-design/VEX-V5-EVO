@@ -1,0 +1,539 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://evo-simulator.invalid/schemas/game-sim.schema.json",
+  "title": "EVO playable-field simulation parameters (schemaVersion 1)",
+  "description": "Simulation values for the playable field. Unpublished values carry status placeholder (docs/LIMITATIONS.md).",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "id",
+    "calibrationStatus",
+    "simulation",
+    "friction",
+    "motor",
+    "objects",
+    "manipulator",
+    "toggle",
+    "startPoses"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "calibrationStatus": {
+      "enum": [
+        "synthetic-example",
+        "calibrated"
+      ]
+    },
+    "note": {
+      "type": "string"
+    },
+    "simulation": {
+      "type": "object",
+      "required": [
+        "fixedTimestep_s",
+        "gravity_m_s2",
+        "solverIterations",
+        "maxCcdSubsteps"
+      ],
+      "properties": {
+        "fixedTimestep_s": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "gravity_m_s2": {
+          "type": "object",
+          "required": [
+            "x",
+            "y",
+            "z"
+          ],
+          "properties": {
+            "x": {
+              "type": "number"
+            },
+            "y": {
+              "type": "number"
+            },
+            "z": {
+              "type": "number"
+            }
+          },
+          "additionalProperties": false
+        },
+        "solverIterations": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "maxCcdSubsteps": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false
+    },
+    "friction": {
+      "type": "object",
+      "required": [
+        "wheelOnTile",
+        "objectOnTile",
+        "omniLateralScale"
+      ],
+      "properties": {
+        "wheelOnTile": {
+          "type": "object",
+          "required": [
+            "staticCoefficient",
+            "kineticCoefficient",
+            "status"
+          ],
+          "properties": {
+            "staticCoefficient": {
+              "type": "number",
+              "minimum": 0
+            },
+            "kineticCoefficient": {
+              "type": "number",
+              "minimum": 0
+            },
+            "status": {
+              "enum": [
+                "published",
+                "derived",
+                "placeholder",
+                "measured"
+              ]
+            }
+          },
+          "additionalProperties": true
+        },
+        "objectOnTile": {
+          "type": "number",
+          "minimum": 0
+        },
+        "omniLateralScale": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      },
+      "additionalProperties": true
+    },
+    "motor": {
+      "type": "object",
+      "required": [
+        "freeSpeed_rad_s",
+        "stallTorque_Nm",
+        "status",
+        "source"
+      ],
+      "properties": {
+        "freeSpeed_rad_s": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "stallTorque_Nm": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "status": {
+          "enum": [
+            "published",
+            "derived",
+            "placeholder",
+            "measured"
+          ]
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1
+        },
+        "unloadedTimeConstant_s": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      },
+      "additionalProperties": true
+    },
+    "objects": {
+      "type": "object",
+      "required": [
+        "pin",
+        "cup",
+        "restitution"
+      ],
+      "properties": {
+        "pin": {
+          "type": "object",
+          "required": [
+            "mass_kg",
+            "status"
+          ],
+          "properties": {
+            "mass_kg": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "status": {
+              "enum": [
+                "published",
+                "derived",
+                "placeholder",
+                "measured"
+              ]
+            }
+          },
+          "additionalProperties": true
+        },
+        "cup": {
+          "type": "object",
+          "required": [
+            "mass_kg",
+            "status"
+          ],
+          "properties": {
+            "mass_kg": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "status": {
+              "enum": [
+                "published",
+                "derived",
+                "placeholder",
+                "measured"
+              ]
+            }
+          },
+          "additionalProperties": true
+        },
+        "restitution": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      },
+      "additionalProperties": true
+    },
+    "manipulator": {
+      "type": "object",
+      "required": [
+        "reach_m",
+        "holdHeight_m",
+        "stackSnapRadius_m"
+      ],
+      "properties": {
+        "reach_m": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "holdHeight_m": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "stackSnapRadius_m": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": true
+    },
+    "toggle": {
+      "type": "object",
+      "required": [
+        "activationDistance_m"
+      ],
+      "properties": {
+        "activationDistance_m": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": true
+    },
+    "startPoses": {
+      "type": "object",
+      "required": [
+        "red",
+        "blue"
+      ],
+      "properties": {
+        "red": {
+          "type": "object",
+          "required": [
+            "x_m",
+            "y_m",
+            "heading_rad"
+          ],
+          "properties": {
+            "x_m": {
+              "type": "number",
+              "minimum": 0
+            },
+            "y_m": {
+              "type": "number",
+              "minimum": 0
+            },
+            "heading_rad": {
+              "type": "number"
+            }
+          },
+          "additionalProperties": false
+        },
+        "blue": {
+          "type": "object",
+          "required": [
+            "x_m",
+            "y_m",
+            "heading_rad"
+          ],
+          "properties": {
+            "x_m": {
+              "type": "number",
+              "minimum": 0
+            },
+            "y_m": {
+              "type": "number",
+              "minimum": 0
+            },
+            "heading_rad": {
+              "type": "number"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": true
+    },
+    "program": {
+      "type": "object",
+      "required": [
+        "velocityGain_per_rad_s",
+        "positionTolerance_deg",
+        "callsPerAutoStep",
+        "holdGain_per_rad"
+      ],
+      "properties": {
+        "velocityGain_per_rad_s": {
+          "type": "number",
+          "minimum": 0
+        },
+        "positionTolerance_deg": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "callsPerAutoStep": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "holdGain_per_rad": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": true
+    },
+    "sensors": {
+      "description": "Sensor model values used by the V5 Python bridge (Step 5 C2). Each sensor carries a provenance status.",
+      "type": "object",
+      "required": [
+        "inertial",
+        "rangeFinder",
+        "bumper",
+        "potentiometer",
+        "seed"
+      ],
+      "properties": {
+        "inertial": {
+          "type": "object",
+          "required": [
+            "bias_rad_s",
+            "driftRate_rad_s2",
+            "noiseAmplitude_rad_s",
+            "calibration_s",
+            "status"
+          ],
+          "properties": {
+            "bias_rad_s": {
+              "type": "number"
+            },
+            "driftRate_rad_s2": {
+              "type": "number"
+            },
+            "noiseAmplitude_rad_s": {
+              "type": "number",
+              "minimum": 0
+            },
+            "calibration_s": {
+              "type": "number",
+              "minimum": 0
+            },
+            "status": {
+              "enum": [
+                "published",
+                "derived",
+                "placeholder"
+              ]
+            },
+            "source": {
+              "type": "string"
+            },
+            "note": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        },
+        "rangeFinder": {
+          "type": "object",
+          "required": [
+            "minimumRange_m",
+            "maximumRange_m",
+            "noiseAmplitude_m",
+            "status"
+          ],
+          "properties": {
+            "minimumRange_m": {
+              "type": "number",
+              "minimum": 0
+            },
+            "maximumRange_m": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "noiseAmplitude_m": {
+              "type": "number",
+              "minimum": 0
+            },
+            "status": {
+              "enum": [
+                "published",
+                "derived",
+                "placeholder"
+              ]
+            },
+            "source": {
+              "type": "string"
+            },
+            "note": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        },
+        "bumper": {
+          "type": "object",
+          "required": [
+            "contactDistance_m",
+            "cornerProbeFraction",
+            "status"
+          ],
+          "properties": {
+            "contactDistance_m": {
+              "type": "number",
+              "minimum": 0
+            },
+            "cornerProbeFraction": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "status": {
+              "enum": [
+                "published",
+                "derived",
+                "placeholder"
+              ]
+            },
+            "source": {
+              "type": "string"
+            },
+            "note": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        },
+        "potentiometer": {
+          "type": "object",
+          "required": [
+            "range_deg",
+            "v2Range_deg",
+            "status"
+          ],
+          "properties": {
+            "range_deg": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "v2Range_deg": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "status": {
+              "enum": [
+                "published",
+                "derived",
+                "placeholder"
+              ]
+            },
+            "source": {
+              "type": "string"
+            },
+            "note": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        },
+        "seed": {
+          "type": "integer"
+        }
+      },
+      "additionalProperties": false
+    },
+    "recording": {
+      "description": "Record → code settings used by packages/core/src/code/record.ts (Step 5 C3). Stated values, not from VEX.",
+      "type": "object",
+      "required": [
+        "period_ms",
+        "straightSpeed_m_s",
+        "turnRate_deg_s",
+        "minSegment_ms",
+        "minPause_ms"
+      ],
+      "properties": {
+        "period_ms": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "straightSpeed_m_s": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "turnRate_deg_s": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "minSegment_ms": {
+          "type": "number",
+          "minimum": 0
+        },
+        "minPause_ms": {
+          "type": "number",
+          "minimum": 0
+        },
+        "note": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

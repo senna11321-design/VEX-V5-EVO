@@ -43,4 +43,6 @@ the 73 starting Pins and Cups, and robots built from builder assemblies
 `snapshot()` feeds the 3D view. The web page runs the match clock, drives the
 red robot from the keyboard or a gamepad (through the platform input port),
 and shows the live score with a reason for every point. Simplifications are
-listed in `LIMITATIONS.md` ("Playable field").
+listed in `LIMITATIONS.md` ("Playable field"). The field also logs every
+grab, release, stack and Toggle action (`actions`), and the page records each
+run for the Delta System; see [`RUNS.md`](./RUNS.md).

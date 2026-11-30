@@ -63,6 +63,8 @@ export async function mountBuilder(options: BuilderOptions): Promise<BuilderHand
   let saveTimer: ReturnType<typeof setTimeout> | undefined;
   let pendingSave: Promise<void> = Promise.resolve();
   let viewport: BuilderViewport | null = null;
+  /** Joint positions shown in the 3D view only; not part of the robot file or undo history. */
+  let jointPreview: Record<string, number> = {};
 
   root.innerHTML = `
   <a class="skip-link" href="#builder-inspector">Skip to inspector</a>
@@ -91,6 +93,7 @@ export async function mountBuilder(options: BuilderOptions): Promise<BuilderHand
     </nav>
     <section class="builder-main" aria-label="Robot view and results">
       <div id="b-viewport" class="builder-viewport" role="img" aria-label="3D view of the robot. Use the part list and inspector to edit with the keyboard."><p class="viewport-fallback">3D view loading…</p></div>
+      <fieldset id="b-joints" class="joint-preview" hidden><legend>Joint preview</legend><div id="b-joint-list"></div></fieldset>
       <div class="builder-tabs" role="tablist" aria-label="Results">
         <button type="button" role="tab" id="tab-check" data-panel="check">Checks</button>
         <button type="button" role="tab" id="tab-bom" data-panel="bom">Bill of materials</button>
@@ -152,7 +155,7 @@ export async function mountBuilder(options: BuilderOptions): Promise<BuilderHand
     apply({ ...design(), instances: design().instances.map((instance) => (instance.id === id ? update(instance) : instance)) }, message);
 
   const nextId = (prefix: string) => {
-    const used = new Set([...design().instances, ...design().fasteners, ...design().shafts, ...design().customParts, ...design().poses].map((item) => item.id));
+    const used = new Set([...design().instances, ...design().fasteners, ...design().shafts, ...design().joints, ...design().mechanisms, ...design().customParts, ...design().poses].map((item) => item.id));
     let index = 1;
     while (used.has(`${prefix}-${index}`)) index += 1;
     return `${prefix}-${index}`;
@@ -183,11 +186,34 @@ export async function mountBuilder(options: BuilderOptions): Promise<BuilderHand
     renderInstances();
     renderInspector();
     renderPanel();
+    renderJoints();
+    updateViewport();
+  }
+
+  function updateViewport(): void {
+    const current = design();
     try {
-      viewport?.update(placeAssembly(current, undefined, backend), selected, current);
+      viewport?.update(placeAssembly(current, undefined, backend, jointPreview), selected, current);
     } catch {
       // The checker already reports placement errors.
     }
+  }
+
+  const jointValueText = (kind: "revolute" | "linear", q: number) => (kind === "revolute" ? `${((q * 180) / Math.PI).toFixed(0)}°` : `${(q / IN).toFixed(2)} in`);
+
+  /** One slider per joint, between its limits. Values reset when a joint's limits no longer contain them. */
+  function renderJoints(): void {
+    const joints = design().joints;
+    jointPreview = Object.fromEntries(joints.flatMap((joint) => {
+      const q = jointPreview[joint.id];
+      return q !== undefined && q >= joint.limits[0] && q <= joint.limits[1] ? [[joint.id, q]] : [];
+    }));
+    $<HTMLFieldSetElement>("#b-joints").hidden = joints.length === 0;
+    $<HTMLElement>("#b-joint-list").innerHTML = joints.map((joint) => {
+      const q = jointPreview[joint.id] ?? 0;
+      const step = joint.kind === "revolute" ? Math.PI / 180 : IN / 8;
+      return `<label class="joint-row"><span>${esc(joint.id)} (${joint.kind === "revolute" ? "turns" : "slides"})</span><input type="range" data-joint="${esc(joint.id)}" min="${joint.limits[0]}" max="${joint.limits[1]}" step="${step}" value="${q}" aria-valuetext="${jointValueText(joint.kind, q)}" /><output data-joint-value="${esc(joint.id)}">${jointValueText(joint.kind, q)}</output></label>`;
+    }).join("");
   }
 
   function renderLibrary(): void {
@@ -319,6 +345,11 @@ export async function mountBuilder(options: BuilderOptions): Promise<BuilderHand
       fasteners: design().fasteners.filter((fastener) => !fastener.holes.some((ref) => ref.instance === id)),
       shafts: design().shafts.filter((shaft) => shaft.shaftInstance !== id).map((shaft) => ({ ...shaft, holes: shaft.holes.filter((ref) => ref.instance !== id) })),
       poses: design().poses.map((pose) => ({ ...pose, overrides: pose.overrides.filter((entry) => entry.instance !== id) })),
+      // Joints lose the part; a joint left with nothing to move, or whose pivot or drive was deleted, goes too.
+      joints: design().joints
+        .map((joint) => ({ ...joint, moving: joint.moving.filter((moving) => moving !== id) }))
+        .filter((joint) => joint.moving.length > 0 && !("track" in joint.on && joint.on.track === id) && !(joint.drive !== undefined && ("motor" in joint.drive ? joint.drive.motor : joint.drive.cylinder) === id))
+        .filter((joint) => !("shaft" in joint.on) || design().shafts.some((shaft) => shaft.id === (joint.on as { shaft: string }).shaft && shaft.shaftInstance !== id)),
     }, `Deleted ${id} and its screws.`);
   };
 
@@ -425,6 +456,17 @@ export async function mountBuilder(options: BuilderOptions): Promise<BuilderHand
     if (input.id === "b-filter") {
       filter = input.value;
       renderLibrary();
+    }
+    const jointId = input.dataset.joint;
+    const joint = jointId === undefined ? undefined : design().joints.find((candidate) => candidate.id === jointId);
+    if (joint !== undefined) {
+      const q = Math.min(joint.limits[1], Math.max(joint.limits[0], Number(input.value)));
+      jointPreview = { ...jointPreview, [joint.id]: q };
+      const text = jointValueText(joint.kind, q);
+      input.setAttribute("aria-valuetext", text);
+      const output = root.querySelector<HTMLOutputElement>(`output[data-joint-value="${CSS.escape(joint.id)}"]`);
+      if (output !== null) output.textContent = text;
+      updateViewport();
     }
   });
 

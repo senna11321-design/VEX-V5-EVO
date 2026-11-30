@@ -72,6 +72,7 @@
 .play-help{margin-top:10px;font-size:13px}.play-help summary{cursor:pointer;font-weight:600}.play-help ul,.explain-list{padding-left:18px;margin:6px 0}
 kbd{background:#2b313a;border:1px solid #47505c;border-radius:3px;padding:0 4px;font-size:12px}
 @media (max-width:900px){.play-layout{grid-template-columns:1fr;height:auto}}
+.joint-preview{border:1px solid #39424f;border-radius:6px;margin:6px 14px;padding:6px 10px;font-size:13px}.joint-preview legend{padding:0 4px}.joint-row{display:grid;grid-template-columns:minmax(8em,auto) 1fr 4.5em;gap:8px;align-items:center}.joint-row output{font-variant-numeric:tabular-nums;text-align:right}
 /* Code page: a light, two-pane workspace (editor | playground), like a block/text coding IDE. */
 .vr-page{--vr-bar:#3c3a8f;--vr-bar-2:#2e2c75;--vr-bg:#e9ecf2;--vr-card:#fff;--vr-line:#d3d8e2;--vr-text:#1d2330;--vr-muted:#4a5361;--vr-start:#1f7a35;--vr-stop:#b3261e;--vr-focus:#1a5fd0;background:var(--vr-bg);color:var(--vr-text);min-height:100vh}
 .vr-toolbar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;min-height:52px;padding:6px 14px;background:var(--vr-bar);color:#fff}

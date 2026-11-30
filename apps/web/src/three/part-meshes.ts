@@ -94,7 +94,12 @@ export function createPartMeshes(THREE: Three, mergeGeometries: MergeGeometries)
   const instanceMatrix = (item: PlacedInstance) => {
     const m = rotationMatrix(item.instance.rotation);
     const p = item.instance.position_m;
-    return new THREE.Matrix4().set(m[0][0], m[0][1], m[0][2], p.x, m[1][0], m[1][1], m[1][2], p.y, m[2][0], m[2][1], m[2][2], p.z, 0, 0, 0, 1);
+    const placed = new THREE.Matrix4().set(m[0][0], m[0][1], m[0][2], p.x, m[1][0], m[1][1], m[1][2], p.y, m[2][0], m[2][1], m[2][2], p.z, 0, 0, 0, 1);
+    const joint = item.jointMotion;
+    if (joint === undefined) return placed;
+    // Joint motion acts on the placed part: world = J · placed.
+    const r = joint.r;
+    return new THREE.Matrix4().set(r[0][0], r[0][1], r[0][2], joint.t.x, r[1][0], r[1][1], r[1][2], joint.t.y, r[2][0], r[2][1], r[2][2], joint.t.z, 0, 0, 0, 1).multiply(placed);
   };
 
   /** A whole robot in its assembly coordinates (parts, screws and nuts); custom parts as boxes. */

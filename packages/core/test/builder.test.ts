@@ -300,11 +300,12 @@ describe("robot document migration", () => {
       battery: { outputMode: "regulated", nominalVoltage_V: 12.8, internalResistance_ohm: 0, currentLimit_A: 20, minimumVoltage_V: 12.8, voltageSolverIterations: 2 },
     };
     const migrated = loadRobotAssembly(v1);
-    expect(migrated.schemaVersion).toBe(2);
+    expect(migrated.schemaVersion).toBe(3);
+    expect(migrated.kit).toBe("276-7120");
     expect(migrated.instances[0]).toEqual({ id: "base", partId: "kit.15x30-base-plates", position_m: { x: 0, y: 0, z: 0.1 }, rotation: [0, 0, 1] });
     expect(migrated.extensions).toEqual({ "evo.v1": { connections: [{ id: "c1" }], motors: [] } });
     expect(() => loadRobotAssembly({ ...v1, partInstances: [{ ...v1.partInstances[0]!, transform: { position_m: [0, 0, 0], rotation_xyz_rad: [0, 0, 0.3] } }] })).toThrow(/multiple of 90°/);
-    expect(() => loadRobotAssembly({ ...sample, schemaVersion: 3 })).toThrow(/newer than supported/);
+    expect(() => loadRobotAssembly({ ...sample, schemaVersion: 4 })).toThrow(/newer than supported/);
   });
 });
 
