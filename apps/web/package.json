@@ -7,6 +7,7 @@
     "@evo/core": "0.1.0",
     "@evo/platform": "0.1.0",
     "manifold-3d": "^3.5.5",
+    "pyodide": "314.0.8",
     "three": "^0.187.0"
   },
   "scripts": {
