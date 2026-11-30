@@ -209,6 +209,18 @@
   matches run with the correct timing only.
 - **Q&A.** No official Q&A rulings are applied.
 
+## Delta System (run comparison)
+
+- **Segments are defined by splits only.** Phase boundaries are not yet
+  segments. A run that skipped a split has no time for the segment after it,
+  so its time between the two neighbouring splits is not counted towards the
+  best segments; the frankensplit can then miss a faster combined segment.
+- **Incomplete runs** get no time Δ; they are compared by score at equal time
+  only.
+- **Action matching** pairs the k-th occurrence of each `(action, target)`
+  pair; it does not detect reordered routines (a different first target
+  shifts every later match).
+
 ## Coding (V5 Python, Step 5 part C1)
 
 - **Interpreter.** Programs run on CPython 3.14 (Pyodide); the V5 Brain runs
