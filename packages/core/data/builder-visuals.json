@@ -1,0 +1,78 @@
+{
+  "schemaVersion": 1,
+  "id": "evo.builder-visuals",
+  "note": "Appearance-only values for the builder's 3D view. None of these affect mass, interference, hole alignment, rule checks or physics, which use data/parts. Values without a source are visual approximations (docs/LIMITATIONS.md: 'Detailed part models').",
+  "gear": {
+    "dedendumFactor": 1.25,
+    "dedendumFactorSource": "Standard full-depth involute proportions: addendum = 1 module, dedendum = 1.25 module (AGMA 201.02 / ISO 53 basic rack).",
+    "toothRootHalfWidth": 0.3,
+    "toothTipHalfWidth": 0.12,
+    "toothWidthNote": "Fractions of the tooth pitch angle for the trapezoid tooth outline (visual approximation of the involute flank).",
+    "lighteningHoleMinPitchRadius_m": 0.012,
+    "lighteningHoleCount": 6,
+    "lighteningHoleRadiusFraction": 0.15,
+    "lighteningHoleCircleFraction": 0.55
+  },
+  "wheel": {
+    "tyreThicknessFraction": 0.12,
+    "hubWidthFraction": 0.6,
+    "hubHoleCount": 5,
+    "hubHoleRadiusFraction": 0.16,
+    "hubHoleCircleFraction": 0.5,
+    "omniRollerPitch_m": 0.024,
+    "omniRollerRadiusFraction": 0.1,
+    "omniRollerLengthFraction": 0.8,
+    "omniPlateRadiusFraction": 0.84,
+    "omniPlateThicknessFraction": 0.12,
+    "mecanumRollerCount": 10,
+    "mecanumRollerAngle_deg": 45,
+    "mecanumRollerAngleSource": "Mecanum rollers are set at 45 degrees to the wheel axis (Ilon, US patent 3,876,255, 1975).",
+    "mecanumRollerRadiusFraction": 0.14,
+    "mecanumRollerLengthFraction": 0.85
+  },
+  "shaft": {
+    "cornerRadiusFraction": 0.15,
+    "socketClearance_m": 0.0003,
+    "socketClearanceNote": "Square bore drawn in hubs, gears and motor outputs: shaft side plus this clearance."
+  },
+  "standoff": {
+    "tapDrillDiameter_m": 0.003454,
+    "tapDrillSource": "#29 tap drill (0.136 in) for #8-32 UNC threads, standard tap-drill chart (Machinery's Handbook)."
+  },
+  "screw": {
+    "headDiameter_m": 0.0066,
+    "headHeight_m": 0.0021,
+    "socketRadiusFraction": 0.35,
+    "headNote": "Button-head proportions drawn for star-drive screws; not measured."
+  },
+  "nut": {
+    "acrossFlats_m": 0.00873,
+    "acrossFlatsSource": "11/32 in across flats, the usual #8-32 hex nut size (ASME B18.2.2); not measured on VEX nuts.",
+    "kepsWasherDiameterFraction": 1.15,
+    "kepsWasherThicknessFraction": 0.3
+  },
+  "electronics": {
+    "cornerRadius_m": 0.004,
+    "faceDetailDepth_m": 0.0004,
+    "screenMarginFraction": 0.14,
+    "portCountPerSide": 10,
+    "portSize_m": [0.0075, 0.0055],
+    "motorCapRadiusFraction": 0.38,
+    "labelMarginFraction": 0.2
+  },
+  "materials": {
+    "steel": { "color": "#b9c0c8", "metalness": 0.85, "roughness": 0.38, "brushed": true },
+    "aluminum": { "color": "#d4d9de", "metalness": 0.8, "roughness": 0.32, "brushed": true },
+    "zinc": { "color": "#9aa1a8", "metalness": 0.9, "roughness": 0.3, "brushed": false },
+    "darkPlastic": { "color": "#2c3036", "metalness": 0.05, "roughness": 0.55, "brushed": false },
+    "lightPlastic": { "color": "#a9afb6", "metalness": 0.05, "roughness": 0.6, "brushed": false },
+    "accentPlastic": { "color": "#c9463d", "metalness": 0.05, "roughness": 0.5, "brushed": false },
+    "acetal": { "color": "#4a4f57", "metalness": 0.05, "roughness": 0.45, "brushed": false },
+    "rubber": { "color": "#1c1e21", "metalness": 0.0, "roughness": 0.9, "brushed": false },
+    "roller": { "color": "#5d636b", "metalness": 0.0, "roughness": 0.8, "brushed": false },
+    "screen": { "color": "#1a2a3a", "metalness": 0.2, "roughness": 0.15, "brushed": false },
+    "port": { "color": "#0d0f12", "metalness": 0.1, "roughness": 0.7, "brushed": false },
+    "custom": { "color": "#7fa7d9", "metalness": 0.05, "roughness": 0.55, "brushed": false }
+  },
+  "materialNote": "Colours are neutral; no VEX branding, logos or trade dress is reproduced."
+}

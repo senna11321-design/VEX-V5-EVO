@@ -77,6 +77,17 @@ errors stay errors.
 - **Assembly STL:** box meshes in millimetres.
 - **STEP:** not available. ADR 0003 chose a mesh kernel with no B-rep.
 
+## 3D view
+
+- Parts are drawn from `visualPart` (`packages/core/src/builder/visual.ts`):
+  flat outlines with holes, extruded, in each part's own frame. Screws and nuts
+  come from `fastenerVisuals`.
+- Materials, colours and drawn proportions live in
+  `packages/core/data/builder-visuals.json`; no vendor CAD, logos or textures.
+- Geometry is built once per part type (and cut length) and reused.
+- The **Detailed parts** toolbar button (`aria-pressed`) switches to the
+  simple boxes that the checks use.
+
 ## Accessibility
 
 - Everything works without the 3D view: part list, placed-parts list,
