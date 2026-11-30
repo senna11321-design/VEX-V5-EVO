@@ -19,10 +19,12 @@ jobs:
         os:
           - ubuntu-latest
           - windows-latest
-          # Pinned: macos-latest jobs repeatedly waited without a runner ("job was not acquired")
-          # on 2026-11-30 while macos-latest moves to macOS 26; macos-15 is a fixed arm64 image
-          # (https://github.com/actions/runner-images#available-images).
-          - macos-15
+          # macOS arm64 jobs (macos-latest and macos-15) were cancelled without a runner on
+          # 2026-11-30; GitHub's run page says "Due to capacity constraints, jobs targeting macOS
+          # arm64 runners may experience longer queue times". macos-15-intel is a listed x64 image
+          # (https://github.com/actions/runner-images#available-images). Switch back to an arm64
+          # label once capacity returns, to cover Apple silicon.
+          - macos-15-intel
 
     steps:
       - uses: actions/checkout@v4
