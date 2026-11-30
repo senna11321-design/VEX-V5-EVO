@@ -1,5 +1,6 @@
 import sim from "../../data/games/override-sim.json";
 import type { OverrideFieldSim, RobotInput } from "../game/field-sim.js";
+import { readDistance, readGyroRate, type GyroState } from "../physics/sensors.js";
 
 /**
  * The simulation side of the V5 Python API (`vex` module). Python calls these
@@ -11,8 +12,43 @@ import type { OverrideFieldSim, RobotInput } from "../game/field-sim.js";
  * no VEX code is used.
  */
 
+/** A device in a Smart Port. */
+export type SmartDevice =
+  | { readonly kind: "motor"; readonly instance: string; readonly reversed?: boolean }
+  | { readonly kind: "inertial" };
+
 /** Smart Port number (1–21) → device. */
-export type PortMap = Readonly<Record<number, { readonly kind: "motor"; readonly instance: string; readonly reversed?: boolean }>>;
+export type PortMap = Readonly<Record<number, SmartDevice>>;
+
+export const THREE_WIRE_PORTS = ["a", "b", "c", "d", "e", "f", "g", "h"] as const;
+export type ThreeWirePort = (typeof THREE_WIRE_PORTS)[number];
+
+/**
+ * A device in a 3-wire port. A Potentiometer measures the shaft of the named
+ * motor (APPROXIMATION: mounted on that motor's output).
+ */
+export type ThreeWireDevice =
+  | { readonly kind: "bumper" }
+  | { readonly kind: "potentiometer"; readonly motor: string }
+  | { readonly kind: "sonar" };
+
+/** 3-wire port letter (a–h) → device. */
+export type ThreeWireMap = Readonly<Partial<Record<ThreeWirePort, ThreeWireDevice>>>;
+
+export const THREE_WIRE_NAMES: Readonly<Record<ThreeWireDevice["kind"], string>> = { bumper: "Bumper Switch", potentiometer: "Potentiometer", sonar: "Range Finder" };
+
+export interface BridgeOptions {
+  readonly threeWire?: ThreeWireMap;
+  /** Seed for sensor noise (unsigned 32-bit, not 0); defaults to the data file's seed. */
+  readonly seed?: number;
+}
+
+/** Brain screen touch as the page reports it (pixels, 0–479 × 0–239). */
+export interface TouchState {
+  readonly pressing: boolean;
+  readonly x: number;
+  readonly y: number;
+}
 
 export interface ControllerState {
   /** Axis 1–4 in percent, −100…100 (VEX: axis3 = left stick Y, axis4 = left X, axis2 = right Y, axis1 = right X). */
@@ -32,6 +68,8 @@ export interface BridgeHost {
   checkInterrupt?(): void;
   /** Match phase for `Competition` getters: "free" outside a match. */
   phase?(): "free" | "pre-match" | "autonomous" | "driver" | "scoring" | "ended";
+  /** Brain screen touch (the Brain panel); not touched when omitted. */
+  touch?(): TouchState;
 }
 
 /** Controller screen: 3 rows (V5 Controller). */
@@ -60,6 +98,24 @@ const VELOCITY_GAIN = sim.program.velocityGain_per_rad_s;
 const POSITION_TOLERANCE_RAD = (sim.program.positionTolerance_deg * Math.PI) / 180;
 const CALLS_PER_AUTO_STEP = sim.program.callsPerAutoStep;
 const HOLD_GAIN = sim.program.holdGain_per_rad;
+const SENSORS = sim.sensors;
+const DISPATCH_STEPS = Math.max(1, Math.round(sim.program.dispatchInterval_ms / 1000 / STEP_S));
+/** Most events kept for a program that never reaches a wait() (older ones are dropped). */
+const MAX_EVENTS = 256;
+const RAD = 180 / Math.PI;
+
+const wrapPi = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+
+interface InertialState {
+  gyro: GyroState;
+  /** Integrated measured turn, radians, counter-clockwise positive. */
+  angle_rad: number;
+  lastHeading_rad: number;
+  rate_rad_s: number;
+  /** VEX rotation and heading offsets, degrees (set_rotation / set_heading). */
+  rotationOffset_deg: number;
+  headingOffset_deg: number;
+}
 
 export class V5Bridge {
   private time_s = 0;
@@ -73,6 +129,13 @@ export class V5Bridge {
   private controllerRows: [string, string, string] = ["", "", ""];
   private controllerCursor = { row: 1, column: 1 };
   private rumblePattern: string | null = null;
+  private readonly threeWire: ThreeWireMap;
+  private inertial: InertialState | null = null;
+  private sonarRandom: number;
+  private readonly watched = new Set<string>();
+  private readonly previous = new Map<string, number>();
+  private readonly events: string[] = [];
+  private lastTouch = { x: 0, y: 0 };
   /** True once the program created `Competition(driver_control, autonomous)`. */
   competition = false;
 
@@ -81,7 +144,17 @@ export class V5Bridge {
     private readonly robotId: string,
     private readonly ports: PortMap,
     private readonly host: BridgeHost,
-  ) {}
+    options: BridgeOptions = {},
+  ) {
+    this.threeWire = options.threeWire ?? {};
+    const seed = (options.seed ?? SENSORS.seed) >>> 0;
+    if (seed === 0) throw new RangeError("sensor seed must be a non-zero 32-bit integer");
+    this.seed = seed;
+    // A different (fixed) stream for the Range Finder so its noise does not depend on the gyro's.
+    this.sonarRandom = (seed ^ 0x9e3779b9) >>> 0 || 1;
+  }
+
+  private readonly seed: number;
 
   // ---------- time ----------
 
@@ -91,9 +164,29 @@ export class V5Bridge {
 
   /** Advances the simulation by `ms` milliseconds (VEX `wait`). */
   waitMs(ms: number): void {
+    this.waitSteps(this.stepsFor(ms));
+  }
+
+  /** Whole simulation steps in `ms` milliseconds (rounded). */
+  stepsFor(ms: number): number {
     if (!Number.isFinite(ms) || ms < 0) throw new RangeError("wait time must be a non-negative number");
-    const steps = Math.round(ms / 1000 / STEP_S);
+    return Math.round(ms / 1000 / STEP_S);
+  }
+
+  /** Advances `steps` fixed steps. */
+  waitSteps(steps: number): void {
     for (let i = 0; i < steps; i += 1) this.step();
+  }
+
+  /** Steps between event-callback checks inside a long `wait()` (data: dispatchInterval_ms). */
+  dispatchSteps(): number {
+    return DISPATCH_STEPS;
+  }
+
+  /** Tuning values the `vex` module's control loops use (data, not VEX firmware). */
+  programTuning(): { readonly gain_pct_per_deg: number; readonly minimumSpeed_pct: number; readonly settleRate_deg_s: number; readonly dispatchInterval_ms: number } {
+    const t = sim.program.smartTurn;
+    return { gain_pct_per_deg: t.gain_pct_per_deg, minimumSpeed_pct: t.minimumSpeed_pct, settleRate_deg_s: t.settleRate_deg_s, dispatchInterval_ms: sim.program.dispatchInterval_ms };
   }
 
   /**
@@ -112,6 +205,7 @@ export class V5Bridge {
     this.callsSinceStep = 0;
     const motors: Record<string, number> = {};
     for (const [port, device] of Object.entries(this.ports)) {
+      if (device.kind !== "motor") continue;
       const p = Number(port);
       const sign = this.reversed(p) ? -1 : 1;
       const reading = this.field.motorReading(this.robotId, device.instance);
@@ -136,7 +230,193 @@ export class V5Bridge {
     const input: RobotInput = { left: 0, right: 0, grab: false, release: false, motors };
     this.field.step({ [this.robotId]: input });
     this.time_s += STEP_S;
+    this.updateInertial();
+    this.recordEvents();
     this.host.afterStep?.(this.time_s);
+  }
+
+  // ---------- events (callbacks) ----------
+
+  /**
+   * Watches an event source so edges are recorded every simulation step,
+   * even between the program's `wait()` calls. Keys: `button:A`, `axis:3`,
+   * `screen`, `bumper:a`, `pot:a`, `inertial`.
+   */
+  subscribe(source: string): void {
+    if (this.watched.has(source)) return;
+    this.watched.add(source);
+    this.previous.set(source, this.sample(source));
+  }
+
+  private sample(source: string): number {
+    const [kind, arg] = source.split(":");
+    if (kind === "button") return this.host.controller().buttons.has(arg!) ? 1 : 0;
+    if (kind === "axis") return this.host.controller().axes[Number(arg) - 1] ?? 0;
+    if (kind === "screen") return this.host.touch?.().pressing === true ? 1 : 0;
+    if (kind === "bumper") return this.bumperContact() ? 1 : 0;
+    if (kind === "pot") return Math.round(this.potentiometerRaw(arg as ThreeWirePort) * 10) / 10;
+    if (kind === "inertial") return Math.round(this.rotationDeg() * 100) / 100;
+    throw new RangeError(`unknown event source ${source}`);
+  }
+
+  /** Records `source:pressed` / `source:released` (switches) and `source:changed` (values). */
+  private recordEvents(): void {
+    const touch = this.host.touch?.();
+    if (touch?.pressing === true) this.lastTouch = { x: touch.x, y: touch.y };
+    for (const source of this.watched) {
+      const before = this.previous.get(source)!;
+      const now = this.sample(source);
+      if (now === before) continue;
+      this.previous.set(source, now);
+      const kind = source.split(":")[0];
+      const switchLike = kind === "button" || kind === "screen" || kind === "bumper";
+      this.events.push(`${source}:${switchLike ? (now === 1 ? "pressed" : "released") : "changed"}`);
+      if (switchLike) this.events.push(`${source}:changed`);
+      if (this.events.length > MAX_EVENTS) this.events.splice(0, this.events.length - MAX_EVENTS);
+    }
+  }
+
+  /** Events since the last call, one per line ("" when none). */
+  takeEvents(): string {
+    const out = this.events.join("\n");
+    this.events.length = 0;
+    return out;
+  }
+
+  // ---------- Inertial Sensor ----------
+
+  /** `Inertial(port)`: checks the port and starts integrating the gyro. */
+  registerInertial(port: number): void {
+    const device = this.ports[port];
+    if (device === undefined) throw new Error(`Nothing is plugged into port ${port}. Assign the Inertial Sensor to port ${port} in the Ports table.`);
+    if (device.kind !== "inertial") throw new Error(`Port ${port} has a motor, not an Inertial Sensor. Check the Ports table.`);
+    this.inertial ??= { gyro: { drift_rad_s: 0, randomState: this.seed }, angle_rad: 0, lastHeading_rad: this.field.robotHeading(this.robotId), rate_rad_s: 0, rotationOffset_deg: 0, headingOffset_deg: 0 };
+  }
+
+  /** Integrates the noisy gyro rate (physics/sensors.ts) once per step. */
+  private updateInertial(): void {
+    const s = this.inertial;
+    if (s === null) return;
+    const heading = this.field.robotHeading(this.robotId);
+    const trueRate = wrapPi(heading - s.lastHeading_rad) / STEP_S;
+    s.lastHeading_rad = heading;
+    const reading = readGyroRate(trueRate, SENSORS.inertial, s.gyro, STEP_S);
+    s.gyro = reading.nextState;
+    s.rate_rad_s = reading.rate_rad_s;
+    s.angle_rad += reading.rate_rad_s * STEP_S;
+  }
+
+  private inertialState(): InertialState {
+    if (this.inertial === null) throw new Error("Create the Inertial Sensor first: inertial = Inertial(Ports.PORTn).");
+    return this.inertial;
+  }
+
+  /** VEX rotation, degrees: turning right (clockwise seen from above) increases it. */
+  rotationDeg(): number {
+    this.poll();
+    const s = this.inertialState();
+    return -s.angle_rad * RAD + s.rotationOffset_deg;
+  }
+
+  /** VEX heading, 0 to 359.99 degrees, clockwise. */
+  headingDeg(): number {
+    this.poll();
+    const s = this.inertialState();
+    const h = (-s.angle_rad * RAD + s.headingOffset_deg) % 360;
+    return h < 0 ? h + 360 : h;
+  }
+
+  setRotationDeg(value: number): void {
+    const s = this.inertialState();
+    s.rotationOffset_deg = value + s.angle_rad * RAD;
+  }
+
+  setHeadingDeg(value: number): void {
+    const s = this.inertialState();
+    s.headingOffset_deg = value + s.angle_rad * RAD;
+  }
+
+  /** Measured turn rate about the vertical axis, degrees per second, clockwise positive (like rotation). */
+  gyroRateDps(): number {
+    this.poll();
+    return -this.inertialState().rate_rad_s * RAD;
+  }
+
+  /** Calibration time, ms (data). */
+  inertialCalibrationMs(): number {
+    return SENSORS.inertial.calibration_s * 1000;
+  }
+
+  // ---------- 3-wire sensors ----------
+
+  /** `Bumper(...)`, `Sonar(...)`, `Potentiometer(...)`: checks the Ports table has that device there. */
+  registerThreeWire(port: string, kind: string): void {
+    const device = this.threeWire[port as ThreeWirePort];
+    const label = port.toUpperCase();
+    const wanted = THREE_WIRE_NAMES[kind as ThreeWireDevice["kind"]] ?? kind;
+    if (device === undefined) throw new Error(`Nothing is plugged into 3-wire port ${label}. Add a ${wanted} on port ${label} in the Ports table.`);
+    if (device.kind !== kind) throw new Error(`3-wire port ${label} has a ${THREE_WIRE_NAMES[device.kind]}, not a ${wanted}. Check the Ports table.`);
+  }
+
+  /** True when the robot's front face touches something (APPROXIMATION: the bumper covers the front). */
+  private bumperContact(): boolean {
+    // Probes at the centre and just inside both front corners.
+    const half = this.field.robotHalfWidth(this.robotId) * SENSORS.bumper.cornerProbeFraction;
+    const contact = SENSORS.bumper.contactDistance_m;
+    return [0, half, -half].some((lateral) => this.field.distanceAhead(this.robotId, lateral) <= contact);
+  }
+
+  bumperPressing(port: string): boolean {
+    this.poll();
+    this.registerThreeWire(port, "bumper");
+    return this.bumperContact();
+  }
+
+  /** Range Finder reading in millimetres, or undefined (Python None) when nothing is in range. */
+  sonarDistanceMm(port: string): number | undefined {
+    this.poll();
+    this.registerThreeWire(port, "sonar");
+    const reading = readDistance(this.field.distanceAhead(this.robotId), SENSORS.rangeFinder, this.sonarRandom);
+    this.sonarRandom = reading.randomState;
+    return reading.distance_m === null ? undefined : reading.distance_m * 1000;
+  }
+
+  private potentiometerRaw(port: ThreeWirePort): number {
+    const device = this.threeWire[port];
+    if (device?.kind !== "potentiometer") return 0;
+    return this.field.motorReading(this.robotId, device.motor).angle_rad * RAD;
+  }
+
+  /** Potentiometer angle in degrees, clamped to its range (250° or 330° for V2). */
+  potentiometerDeg(port: string, range_deg: number): number {
+    this.poll();
+    this.registerThreeWire(port, "potentiometer");
+    return Math.max(0, Math.min(range_deg, this.potentiometerRaw(port as ThreeWirePort)));
+  }
+
+  potentiometerRanges(): { readonly v1: number; readonly v2: number } {
+    return { v1: SENSORS.potentiometer.range_deg, v2: SENSORS.potentiometer.v2Range_deg };
+  }
+
+  // ---------- Brain screen touch ----------
+
+  screenPressing(): boolean {
+    this.poll();
+    return this.host.touch?.().pressing === true;
+  }
+
+  /** x of the last press, 0 (left) to 479. */
+  screenX(): number {
+    this.poll();
+    const t = this.host.touch?.();
+    return Math.round(t?.pressing === true ? t.x : this.lastTouch.x);
+  }
+
+  /** y of the last press, 0 (top) to 239. */
+  screenY(): number {
+    this.poll();
+    const t = this.host.touch?.();
+    return Math.round(t?.pressing === true ? t.y : this.lastTouch.y);
   }
 
   // ---------- motors ----------
@@ -144,12 +424,14 @@ export class V5Bridge {
   private device(port: number) {
     const device = this.ports[port];
     if (device === undefined) throw new Error(`Nothing is plugged into port ${port}. Assign a motor to port ${port} in the Ports table.`);
+    if (device.kind !== "motor") throw new Error(`Port ${port} has an Inertial Sensor, not a motor. Check the Ports table.`);
     return device;
   }
 
   /** Table reversal (wiring) combined with the program's `reverse` flag. */
   private reversed(port: number): boolean {
-    return (this.ports[port]?.reversed ?? false) !== (this.programReversed.get(port) ?? false);
+    const device = this.ports[port];
+    return (device?.kind === "motor" && device.reversed === true) !== (this.programReversed.get(port) ?? false);
   }
 
   /** `Motor(port, gears, reverse)`: checks the port has a motor and records `reverse`. */

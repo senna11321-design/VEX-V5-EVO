@@ -67,7 +67,8 @@ export class PythonRuntime {
     const globals = py.toPy({ __name__: "__main__" });
     // Call vex._competition[index] (0 = driver_control, 1 = autonomous) from Python.
     const call = (index: 0 | 1) => py.runPython(`import vex\nvex._competition[${index}]()`, { globals });
-    const stage = async (body: () => void): Promise<ProgramResult | "period-end"> => {
+    type Outcome = ProgramResult | "period-end" | "exit";
+    const stage = async (body: () => void): Promise<Outcome> => {
       try {
         body();
         return { status: "finished" };
@@ -76,25 +77,39 @@ export class PythonRuntime {
         this.interruptBuffer[0] = 0;
         if (reason === "period-end") return "period-end";
         if (reason === "stop" || isKeyboardInterrupt(error)) return { status: "stopped" };
-        if (isSystemExit(error)) return { status: "finished" };
+        // brain.program_stop() ends the whole program, callbacks included.
+        if (isSystemExit(error)) return "exit";
         return { status: "error", error: toProgramError(error) };
       }
     };
+    const finished: ProgramResult = { status: "finished" };
+    // Idle in 20 ms waits, running callbacks, until Stop or the end of the match period.
+    const idle = () => stage(() => py.runPython("import vex\nwhile True:\n    vex.wait(20)", { globals }));
+    // A program that registered callbacks keeps running after its last line (as on a V5 Brain).
+    const afterLastLine = async (): Promise<ProgramResult> => {
+      if (!(py.runPython("import vex\nvex._has_handlers()", { globals }) as boolean)) return finished;
+      const out = await idle();
+      return typeof out === "string" ? finished : out;
+    };
     try {
       const top = await stage(() => py.runPython(code, { globals, filename: "program.py" }));
+      if (top === "exit") return finished;
       if (top !== "period-end" && top.status !== "finished") return top;
-      if (!bridge.competition) return { status: "finished" };
+      if (!bridge.competition) return top === "period-end" ? finished : afterLastLine();
       if (options.mode === "match") {
         const auto = await stage(() => call(1));
+        if (auto === "exit") return finished;
         if (auto !== "period-end" && auto.status !== "finished") return auto;
         if (auto !== "period-end") {
           // Autonomous returned early: idle until the period ends.
-          const idle = await stage(() => { for (;;) bridge.waitMs(20); });
-          if (idle !== "period-end") return idle;
+          const rest = await idle();
+          if (rest === "exit") return finished;
+          if (rest !== "period-end") return rest;
         }
       }
       const driver = await stage(() => call(0));
-      return driver === "period-end" ? { status: "finished" } : driver;
+      if (typeof driver === "string") return finished;
+      return driver.status === "finished" ? afterLastLine() : driver;
     } finally {
       globals.destroy();
     }
