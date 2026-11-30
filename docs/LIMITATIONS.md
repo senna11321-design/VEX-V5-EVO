@@ -209,8 +209,8 @@
 
 ## Delta System (run comparison)
 
-- **Segments are defined by splits only.** Phase boundaries are not yet
-  segments. A run that skipped a split has no time for the segment after it,
+- **Segments are defined by splits.** Phase boundaries become segments
+  through automatic `phase-*` splits. A run that skipped a split has no time for the segment after it,
   so its time between the two neighbouring splits is not counted towards the
   best segments; the frankensplit can then miss a faster combined segment.
 - **Incomplete runs** get no time Δ; they are compared by score at equal time
@@ -218,8 +218,11 @@
 - **Capture on the play page.** Practice runs have no end condition, so they
   are always saved incomplete and never ranked. Use a Driving Skills or
   Head-to-Head match for ranked times. Only grab, release, stack and Toggle
-  actions are logged: there is no intake or flipper mechanism in the field
-  simulation yet, and drive start/stop and turns are not derived from inputs.
+  actions come from the field, because there is no intake or flipper
+  mechanism in the field simulation yet. Drive start/stop and turn actions
+  are derived from the drive commands with fixed thresholds (APPROXIMATION in
+  `runs/recorder.ts`), so an analog stick held right at a threshold can log
+  repeated actions.
   The code page does not capture runs yet. **Start match does not reset the
   field**, so a run started without pressing Reset field first begins where
   the last one ended; reset first for comparable runs. Run ids come from the browser

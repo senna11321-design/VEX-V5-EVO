@@ -132,4 +132,22 @@ describe("Override field page", () => {
     expect(saved.score).toEqual({ red: Number(root.querySelector("#p-red")!.textContent), blue: Number(root.querySelector("#p-blue")!.textContent) });
     handle.dispose();
   }, 60000);
+
+  it("adds an automatic split when Driver Control starts (15 s into Head-to-Head) and logs drive actions", async () => {
+    const { root, handle, run, services } = await mount();
+    root.querySelector<HTMLButtonElement>("#p-start")!.click();
+    run(15.5);
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "w" }));
+    run(0.5);
+    window.dispatchEvent(new KeyboardEvent("keyup", { key: "w" }));
+    run(0.2);
+    root.querySelector<HTMLButtonElement>("#p-save")!.click();
+    await flush();
+    const saved = (await listRuns(services.storage)).runs[0]!;
+    expect(saved.kind).toBe("head-to-head");
+    // Autonomous lasts 15 s = 3600 steps of 1/240 s.
+    expect(saved.splits).toEqual([{ id: "phase-driver", label: "Driver Control starts", t_ms: expect.closeTo(15000, 6) }]);
+    expect(saved.events.filter((e) => e.kind === "action").map((e) => e.kind === "action" && e.action)).toEqual(["drive-start", "drive-stop"]);
+    handle.dispose();
+  }, 60000);
 });

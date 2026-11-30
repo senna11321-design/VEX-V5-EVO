@@ -180,6 +180,7 @@ export async function mountPlay(options: PlayOptions) {
       robot: { assemblyId: assembly.id, assemblyName: assembly.name, hash: hashText(JSON.stringify(assembly)) },
       seed: FIELD_SEED,
       robotId: "red1",
+      alliance: "red",
     });
     recorder.skipFieldActions(field.actions);
     runStartTick = field.ticks;
@@ -292,7 +293,10 @@ export async function mountPlay(options: PlayOptions) {
       while (accumulator >= STEP_S && steps < MAX_STEPS_PER_FRAME) {
         const drive = match.phase === "pre-match" || match.phase === "driver";
         const input = drive ? driverInput() : { left: 0, right: 0, grab: false, release: false };
-        if (recording()) recorder!.input(runNow(), { left: input.left, right: input.right, grab: input.grab ? 1 : 0, release: input.release ? 1 : 0 });
+        if (recording()) {
+          recorder!.input(runNow(), { left: input.left, right: input.right, grab: input.grab ? 1 : 0, release: input.release ? 1 : 0 });
+          recorder!.drive(runNow(), input.left, input.right);
+        }
         field.step({ red1: input });
         if (recording()) recorder!.fieldActions(field.actions, runStartTick, field.step_s);
         const before = match.phase;
@@ -303,9 +307,11 @@ export async function mountPlay(options: PlayOptions) {
           if (event.kind === "phase" && before === "autonomous") autoState = field.fieldState();
           if (event.kind === "phase") status(`${PHASE_NAMES[event.phase]}.`);
           if (event.kind === "phase" && recording()) {
-            recorder!.phase(runNow(), event.phase);
             // The run ends when the match clock runs out; the SC1 settling delay is not part of its time.
-            if (event.phase === "scoring" || event.phase === "ended") runEnd_ms = runNow();
+            const ends = event.phase === "scoring" || event.phase === "ended";
+            // A new period (Driver Control after Autonomous) becomes an automatic split.
+            recorder!.phase(runNow(), event.phase, { split: !ends, label: `${PHASE_NAMES[event.phase]} starts` });
+            if (ends) runEnd_ms = runNow();
           }
           if (event.kind === "phase" && event.phase === "ended") {
             final = scoreMatch(autoState ?? field.fieldState(), field.fieldState());

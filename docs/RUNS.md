@@ -40,13 +40,24 @@ clock), so the same inputs give an identical record (tested in
 - **Inputs** are thinned: a control is recorded at its first sample and then
   only when its value changes, so replaying the events gives back every
   sample.
-- **Scores** are recorded when they change; **splits** made with `split()`
-  are numbered `split-1`, `split-2`, … so the n-th split aligns across runs.
+- **Scores** are recorded when they change.
+- **Splits.** Manual splits from `split()` are numbered `split-1`,
+  `split-2`, …, so the n-th split aligns across runs. Automatic splits use
+  fixed ids and don't change that numbering:
+  - `phase-<phase>`: a match period that starts after 0 ms, for example
+    `phase-driver` when Driver Control starts 15 s into Head-to-Head.
+  - `first-score`: the first time the run's own Alliance score goes above
+    its starting value.
+- **Drive actions.** `drive()` derives `drive-start`, `turn` and
+  `drive-stop` from the tank-drive commands. A command of 0.05 or less
+  counts as stopped. A moving robot is turning when its left and right
+  commands differ by more than 0.2.
 
 On the play page (`#/play`) every run is recorded automatically:
 
 - Loading or resetting the field starts a **Practice** (`free`) run. Starting
   a match starts a **Head-to-Head** or **Driving Skills** run.
+- Driver Control starting and the first red points add automatic splits.
 - **T** marks a split and announces it ("Split 1 at 12.35 s") in the live
   region.
 - A match run ends **complete** when the match clock runs out. Its duration
