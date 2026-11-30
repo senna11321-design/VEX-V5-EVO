@@ -2,7 +2,7 @@ import defaults from "../../data/builder-defaults.json";
 import type { PartGeometryBackend } from "../modeler/types.js";
 import type { Vector3 } from "../physics/types.js";
 import { placeAssembly, type HoleRef, type RobotAssembly } from "./assembly.js";
-import { kitContents, partLibrary, type PartDefinition } from "./library.js";
+import { kitFor, kitNutId, kitQuantity, partLibrary, type PartDefinition } from "./library.js";
 
 export interface AttachCandidate {
   /** Holes from the head side to the nut or threaded end. */
@@ -29,9 +29,10 @@ export function findAttachCandidates(assembly: RobotAssembly, instanceId: string
   if (self === undefined) return [];
   const used = new Set(assembly.fasteners.flatMap((fastener) => fastener.holes.map((ref) => `${ref.instance}:${ref.hole}`)));
   const tolerance = defaults.holeAlignmentTolerance_m;
-  const screws = partLibrary.filter((part) => part.family === "screw" && !part.locking && kitContents.items.some((item) => item.partId === part.id))
+  const kit = kitFor(assembly);
+  const screws = partLibrary.filter((part) => part.family === "screw" && !part.locking && kitQuantity(kit, part.id) > 0)
     .sort((a, b) => a.length_m!.value - b.length_m!.value);
-  const nut = partLibrary.find((part) => part.id === "kit.no8-32-keps-nuts");
+  const nut = partLibrary.find((part) => part.id === kitNutId(kit));
   const candidates: AttachCandidate[] = [];
   for (const [holeId, hole] of self.worldHoles) {
     if (hole.kind === "shaft-socket" || used.has(`${instanceId}:${holeId}`)) continue;

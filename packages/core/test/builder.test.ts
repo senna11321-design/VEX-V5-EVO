@@ -15,6 +15,7 @@ import {
   findPart,
   holePitch_m,
   kitContents,
+  kits,
   loadRobotAssembly,
   partGeometry,
   partLibrary,
@@ -310,8 +311,8 @@ describe("robot document migration", () => {
 });
 
 describe("part library data", () => {
-  it("every library part that names a kit item exists in the official kit list, with sourced provenance", () => {
-    const kitIds = new Set(kitContents.items.map((item) => item.partId));
+  it("every library part that names a kit item exists in an official kit list, with sourced provenance", () => {
+    const kitIds = new Set(kits.flatMap((kit) => kit.items.map((item) => item.partId)));
     for (const part of partLibrary) {
       if (part.notInKit !== true) expect(kitIds.has(part.id), part.id).toBe(true);
       for (const value of [part.mass_kg, part.thickness_m, part.length_m, part.diameter_m, ...(part.size_m ?? [])]) {

@@ -284,6 +284,223 @@
       }
     },
     {
+      "id": "kit.1x2x1x15-aluminum-c-channels",
+      "name": "1x2x1x15 Aluminum C-Channel",
+      "family": "channel",
+      "material": "aluminum",
+      "v5Legal": true,
+      "electronic": false,
+      "cuttable": true,
+      "profileHoles": [
+        1,
+        2,
+        1
+      ],
+      "lengthHoles": 15,
+      "thickness_m": {
+        "value": 0.0016256,
+        "status": "published",
+        "source": "https://www.vexrobotics.com/v5-structure.html",
+        "note": "Aluminum products 0.064 in (1.6 mm), 5052-H32"
+      },
+      "mass_kg": {
+        "value": 0.030520286610000003,
+        "status": "derived",
+        "source": "https://www.vexrobotics.com/v5-structure.html",
+        "note": "Scaled by length from 1x2x1x35 Aluminum C-Channel (276-2289) 0.157 lb"
+      },
+      "geometryNote": "Outer profile is nominal: hole count x 0.5 in pitch (VEX size naming); sheet thickness published."
+    },
+    {
+      "id": "kit.1x2x1x25-aluminum-c-channels",
+      "name": "1x2x1x25 Aluminum C-Channel",
+      "family": "channel",
+      "material": "aluminum",
+      "v5Legal": true,
+      "electronic": false,
+      "cuttable": true,
+      "profileHoles": [
+        1,
+        2,
+        1
+      ],
+      "lengthHoles": 25,
+      "thickness_m": {
+        "value": 0.0016256,
+        "status": "published",
+        "source": "https://www.vexrobotics.com/v5-structure.html",
+        "note": "Aluminum products 0.064 in (1.6 mm), 5052-H32"
+      },
+      "mass_kg": {
+        "value": 0.05261671492000001,
+        "status": "published",
+        "source": "https://www.vexrobotics.com/v5-structure.html",
+        "note": "1x2x1x25 Aluminum C-Channel (276-2288): 0.116 lb"
+      },
+      "geometryNote": "Outer profile is nominal: hole count x 0.5 in pitch (VEX size naming); sheet thickness published."
+    },
+    {
+      "id": "kit.1x2x1x35-aluminum-c-channels",
+      "name": "1x2x1x35 Aluminum C-Channel",
+      "family": "channel",
+      "material": "aluminum",
+      "v5Legal": true,
+      "electronic": false,
+      "cuttable": true,
+      "profileHoles": [
+        1,
+        2,
+        1
+      ],
+      "lengthHoles": 35,
+      "thickness_m": {
+        "value": 0.0016256,
+        "status": "published",
+        "source": "https://www.vexrobotics.com/v5-structure.html",
+        "note": "Aluminum products 0.064 in (1.6 mm), 5052-H32"
+      },
+      "mass_kg": {
+        "value": 0.07121400209,
+        "status": "published",
+        "source": "https://www.vexrobotics.com/v5-structure.html",
+        "note": "1x2x1x35 Aluminum C-Channel (276-2289): 0.157 lb"
+      },
+      "geometryNote": "Outer profile is nominal: hole count x 0.5 in pitch (VEX size naming); sheet thickness published."
+    },
+    {
+      "id": "kit.1x3x1x35-aluminum-c-channels",
+      "name": "1x3x1x35 Aluminum C-Channel",
+      "family": "channel",
+      "material": "aluminum",
+      "v5Legal": true,
+      "electronic": false,
+      "cuttable": true,
+      "profileHoles": [
+        1,
+        3,
+        1
+      ],
+      "lengthHoles": 35,
+      "thickness_m": {
+        "value": 0.0016256,
+        "status": "published",
+        "source": "https://www.vexrobotics.com/v5-structure.html",
+        "note": "Aluminum products 0.064 in (1.6 mm), 5052-H32"
+      },
+      "mass_kg": {
+        "value": 0.10659420695,
+        "status": "published",
+        "source": "https://www.vexrobotics.com/v5-structure.html",
+        "note": "1x3x1x35 Aluminum C-Channel (276-4359): 0.235 lb"
+      },
+      "geometryNote": "Outer profile is nominal: hole count x 0.5 in pitch (VEX size naming); sheet thickness published."
+    },
+    {
+      "id": "kit.2x2x2x20-aluminum-u-channels",
+      "name": "2x2x2x20 Aluminum U-Channel",
+      "family": "channel",
+      "material": "aluminum",
+      "v5Legal": true,
+      "electronic": false,
+      "cuttable": true,
+      "profileHoles": [
+        2,
+        2,
+        2
+      ],
+      "lengthHoles": 20,
+      "thickness_m": {
+        "value": 0.0016256,
+        "status": "published",
+        "source": "https://www.vexrobotics.com/v5-structure.html",
+        "note": "Aluminum products 0.064 in (1.6 mm), 5052-H32"
+      },
+      "mass_kg": {
+        "value": 0.0680388555,
+        "status": "published",
+        "source": "https://www.vexrobotics.com/v5-structure.html",
+        "note": "2x2x2x20 Aluminum U-Channel (276-7285): 0.15 lb"
+      },
+      "geometryNote": "Outer profile is nominal: hole count x 0.5 in pitch (VEX size naming); sheet thickness published."
+    },
+    {
+      "id": "kit.2x2x25-aluminum-angles",
+      "name": "2x2x25 Aluminum Angle",
+      "family": "angle",
+      "material": "aluminum",
+      "v5Legal": true,
+      "electronic": false,
+      "cuttable": true,
+      "profileHoles": [
+        2,
+        2
+      ],
+      "lengthHoles": 25,
+      "thickness_m": {
+        "value": 0.0016256,
+        "status": "published",
+        "source": "https://www.vexrobotics.com/v5-structure.html",
+        "note": "Aluminum products 0.064 in (1.6 mm), 5052-H32"
+      },
+      "mass_kg": {
+        "value": 0.0498951607,
+        "status": "derived",
+        "source": "https://www.vexrobotics.com/v5-structure.html",
+        "note": "Scaled by length from 2x2x35 Aluminum Angle (276-2304) 0.154 lb"
+      },
+      "geometryNote": "Nominal legs: hole count x 0.5 in pitch."
+    },
+    {
+      "id": "kit.1x1x35-aluminum-angles",
+      "name": "1x1x35 Aluminum Angle",
+      "family": "angle",
+      "material": "aluminum",
+      "v5Legal": true,
+      "electronic": false,
+      "cuttable": true,
+      "profileHoles": [
+        1,
+        1
+      ],
+      "lengthHoles": 35,
+      "thickness_m": {
+        "value": 0.0016256,
+        "status": "published",
+        "source": "https://www.vexrobotics.com/v5-structure.html",
+        "note": "Aluminum products 0.064 in (1.6 mm), 5052-H32"
+      },
+      "mass_kg": {
+        "value": 0.045359237000000004,
+        "status": "published",
+        "source": "https://www.vexrobotics.com/v5-structure.html",
+        "note": "1x1x35 Aluminum Angle (276-6484): 0.1 lb"
+      },
+      "geometryNote": "Nominal legs: hole count x 0.5 in pitch."
+    },
+    {
+      "id": "kit.5x25-aluminum-plates",
+      "name": "5x25 Aluminum Plate",
+      "family": "plate",
+      "material": "aluminum",
+      "v5Legal": true,
+      "electronic": false,
+      "cuttable": true,
+      "widthHoles": 5,
+      "lengthHoles": 25,
+      "thickness_m": {
+        "value": 0.0016256,
+        "status": "published",
+        "source": "https://www.vexrobotics.com/v5-structure.html",
+        "note": "Aluminum products 0.064 in (1.6 mm), 5052-H32"
+      },
+      "mass_kg": {
+        "value": 0.06622448602,
+        "status": "published",
+        "source": "https://www.vexrobotics.com/v5-structure.html",
+        "note": "5x25 Aluminum Plate (276-2311): 0.146 lb"
+      }
+    },
+    {
       "id": "kit.1-2in-standoffs",
       "name": "0.5 in #8-32 Standoff",
       "family": "standoff",
@@ -379,6 +596,31 @@
       },
       "mass_kg": {
         "value": 0.006,
+        "status": "placeholder",
+        "note": "Not published; placeholder 2 g per inch, replace with a scale measurement"
+      }
+    },
+    {
+      "id": "kit.3-4in-standoffs",
+      "name": "3/4 in #8-32 Standoff",
+      "family": "standoff",
+      "material": "steel",
+      "v5Legal": true,
+      "electronic": false,
+      "cuttable": false,
+      "length_m": {
+        "value": 0.01905,
+        "status": "derived",
+        "note": "Nominal length from the kit contents part name",
+        "source": "https://www.vexrobotics.com/v5-competition-super-kit.html#attr-vex_kit_contents"
+      },
+      "width_m": {
+        "value": 0.00635,
+        "status": "placeholder",
+        "note": "Standoff across-flats width not published on the product pages checked; replace with a caliper measurement"
+      },
+      "mass_kg": {
+        "value": 0.0015,
         "status": "placeholder",
         "note": "Not published; placeholder 2 g per inch, replace with a scale measurement"
       }
@@ -1347,6 +1589,25 @@
         "value": 0.003,
         "status": "placeholder",
         "note": "Hex nut height not published; measure"
+      },
+      "mass_kg": {
+        "value": 0.0009,
+        "status": "placeholder",
+        "note": "Not published; measure"
+      }
+    },
+    {
+      "id": "kit.no8-32-nylock-nuts",
+      "name": "#8-32 Nylock Nut",
+      "family": "nut",
+      "material": "steel",
+      "v5Legal": true,
+      "electronic": false,
+      "cuttable": false,
+      "thickness_m": {
+        "value": 0.0048,
+        "status": "placeholder",
+        "note": "Nylock nut height not published; measure"
       },
       "mass_kg": {
         "value": 0.0009,

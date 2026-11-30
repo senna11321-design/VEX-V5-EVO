@@ -164,7 +164,7 @@ describe("instantiateMechanism", () => {
     // The second striker faces −x from the far end, clear of the first.
     const two = instantiateMechanism(one, { id: "s2", kind: "elastic-actuator", params: { rubberBands: 6, direction: "-x" }, mount: { instance: "base", hole: "p24-10" } });
     expect(physical(two)).toEqual([]);
-    expect(checkAssembly(two).issues.filter((issue) => issue.source === "kit" && issue.severity === "error").map((issue) => issue.message)).toContain("Mechanisms use 12 rubber bands, but the kit has 10.");
+    expect(checkAssembly(two).issues.filter((issue) => issue.source === "kit" && issue.severity === "error").map((issue) => issue.message)).toContain("Mechanisms use 12 #32 rubber bands, but the VEX V5 Classroom Super Kit has 10.");
     const pneumatic: RobotAssembly = { ...chassis, mechanisms: [{ id: "air", kind: "pneumatic-actuator", definition: "evo.mech.pneumatic-actuator@1", params: {}, mount: { holes: [{ instance: "base", hole: "p5-3" }] } }] };
     expect(checkAssembly(pneumatic).issues.some((issue) => issue.source === "kit" && /Pneumatics add-on kit/.test(issue.message))).toBe(true);
   });

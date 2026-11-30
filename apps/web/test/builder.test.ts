@@ -198,6 +198,22 @@ describe("Robot builder", () => {
     expect(JSON.parse(values.get(BUILDER_AUTOSAVE_KEY)!).instances).toHaveLength(sampleRobot().instances.length + 2);
   });
 
+  it("switching the kit is one undoable edit that recounts parts and kit checks", async () => {
+    const { root, handle } = await mount();
+    const kit = root.querySelector<HTMLSelectElement>("#b-kit")!;
+    expect(kit.value).toBe("276-7120");
+    expect(root.querySelector('[data-part="kit.v5-smart-motors"] small')!.textContent).toMatch(/of 6 left/);
+    kit.value = "276-7130";
+    kit.dispatchEvent(new Event("change", { bubbles: true }));
+    expect(handle.history.current.kit).toBe("276-7130");
+    expect(root.querySelector('[data-part="kit.v5-smart-motors"] small')!.textContent).toMatch(/of 4 left/);
+    expect(root.querySelector('[data-part="kit.15x30-base-plates"] small')!.textContent).toBe("not in kit");
+    expect(root.querySelector("#b-panel")!.textContent).toMatch(/15x30 Base Plate is not in the VEX V5 Competition Starter Kit \(276-7130\)/);
+    click(root, "#b-undo");
+    expect(handle.history.current.kit).toBe("276-7120");
+    expect(kit.value).toBe("276-7120");
+  });
+
   it("exports BOM CSV, drawing SVG, and STL through the file port; explains STEP", async () => {
     const { root, saved } = await mount();
     click(root, "#tab-bom");
