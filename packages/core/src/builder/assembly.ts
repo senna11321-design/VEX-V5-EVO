@@ -9,7 +9,14 @@ import type { BatteryModel } from "../physics/motor.js";
 import type { Vector3 } from "../physics/types.js";
 import { findPart, partGeometry, type Box, type Hole, type PartDefinition, type PartGeometry } from "./library.js";
 
-export const currentAssemblySchemaVersion = 2;
+export const currentAssemblySchemaVersion = 3;
+
+/** Kits a robot can be built from (product numbers). v2 robots were Classroom Super Kit robots. */
+export const robotKits = ["276-7120", "276-7130", "276-7140"] as const;
+export type RobotKit = (typeof robotKits)[number];
+
+export const mechanismKinds = ["basic-arm", "flipper", "lift", "pneumatic-actuator", "elastic-actuator", "intake", "bumper-brace"] as const;
+export type MechanismKind = (typeof mechanismKinds)[number];
 
 /** Quarter turns about X, then Y, then Z (intrinsic, right-hand rule), each 0–3. */
 export type QuarterTurns = readonly [number, number, number];
@@ -24,6 +31,8 @@ export interface AssemblyInstance {
   /** V5RC R1 subsystem, required for motors (R11). */
   readonly subsystem?: 1 | 2 | 3;
   readonly label?: string;
+  /** Id of the mechanism that generated this instance, if any. */
+  readonly mechanism?: string;
 }
 
 export interface HoleRef {
@@ -52,22 +61,68 @@ export interface Pose {
   readonly overrides: readonly { readonly instance: string; readonly position_m: Vector3; readonly rotation: QuarterTurns }[];
 }
 
-export interface RobotAssembly {
-  readonly schemaVersion: 2;
-  readonly documentType: "evo-robot-assembly";
+/**
+ * A movable connection. `moving` instances turn about (revolute) or slide
+ * along (linear) `axis` through `origin_m`, between `limits` (rad or m).
+ * Position 0 is the instance positions as stored.
+ */
+export interface Joint {
   readonly id: string;
+  readonly kind: "revolute" | "linear";
+  readonly moving: readonly string[];
+  /** Shaft link a revolute joint turns on, or the instance a linear joint slides along. */
+  readonly on: { readonly shaft: string } | { readonly track: string };
+  /** Unit axis in the assembly frame. */
+  readonly axis: Vector3;
+  readonly origin_m: Vector3;
+  readonly limits: readonly [number, number];
+  /** Motor instance and output-to-joint ratio (joint turns per motor turn), or a pneumatic cylinder instance. */
+  readonly drive?: { readonly motor: string; readonly ratio: number } | { readonly cylinder: string };
+}
+
+/** A sub-assembly generated from `data/mechanisms/<kind>.json`. Its parts carry `mechanism: id`. */
+export interface MechanismInstance {
+  readonly id: string;
+  readonly kind: MechanismKind;
+  /** Definition id and version, e.g. `evo.mech.basic-arm@1`. */
+  readonly definition: string;
+  readonly params: Readonly<Record<string, number | string | boolean>>;
+  readonly mount: { readonly holes: readonly HoleRef[] } | { readonly shaft: string };
+  readonly label?: string;
+}
+
+/** Editable team details. Never used as an id. */
+export interface TeamInfo {
+  readonly number?: string;
+  readonly name?: string;
+  readonly plateText?: string;
+}
+
+export interface RobotAssembly {
+  readonly schemaVersion: 3;
+  readonly documentType: "evo-robot-assembly";
+  /** Immutable. */
+  readonly id: string;
+  /** Editable robot name. */
   readonly name: string;
+  readonly team?: TeamInfo;
+  readonly kit: RobotKit;
   readonly ruleset: "v5rc.override.v2.1";
   /** competition: rule failures are errors; practice: rule failures are warnings. */
   readonly mode: "competition" | "practice";
   readonly instances: readonly AssemblyInstance[];
   readonly fasteners: readonly Fastener[];
   readonly shafts: readonly ShaftLink[];
+  readonly joints: readonly Joint[];
+  readonly mechanisms: readonly MechanismInstance[];
   readonly customParts: readonly { readonly id: string; readonly design: PartDesign }[];
   readonly poses: readonly Pose[];
   readonly battery?: BatteryModel;
   readonly extensions?: Readonly<Record<string, unknown>>;
 }
+
+/** Version 2 robot document (Step 4 builder format). */
+export type RobotAssemblyV2 = Omit<RobotAssembly, "schemaVersion" | "kit" | "team" | "joints" | "mechanisms"> & { readonly schemaVersion: 2 };
 
 /** Version 1 robot document (Step 0 format). */
 export interface RobotDocumentV1 {
@@ -87,7 +142,7 @@ const QUARTER = Math.PI / 2;
  * of 90°). v1 connections did not reference holes, so they are kept under
  * `extensions["evo.v1"]` and the checker reports the parts as unfastened.
  */
-export function migrateRobotV1ToV2(document: RobotDocumentV1): RobotAssembly {
+export function migrateRobotV1ToV2(document: RobotDocumentV1): RobotAssemblyV2 {
   const toTurns = (radians: number, label: string): number => {
     const turns = radians / QUARTER;
     if (Math.abs(turns - Math.round(turns)) > 1e-9) throw new RangeError(`${label} is not a multiple of 90°; the builder places parts on a 90° grid`);
@@ -119,8 +174,14 @@ export function migrateRobotV1ToV2(document: RobotDocumentV1): RobotAssembly {
   };
 }
 
+/** v2 → v3: Classroom Super Kit (276-7120), no joints or mechanisms; everything else unchanged. */
+export function migrateRobotV2ToV3(document: RobotAssemblyV2): RobotAssembly {
+  return { ...document, schemaVersion: 3, kit: "276-7120", joints: [], mechanisms: [] };
+}
+
 const robotMigrations: MigrationTable = {
   1: (document) => migrateRobotV1ToV2(document as unknown as RobotDocumentV1) as unknown as VersionedDocument,
+  2: (document) => migrateRobotV2ToV3(document as unknown as RobotAssemblyV2) as unknown as VersionedDocument,
 };
 
 /** Upgrades and validates a robot document from any supported version. */
@@ -136,8 +197,9 @@ export function validateRobotAssembly(assembly: RobotAssembly): void {
     throw new RangeError("unsupported robot document; open it with loadRobotAssembly to upgrade older files");
   }
   const ids = new Set<string>();
-  for (const item of [...assembly.instances, ...assembly.fasteners, ...assembly.shafts, ...assembly.customParts, ...assembly.poses]) {
-    if (!item.id.trim()) throw new RangeError("every instance, fastener, shaft, custom part, and pose needs an id");
+  if (!(robotKits as readonly string[]).includes(assembly.kit)) throw new RangeError(`unknown kit ${String(assembly.kit)}; choose one of ${robotKits.join(", ")}`);
+  for (const item of [...assembly.instances, ...assembly.fasteners, ...assembly.shafts, ...assembly.joints, ...assembly.mechanisms, ...assembly.customParts, ...assembly.poses]) {
+    if (!item.id.trim()) throw new RangeError("every instance, fastener, shaft, joint, mechanism, custom part, and pose needs an id");
     if (ids.has(item.id)) throw new RangeError(`the id ${item.id} is used twice; rename one`);
     ids.add(item.id);
   }
@@ -156,11 +218,64 @@ export function validateRobotAssembly(assembly: RobotAssembly): void {
   for (const shaft of assembly.shafts) {
     if (!instanceIds.has(shaft.shaftInstance)) throw new RangeError(`shaft link ${shaft.id} refers to missing shaft ${shaft.shaftInstance}`);
   }
+  validateJointsAndMechanisms(assembly, instanceIds);
   for (const custom of assembly.customParts) loadPartDocument(custom.design);
 }
 
+function validateJointsAndMechanisms(assembly: RobotAssembly, instanceIds: ReadonlySet<string>): void {
+  const shaftIds = new Set(assembly.shafts.map((shaft) => shaft.id));
+  const mechanismIds = new Set(assembly.mechanisms.map((mechanism) => mechanism.id));
+  const movedBy = new Map<string, string>();
+  for (const joint of assembly.joints) {
+    if (joint.moving.length === 0) throw new RangeError(`joint ${joint.id} moves no parts; add at least one`);
+    for (const id of joint.moving) {
+      if (!instanceIds.has(id)) throw new RangeError(`joint ${joint.id} moves missing part ${id}`);
+      const other = movedBy.get(id);
+      if (other !== undefined) throw new RangeError(`${id} is moved directly by joints ${other} and ${joint.id}; a part belongs to one joint (nest joints through their parts instead)`);
+      movedBy.set(id, joint.id);
+    }
+    if ("shaft" in joint.on && !shaftIds.has(joint.on.shaft)) throw new RangeError(`joint ${joint.id} turns on missing shaft link ${joint.on.shaft}`);
+    if ("track" in joint.on && !instanceIds.has(joint.on.track)) throw new RangeError(`joint ${joint.id} slides on missing part ${joint.on.track}`);
+    if ("track" in joint.on && joint.moving.includes(joint.on.track)) throw new RangeError(`joint ${joint.id} cannot slide on a part it moves`);
+    const length = Math.hypot(joint.axis.x, joint.axis.y, joint.axis.z);
+    if (!Number.isFinite(length) || Math.abs(length - 1) > 1e-6) throw new RangeError(`joint ${joint.id} axis must be a unit vector`);
+    const [low, high] = joint.limits;
+    if (!Number.isFinite(low) || !Number.isFinite(high) || low > high) throw new RangeError(`joint ${joint.id} limits must be [lower, upper] with lower ≤ upper`);
+    if (!(low <= 0 && high >= 0)) throw new RangeError(`joint ${joint.id} limits must include 0 (the stored position)`);
+    if (joint.drive !== undefined) {
+      const driver = "motor" in joint.drive ? joint.drive.motor : joint.drive.cylinder;
+      if (!instanceIds.has(driver)) throw new RangeError(`joint ${joint.id} is driven by missing part ${driver}`);
+      if ("ratio" in joint.drive && (!Number.isFinite(joint.drive.ratio) || joint.drive.ratio === 0)) throw new RangeError(`joint ${joint.id} drive ratio must be a non-zero number`);
+    }
+  }
+  for (const instance of assembly.instances) {
+    if (instance.mechanism !== undefined && !mechanismIds.has(instance.mechanism)) throw new RangeError(`${instance.id} belongs to missing mechanism ${instance.mechanism}`);
+  }
+  for (const mechanism of assembly.mechanisms) {
+    if (!(mechanismKinds as readonly string[]).includes(mechanism.kind)) throw new RangeError(`mechanism ${mechanism.id} has unknown kind ${mechanism.kind}`);
+    if ("shaft" in mechanism.mount && !shaftIds.has(mechanism.mount.shaft)) throw new RangeError(`mechanism ${mechanism.id} mounts on missing shaft link ${mechanism.mount.shaft}`);
+    if ("holes" in mechanism.mount) {
+      for (const ref of mechanism.mount.holes) if (!instanceIds.has(ref.instance)) throw new RangeError(`mechanism ${mechanism.id} mounts on missing part ${ref.instance}`);
+    }
+  }
+  // A joint's moving parts must not include a part that (through another joint) moves its own pivot: no cycles.
+  const jointOfPart = movedBy;
+  for (const joint of assembly.joints) {
+    const seen = new Set<string>([joint.id]);
+    let pivot: string | undefined = "track" in joint.on ? joint.on.track : assembly.shafts.find((shaft) => shaft.id === (joint.on as { shaft: string }).shaft)?.shaftInstance;
+    while (pivot !== undefined) {
+      const parent = jointOfPart.get(pivot);
+      if (parent === undefined) break;
+      if (seen.has(parent)) throw new RangeError(`joints ${[...seen].join(", ")} form a loop; each joint must hang off a part that does not move with it`);
+      seen.add(parent);
+      const parentJoint = assembly.joints.find((candidate) => candidate.id === parent)!;
+      pivot = "track" in parentJoint.on ? parentJoint.on.track : assembly.shafts.find((shaft) => shaft.id === (parentJoint.on as { shaft: string }).shaft)?.shaftInstance;
+    }
+  }
+}
+
 export function emptyAssembly(id = "user.robot", name = "New robot"): RobotAssembly {
-  return { schemaVersion: 2, documentType: "evo-robot-assembly", id, name, ruleset: "v5rc.override.v2.1", mode: "competition", instances: [], fasteners: [], shafts: [], customParts: [], poses: [] };
+  return { schemaVersion: 3, documentType: "evo-robot-assembly", id, name, kit: "276-7120", ruleset: "v5rc.override.v2.1", mode: "competition", instances: [], fasteners: [], shafts: [], joints: [], mechanisms: [], customParts: [], poses: [] };
 }
 
 // ---------- Transforms ----------
