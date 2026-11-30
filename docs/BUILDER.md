@@ -93,6 +93,40 @@ errors stay errors.
     back out.
   - Arms are direct drive (see `LIMITATIONS.md`).
 
+## Quick Build
+
+`quickBuild(config)` (`builder/quickbuild.ts`) assembles a whole robot from a
+`QuickBuildConfig` (schema `docs/schemas/quick-build.schema.json`). The same
+config always gives the same file, and the config is kept in the robot under
+`extensions["evo.quickbuild"]`.
+
+1. **Chassis.** A 15×30 base plate (or cut to 22 holes for `compact`) with
+   four direct-drive wheel motors in Subsystem 2. That is 44 W, within R11's
+   55 W. The Brain and radio sit on a 5×15 deck on 2 in standoffs over the
+   rear half, with the battery underneath. License plates are on angles at
+   both ends. The robot faces +x.
+2. **Mechanisms.** Arms and flippers start folded up (vertical) so the robot
+   fits R3. Each mechanism tries mount holes in a fixed order, nearest its end
+   of the robot first, with the 2 in tower and then the 3 in tower. It keeps
+   the first spot with no overlap, no R3 problem and no kit shortfall. If
+   nothing fits, the mechanism is left out and an adjustment says why.
+3. **Checks.** The only automatic fix is shortening a lift that breaks SG3.
+   Any other rule failure stays in the report.
+
+Not supported yet, with the reason returned:
+- 6- and 8-wheel drives (they need sprockets and chain)
+- the pneumatic arm (add-on kit)
+
+Presets (`data/quickbuild-presets.json`):
+- Starter Claw & Flipper
+- Tall Lift Scorer
+- Fast Toggle Flipper
+- Tank/Pusher Defender (4 traction wheels until chain is modelled)
+- Pneumatic Striker (unsupported; points to its twin)
+- Elastic Striker
+
+Every buildable preset passes `checkAssembly`.
+
 ## Outputs
 
 - **Bill of materials** (CSV): quantity used against the kit quantity; cut parts are listed separately.
