@@ -12,6 +12,15 @@ editing, hole patterns, material overrides, local autosave, undo/redo, STL/3MF
 exports, and one-click transfer into the simulator. General CAD operations and
 kernel selection remain in progress.
 
+## Try it
+
+The latest `main` is published to GitHub Pages after every merge:
+
+- Simulator and robot builder: https://senna11321-design.github.io/VEX-V5-EVO/
+- Part Lab: https://senna11321-design.github.io/VEX-V5-EVO/modeler/
+
+Everything runs in your browser; designs are saved only on your device.
+
 ## Requirements
 
 - Node.js 24
