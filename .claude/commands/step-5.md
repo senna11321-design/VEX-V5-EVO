@@ -43,8 +43,15 @@ Arguments: `$ARGUMENTS`
    instructions (what to plug in, what to run, what output to send back). Do not
    claim support until those results come back.
 
+## Decisions already made
+- ADR 0005: Pyodide (CPython) in a Web Worker with shared memory and a
+  cross-origin-isolation service worker. The V5 Brain runs MicroPython, so
+  export must flag CPython-only features.
+- Owner additions: record Controller input and turn it into code (exact replay
+  and readable `drive_for`/`turn_for` steps).
+
 ## Read first
-`platform/src/ports.ts` (`InputPort`, `V5ControllerPort`), `docs/adr/0001-*.md`,
+`platform/src/index.ts` (`InputPort`; there is no V5 controller port yet), `docs/adr/0001-*.md`,
 `packages/core/src/physics/`, `docs/LIMITATIONS.md`.
 
 ## Deliverables (after approval)

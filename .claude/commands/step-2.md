@@ -40,7 +40,7 @@ whose parts load in the simulator immediately with correct mass and dimensions.
 ## Read first
 `docs/adr/0003-cad-kernel.md`, `docs/MODELER.md`, `docs/schemas/modeler.schema.json`,
 `apps/modeler/`, `packages/core/src/modeler/`, `packages/core/test/modeler.test.ts`,
-`platform/src/ports.ts`.
+`platform/src/index.ts`.
 
 ## Deliverables
 - **Kernel:** complete the ADR 0003 adoption gate (licence review, spike,
