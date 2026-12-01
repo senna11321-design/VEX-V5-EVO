@@ -6,7 +6,17 @@ affiliated with or endorsed by VEX Robotics.
 
 Work is done in numbered steps (0–6). Each step has a slash command in
 `.claude/commands/step-N.md`. Run `/step-N` for the design proposal, then
-`/step-N approved` to implement after the owner approves.
+`/step-N approved` to implement after the owner approves. Work the owner adds
+on top of a step (physics feel, robot templates, drag-and-drop, AI opponents,
+the fault system) is in `.claude/commands/step-4x.md`.
+
+## Source of truth for instructions
+
+`CLAUDE.md` and `.claude/commands/*.md` are the only place project rules and
+step procedures live. `.github/copilot-instructions.md` and
+`.github/prompts/*.prompt.md` only point here, so other assistants follow the
+same rules. `npm run check` fails if they grow their own instructions
+(`tools/check-instructions.ts`). Change rules here, never there.
 
 ## Repository map
 
@@ -15,8 +25,8 @@ Work is done in numbered steps (0–6). Each step has a slash command in
   ESLint).
 - `apps/web` — simulator web shell (Vite). `apps/modeler` — standalone part
   modeler (Vite).
-- `platform` — host ports (`ports.ts`) with web (`web.ts`) and desktop
-  (`desktop.ts`) adapters. All storage, file, gamepad, V5 controller, and
+- `platform` — host ports and the web adapter (`index.ts`), file port (`files.ts`), and
+  desktop adapter contract (`desktop.ts`). All storage, file, gamepad, V5 controller, and
   window/menu access goes through these ports.
 - `docs/` — ARCHITECTURE, CONVENTIONS, FORMATS, PHYSICS, MODELER,
   LIMITATIONS, ROADMAP, `adr/`, `schemas/`.
@@ -29,7 +39,7 @@ npm run lint
 npm run typecheck
 npm test               # Vitest, all workspaces
 npm run build          # both web apps
-npm run check          # everything above; must pass before any step is "done"
+npm run check          # everything above + instruction check; must pass before any step is "done"
 ```
 
 ## Hard constraints
@@ -74,8 +84,10 @@ npm run check          # everything above; must pass before any step is "done"
    for approval.
 2. One step at a time. Never start a later step early.
 3. NEVER guess VEX rule text, rule numbers, dimensions, or point values. The
-   source of truth is the latest official English Game Manual and the official
-   Q&A. If you do not have the text, stop and ask the owner to paste it.
+   source of truth is the latest official English Game Manual (read it at
+   https://manuals.vex.com and record the version, date, and page URLs) and
+   the official Q&A. If you cannot read the text, stop and ask the owner to
+   paste it. Store rule IDs, numbers, one-line paraphrases, and links only.
 4. NEVER claim VEXcode VR sync or V5 controller support without verification on
    real hardware/OS. If unsupported, say so and use the fallback.
 5. Mark every approximation in code with `// APPROXIMATION:` (Description,
