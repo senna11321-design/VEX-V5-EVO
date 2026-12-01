@@ -47,7 +47,7 @@ let threeWire: ThreeWireMap = {};
 self.addEventListener("message", (event: MessageEvent<ToWorker>) => {
   const message = event.data;
   if (message.type === "init") void init(message);
-  if (message.type === "run") void run(message.code, message.mode);
+  if (message.type === "run") void run(message.code, message.mode, message.layout ?? "headToHead", message.start);
   if (message.type === "physics") applyPhysics(message.overrides);
   if (message.type === "montecarlo") void monteCarlo(message.code, message.runs, message.seed);
 });
@@ -71,12 +71,12 @@ async function init(message: Extract<ToWorker, { type: "init" }>): Promise<void>
   }
 }
 
-async function run(code: string, mode: "free" | "match"): Promise<void> {
+async function run(code: string, mode: "free" | "match", layout: "headToHead" | "empty", start?: { readonly x_m: number; readonly y_m: number; readonly heading_rad: number }): Promise<void> {
   if (runtime === null || control === null || assembly === null) return;
   const c = control;
   const py = runtime;
   const spec = driveSpecFromAssembly(assembly);
-  const field = await OverrideFieldSim.create([{ id: "red1", alliance: "red", spec }]);
+  const field = await OverrideFieldSim.create([{ id: "red1", alliance: "red", spec, ...(start === undefined ? {} : { start }) }], { layout });
   const driveMotors = new Set(spec.wheels.map((w) => w.motor).filter((m) => m !== undefined));
   const drivePorts = new Set(Object.entries(ports).filter(([, d]) => d.kind === "motor" && driveMotors.has(d.instance)).map(([p]) => Number(p)));
   let recorder: Recorder | null = null;

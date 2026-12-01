@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { checkTutorial, driveSpecFromAssembly, NOMINAL_START, OverrideFieldSim, sampleRobot, TUTORIALS, tutorialProgram, V5Bridge, type ControllerState, type PortMap, type RunOutcome } from "@evo/core";
+import { checkTutorial, driveSpecFromAssembly, LESSON_START, OverrideFieldSim, sampleRobot, TUTORIALS, tutorialProgram, V5Bridge, type ControllerState, type PortMap, type RunOutcome } from "@evo/core";
 import { loadPyodide } from "pyodide";
 import { beforeAll, describe, expect, it } from "vitest";
 import { defaultPorts, starterProgram } from "../src/code/app.js";
@@ -17,7 +17,8 @@ beforeAll(async () => {
 }, 60_000);
 
 async function run(source: string, stopAt_s: number, controller: (t: number) => ControllerState = () => ({ axes: [0, 0, 0, 0], buttons: new Set() })): Promise<RunOutcome> {
-  const field = await OverrideFieldSim.create([{ id: "red1", alliance: "red", spec }]);
+  // Lessons run on clear floor from the lesson start (the page sends both while a lesson is loaded).
+  const field = await OverrideFieldSim.create([{ id: "red1", alliance: "red", spec, start: LESSON_START }], { layout: "empty" });
   let pending: InterruptReason | null = null;
   let now = 0;
   let maxTravel_mm = 0;
@@ -27,13 +28,13 @@ async function run(source: string, stopAt_s: number, controller: (t: number) => 
     afterStep: (t) => {
       now = t;
       const p = pose();
-      maxTravel_mm = Math.max(maxTravel_mm, Math.hypot(p.x_m - NOMINAL_START.x_m, p.y_m - NOMINAL_START.y_m) * 1000);
+      maxTravel_mm = Math.max(maxTravel_mm, Math.hypot(p.x_m - LESSON_START.x_m, p.y_m - LESSON_START.y_m) * 1000);
       if (pending === null && t >= stopAt_s) { pending = "stop"; runtime.interrupt(); }
     },
     checkInterrupt: () => runtime.checkInterrupt(),
   });
   const result = await runtime.run(source, bridge, { mode: "free", takeInterrupt: () => { const r = pending; pending = null; return r; } });
-  const outcome: RunOutcome = { status: result.status, start: NOMINAL_START, end: pose(), maxTravel_mm, source, screenText: bridge.screenOps().filter((o) => o.op === "text").map((o) => (o as { text: string }).text) };
+  const outcome: RunOutcome = { status: result.status, start: LESSON_START, end: pose(), maxTravel_mm, source, screenText: bridge.screenOps().filter((o) => o.op === "text").map((o) => (o as { text: string }).text) };
   field.dispose();
   return outcome;
 }

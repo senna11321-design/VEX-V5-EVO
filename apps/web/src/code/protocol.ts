@@ -28,7 +28,8 @@ export const REASON = { none: 0, stop: 1, periodEnd: 2 } as const;
 
 export type ToWorker =
   | { readonly type: "init"; readonly assembly: RobotAssembly; readonly ports: PortMap; readonly threeWire: ThreeWireMap; readonly indexURL: string; readonly control: SharedArrayBuffer; readonly interrupt: SharedArrayBuffer; readonly simOverrides: Readonly<Record<string, number>> }
-  | { readonly type: "run"; readonly code: string; readonly mode: "free" | "match" }
+  /** While a lesson is loaded: `layout` "empty" (clear floor, Goals kept) and the lesson `start` pose in open floor. */
+  | { readonly type: "run"; readonly code: string; readonly mode: "free" | "match"; readonly layout?: "headToHead" | "empty"; readonly start?: { readonly x_m: number; readonly y_m: number; readonly heading_rad: number } }
   /** Expert mode: physics overrides (path → value) for the next runs. */
   | { readonly type: "physics"; readonly overrides: Readonly<Record<string, number>> }
   /** Monte Carlo test: `runs` autonomous trials with seeded variations. */
