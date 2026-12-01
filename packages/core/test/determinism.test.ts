@@ -47,14 +47,15 @@ function mathFingerprint(): string {
 
 describe("deterministic trigonometry (physics/det-math.ts)", () => {
   it("agrees with Math to within 2 ulp-scale error over ±20 rad", () => {
+    let worst = 0;
+    let worstAtan2 = 0;
     for (let i = -20000; i <= 20000; i += 1) {
       const a = i / 1000 + 0.000123;
-      expect(Math.abs(dsin(a) - Math.sin(a))).toBeLessThan(5e-16);
-      expect(Math.abs(dcos(a) - Math.cos(a))).toBeLessThan(5e-16);
-      expect(Math.abs(datan(a) - Math.atan(a))).toBeLessThan(5e-16);
-      expect(Math.abs(datan2(a, 1.7) - Math.atan2(a, 1.7))).toBeLessThan(5e-16);
-      expect(Math.abs(datan2(-1.3, a) - Math.atan2(-1.3, a))).toBeLessThan(1e-15);
+      worst = Math.max(worst, Math.abs(dsin(a) - Math.sin(a)), Math.abs(dcos(a) - Math.cos(a)), Math.abs(datan(a) - Math.atan(a)), Math.abs(datan2(a, 1.7) - Math.atan2(a, 1.7)));
+      worstAtan2 = Math.max(worstAtan2, Math.abs(datan2(-1.3, a) - Math.atan2(-1.3, a)), Math.abs(datan2(1.3, a) - Math.atan2(1.3, a)));
     }
+    expect(worst).toBeLessThan(5e-16);
+    expect(worstAtan2).toBeLessThan(1e-15);
   });
 
   it("handles exact angles, signed zeros, infinities and NaN like Math", () => {

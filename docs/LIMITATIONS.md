@@ -38,8 +38,13 @@
     standard, so a browser engine other than V8 could still differ there.
   - A replay matches only on the same EVO version: any change to physics code or
     data changes the hash (the golden is updated in the same pull request).
-  - `det-math.ts` is accurate to about 1 ulp for |x| below about 1e9 rad; it has
-    no large-argument reduction.
+  - `det-math.ts` matches fdlibm (under 1 ulp) for |x| up to about 8e5 rad;
+    larger arguments stay deterministic but lose accuracy (no large-argument
+    reduction).
+  - Before this change, tuned outcomes (the scripted opponent's 60 s score, the
+    Record test's turn angle) were measured on x64 CI and differed on Apple
+    silicon. det-math reproduces the x64 results, so those tests now hold on
+    both.
 - No VEX controller connection, VEXcode VR synchronization, WebSerial, WebHID,
   real-world calibration workflow, or production installer is implemented.
 

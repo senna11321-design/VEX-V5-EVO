@@ -1,5 +1,5 @@
 {
-  "note": "State hash (hashPoses) after each simulated second of the determinism replay, and the det-math bit-pattern fingerprint, in test/determinism.test.ts. Recorded on macOS arm64 with Node 24; the same values must come out on x64 (CI).",
-  "hashesPerSecond": ["451ca8cc309fd23b", "a3f861100e732237", "9041ecb499e909ff", "43461ed52a94d5f1"],
-  "mathFingerprint": "d0197ff2166d17b0"
+  "note": "State hash (hashPoses) after each simulated second of the determinism replay, and the det-math bit-pattern fingerprint, in test/determinism.test.ts. Recorded on macOS arm64 with Node 24; the same values come out on x64 (checked under Rosetta) and must on every CI runner.",
+  "hashesPerSecond": ["451ca8cc309fd23b", "db34f63da5fe2b13", "58a2d944624a7fc0", "388b19d9ba98623d"],
+  "mathFingerprint": "aa6a8d9dca88bbe0"
 }

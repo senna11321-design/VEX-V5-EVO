@@ -12,22 +12,30 @@
  * How: ports of the FreeBSD/Sun fdlibm kernels (k_sin.c, k_cos.c, s_atan.c,
  * e_atan2.c; "Developed at SunPro … Permission to use, copy, modify, and
  * distribute this software is freely granted, provided that this notice is
- * preserved") using only +, −, ×, ÷, comparisons, Math.abs and Math.round.
- * IEEE-754 defines those exactly and JavaScript forbids fusing them, so the
- * results are bit-identical on every CPU, OS and engine.
+ * preserved") using only +, −, ×, ÷, comparisons, bit reads and
+ * Math.abs/floor/trunc. IEEE-754 defines those exactly and JavaScript forbids
+ * fusing them, so the results are bit-identical on every CPU, OS and engine.
  *
- * Accuracy: within about 1 ulp for |x| up to about 1e9 rad (argument reduction
- * uses a three-part π/2, without fdlibm's large-argument path). Angles in the
- * simulator are a few radians.
+ * They reproduce V8's own Math results on x64 bit for bit (V8 also ports
+ * fdlibm; on arm64 its C++ build fuses multiply-adds, which changes the last
+ * bits). So simulation results on x64 machines, including every CI runner,
+ * are unchanged by this module; arm64 machines now get the same results.
+ *
+ * Accuracy: fdlibm's (under 1 ulp) for |x| up to 2^19·π/2 ≈ 8e5 rad; larger
+ * arguments stay deterministic but lose accuracy (no Payne–Hanek reduction).
+ * Angles in the simulator are a few radians.
  *
  * ESLint bans the Math versions in packages/core/src/{physics,game,code}.
  */
 
-// π/2 split into three parts of 33 significant bits each (fdlibm e_rem_pio2.c pio2_1, pio2_2, pio2_3),
-// so n × part is exact for |n| < 2^20 and the reduction loses almost nothing.
+// e_rem_pio2.c: π/2 in parts of 33 significant bits (pio2_1, pio2_2, pio2_3) and the tails after each
+// (pio2_1t, pio2_2t, pio2_3t), so n × part is exact for the medium-size arguments handled here.
 const PIO2_1 = 1.57079632673412561417e0;
+const PIO2_1T = 6.07710050650619224932e-11;
 const PIO2_2 = 6.07710050630396597660e-11;
+const PIO2_2T = 2.02226624879595063154e-21;
 const PIO2_3 = 2.02226624871116645580e-21;
+const PIO2_3T = 8.47842766036889956997e-32;
 const INV_PIO2 = 6.36619772367581382433e-1;
 
 // k_sin.c
@@ -46,50 +54,123 @@ const C4 = -2.75573143513906633035e-7;
 const C5 = 2.08757232129817482790e-9;
 const C6 = -1.13596475577881948265e-11;
 
-function kernelSin(x: number): number {
+const words = new DataView(new ArrayBuffer(8));
+
+/** High 32 bits of a double (sign, exponent, top of the mantissa), as fdlibm's GET_HIGH_WORD. */
+function highWord(x: number): number {
+  words.setFloat64(0, x);
+  return words.getUint32(0);
+}
+
+/** A double from a high word and a zero low word, as fdlibm's INSERT_WORDS(x, high, 0). */
+function fromHighWord(high: number): number {
+  words.setUint32(0, high >>> 0);
+  words.setUint32(4, 0);
+  return words.getFloat64(0);
+}
+
+/** sin(x + y) for |x| ≤ π/4, where y is the tail of x (k_sin.c). */
+function kernelSin(x: number, y: number, hasTail: boolean): number {
+  if ((highWord(x) & 0x7fffffff) < 0x3e400000 && Math.trunc(x) === 0) return x; // |x| < 2^-27
   const z = x * x;
   const v = z * x;
   const r = S2 + z * (S3 + z * (S4 + z * (S5 + z * S6)));
-  return x + v * (S1 + z * r);
+  if (!hasTail) return x + v * (S1 + z * r);
+  return x - (z * (0.5 * y - v * r) - y - v * S1);
 }
 
-function kernelCos(x: number): number {
+/** cos(x + y) for |x| ≤ π/4, where y is the tail of x (k_cos.c, fdlibm 5.3). */
+function kernelCos(x: number, y: number): number {
+  const ix = highWord(x) & 0x7fffffff;
+  if (ix < 0x3e400000 && Math.trunc(x) === 0) return 1; // |x| < 2^-27
   const z = x * x;
   const r = z * (C1 + z * (C2 + z * (C3 + z * (C4 + z * (C5 + z * C6)))));
-  const hz = 0.5 * z;
-  const w = 1 - hz;
-  return w + ((1 - w - hz) + z * r);
+  if (ix < 0x3fd33333) return 1 - (0.5 * z - (z * r - x * y)); // |x| < 0.3
+  const qx = ix > 0x3fe90000 ? 0.28125 : fromHighWord(ix - 0x00200000); // x/4, or 0.28125 above 0.78125
+  const hz = 0.5 * z - qx;
+  const a = 1 - qx;
+  return a - (hz - (z * r - x * y));
 }
 
-/** Reduces x to y in [−π/4, π/4] with x = y + n·π/2; returns [n mod 4, y]. */
-function reduce(x: number): readonly [number, number] {
-  const n = Math.round(x * INV_PIO2);
-  const y = x - n * PIO2_1 - n * PIO2_2 - n * PIO2_3;
-  return [((n % 4) + 4) % 4, y];
+/**
+ * Reduces x to y0 + y1 in [−π/4, π/4] with x = y0 + y1 + n·π/2 (e_rem_pio2.c, small and medium
+ * arguments); returns [n, y0, y1]. Larger arguments (|x| > 2^19·π/2 ≈ 8e5 rad) reuse the medium path,
+ * which stays deterministic but loses accuracy; the simulator's angles are a few radians.
+ */
+function remPio2(x: number): readonly [number, number, number] {
+  const hx = highWord(x);
+  const ix = hx & 0x7fffffff;
+  const negative = (hx & 0x80000000) !== 0;
+  if (ix < 0x4002d97c) {
+    // |x| < 3π/4: n = ±1.
+    if (!negative) {
+      let z = x - PIO2_1;
+      if (ix !== 0x3ff921fb) {
+        const y0 = z - PIO2_1T;
+        return [1, y0, z - y0 - PIO2_1T];
+      }
+      z -= PIO2_2; // Near π/2: use 33 + 33 + 53 bits of π.
+      const y0 = z - PIO2_2T;
+      return [1, y0, z - y0 - PIO2_2T];
+    }
+    let z = x + PIO2_1;
+    if (ix !== 0x3ff921fb) {
+      const y0 = z + PIO2_1T;
+      return [-1, y0, z - y0 + PIO2_1T];
+    }
+    z += PIO2_2;
+    const y0 = z + PIO2_2T;
+    return [-1, y0, z - y0 + PIO2_2T];
+  }
+  const t = Math.abs(x);
+  const n = Math.floor(t * INV_PIO2 + 0.5);
+  let r = t - n * PIO2_1;
+  let w = n * PIO2_1T; // First round: good to 85 bits.
+  const j = ix >>> 20;
+  let y0 = r - w;
+  if (j - ((highWord(y0) >>> 20) & 0x7ff) > 16) {
+    // Cancellation: second round, good to 118 bits.
+    let u = r;
+    w = n * PIO2_2;
+    r = u - w;
+    w = n * PIO2_2T - (u - r - w);
+    y0 = r - w;
+    if (j - ((highWord(y0) >>> 20) & 0x7ff) > 49) {
+      // Third round: 151 bits.
+      u = r;
+      w = n * PIO2_3;
+      r = u - w;
+      w = n * PIO2_3T - (u - r - w);
+      y0 = r - w;
+    }
+  }
+  const y1 = r - y0 - w;
+  return negative ? [-n, -y0, -y1] : [n, y0, y1];
 }
 
-/** Deterministic sine (radians). */
+/** Deterministic sine (radians); the same bits as fdlibm (and V8 on x64). */
 export function dsin(x: number): number {
   if (!Number.isFinite(x)) return Number.NaN;
-  if (Math.abs(x) < 7.450580596923828e-9) return x; // 2^-27: sin x = x to double precision (keeps −0).
-  const [q, y] = reduce(x);
-  switch (q) {
-    case 0: return kernelSin(y);
-    case 1: return kernelCos(y);
-    case 2: return -kernelSin(y);
-    default: return -kernelCos(y);
+  if ((highWord(x) & 0x7fffffff) <= 0x3fe921fb) return kernelSin(x, 0, false); // |x| ≤ π/4
+  const [n, y0, y1] = remPio2(x);
+  switch (((n % 4) + 4) % 4) {
+    case 0: return kernelSin(y0, y1, true);
+    case 1: return kernelCos(y0, y1);
+    case 2: return -kernelSin(y0, y1, true);
+    default: return -kernelCos(y0, y1);
   }
 }
 
-/** Deterministic cosine (radians). */
+/** Deterministic cosine (radians); the same bits as fdlibm (and V8 on x64). */
 export function dcos(x: number): number {
   if (!Number.isFinite(x)) return Number.NaN;
-  const [q, y] = reduce(x);
-  switch (q) {
-    case 0: return kernelCos(y);
-    case 1: return -kernelSin(y);
-    case 2: return -kernelCos(y);
-    default: return kernelSin(y);
+  if ((highWord(x) & 0x7fffffff) <= 0x3fe921fb) return kernelCos(x, 0);
+  const [n, y0, y1] = remPio2(x);
+  switch (((n % 4) + 4) % 4) {
+    case 0: return kernelCos(y0, y1);
+    case 1: return -kernelSin(y0, y1, true);
+    case 2: return -kernelCos(y0, y1);
+    default: return kernelSin(y0, y1, true);
   }
 }
 

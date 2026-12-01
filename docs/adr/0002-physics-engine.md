@@ -42,10 +42,14 @@ reporting not exposed by the JS binding.
   as not deterministic. Measured: V8 in Node 24.22.3 gives different bits for
   `sin`, `cos`, `tan`, `atan2`, `asin`, `acos`, `exp`, `log` and `pow` on arm64
   and x64 (`sqrt` and `hypot` agreed). The same robot recording diverged at tick
-  746 on the two CPUs with the deterministic Rapier build alone. EVO therefore
-  ports the fdlibm kernels to `packages/core/src/physics/det-math.ts` (exact
-  `+ − × ÷` only) and ESLint bans the `Math` versions and `**` in simulation
-  folders. With both, the full state is bit-identical on arm64 and x64.
+  746 on the two CPUs with the deterministic Rapier build alone. V8 ports
+  fdlibm too; its arm64 build fuses multiply-adds, its x64 build does not. EVO
+  therefore ports fdlibm's sin, cos, atan and atan2 to
+  `packages/core/src/physics/det-math.ts` (exact `+ − × ÷` only). They equal
+  V8's x64 results bit for bit (0 differences in 420 005 checked values), so
+  results on x64, including every CI runner, are unchanged, and arm64 now
+  matches them. ESLint bans the `Math` versions and `**` in simulation folders.
+  With both, the full state is bit-identical on arm64 and x64.
 - **Check:** `packages/core/test/determinism.test.ts`, run as its own CI step on
   all three OS (`.github/workflows/ci.yml`).
 

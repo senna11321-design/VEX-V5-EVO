@@ -93,7 +93,9 @@ joint reaction impulses. Cross-platform determinism is checked in CI (below).
 
 - Rapier is now `@dimforge/rapier3d-deterministic-compat` 0.21.0 (ADR 0002).
 - Simulation code uses `physics/det-math.ts` instead of V8's `Math` trigonometry,
-  which gives different bits on arm64 and x64; ESLint enforces it.
+  which gives different bits on arm64 and x64. det-math equals V8's x64 results,
+  so CI outcomes are unchanged and Apple silicon now matches them; ESLint
+  enforces it.
 - `test/determinism.test.ts` compares a replay state hash with a committed golden
   as its own CI step on Ubuntu, Windows and macOS (all x64 runners today; arm64
   matched locally under Rosetta).
