@@ -5,6 +5,7 @@ import type { PartGeometryBackend } from "../modeler/types.js";
 import type { Vector3 } from "../physics/types.js";
 import { placeAssembly, type PlacedInstance, type RobotAssembly } from "./assembly.js";
 import { applyJointState, jointChain, jointOfInstance, jointSweep } from "./joints.js";
+import { mechanismDefinitions, rubberBandsUsed } from "./mechanisms.js";
 import { boundsOf, findPart, kitContents, type Box, type Hole } from "./library.js";
 
 export type IssueSource = "physical" | "kit" | "data" | keyof typeof ruleData.rules;
@@ -196,6 +197,22 @@ export function checkAssembly(assembly: RobotAssembly, backend?: PartGeometryBac
     } else if (quantity > kitItem.quantity) {
       issues.push({ source: "kit", severity: "error", message: `${quantity} × ${kitItem.name} used, but the kit has ${kitItem.quantity}.`, fix: `Use at most ${kitItem.quantity}, or substitute a similar kit part.`, instances: users });
     }
+  }
+
+  // ---- Mechanisms: kit legality and consumables ----
+  for (const mechanism of assembly.mechanisms) {
+    const definition = mechanismDefinitions.find((entry) => `${entry.id}@${entry.version}` === mechanism.definition);
+    const members = assembly.instances.filter((instance) => instance.mechanism === mechanism.id).map((instance) => instance.id);
+    if (definition === undefined) {
+      issues.push({ source: "data", severity: "warning", message: `Mechanism ${mechanism.id} uses ${mechanism.definition}, which this version does not know.`, fix: "Re-create the mechanism from the current library.", instances: members });
+    } else if (definition.kitLegality === "pneumatics-addon") {
+      issues.push({ source: "kit", severity: "warning", message: `${definition.name} ${mechanism.id} uses the V5 Pneumatics add-on kit, which is not part of the ${kitContents.name}.`, fix: "Buy the add-on kit, or use the elastic striker.", instances: members });
+    }
+  }
+  const bands = rubberBandsUsed(assembly);
+  const bandItem = kitContents.items.find((item) => item.partId === "kit.no32-rubber-bands");
+  if (bandItem !== undefined && bands > bandItem.quantity) {
+    issues.push({ source: "kit", severity: "error", message: `Mechanisms use ${bands} rubber bands, but the kit has ${bandItem.quantity}.`, fix: `Use at most ${bandItem.quantity} bands in total.`, instances: [] });
   }
 
   // ---- Unverified data ----

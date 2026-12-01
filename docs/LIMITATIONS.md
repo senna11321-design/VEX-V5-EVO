@@ -148,10 +148,20 @@
 - **Kit motors.** The kit list says "V5 Smart Motors" without a wattage; they
   are modelled as 11 W (276-4840). The 5.5 W motor (276-4842) and license
   plates are offered as extras outside the kit.
+- **Mechanism drive.** APPROXIMATION in `builder/mechanisms.ts`: generated
+  arms, flippers, lifts and strikers are direct drive on the motor shaft, with
+  the shaft carried by the motor alone. Gear reductions need measured gear
+  pitch diameters, and far-side bearings need flat-bearing geometry. Real arms
+  usually add both, so generated mechanisms are valid but weaker than typical
+  designs. Four-bar and linear-slide lifts, chain conveyors and pneumatics are
+  not generated yet. The elastic striker counts its rubber bands but does not
+  simulate band force.
+- **Claw and intake roller.** The V5 Claw and the intake roller are in the
+  library with placeholder sizes and masses until they are measured.
 - **Parts not yet in the library.** Many kit lines have no geometry yet, so
   they are not offered in the builder, for example:
   - gussets, bearing blocks, sprockets and chain
-  - slides and claw
+  - slides
   - lead screw, turntables, sensors
   - the 2x2x14x20 angle
   - cables
@@ -236,8 +246,13 @@
   are derived from the drive commands with fixed thresholds (APPROXIMATION in
   `runs/recorder.ts`), so an analog stick held right at a threshold can log
   repeated actions.
-  The code page does not capture runs yet. Run ids come from the browser
+  The code page does not capture runs yet. **Start match does not reset the
+  field**, so a run started without pressing Reset field first begins where
+  the last one ended; reset first for comparable runs. Run ids come from the browser
   (`crypto.randomUUID`).
+- **Runs page.** The timeline shows two runs at a time (the baseline and one
+  chosen run). Export writes the comparison only; there is no import of runs
+  or comparisons yet. Runs are kept in this browser's storage only.
 - **Action matching** pairs the k-th occurrence of each `(action, target)`
   pair; it does not detect reordered routines (a different first target
   shifts every later match).

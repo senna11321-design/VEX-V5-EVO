@@ -67,6 +67,66 @@ applied yet.
 **Modes:** in practice mode, rule failures become warnings; physical and kit
 errors stay errors.
 
+## Joints and mechanisms
+
+- **Joints** (robot v3): revolute or linear, listed in the robot file. The
+  builder shows a slider per joint that moves the 3D preview without editing
+  the robot. The checks sweep every joint across its range for SG2/SG3 (see
+  `builder/joints.ts` and `LIMITATIONS.md`), and report screws that join
+  parts moving with different joints.
+- **Mechanisms** are generated from `packages/core/data/mechanisms/mechanisms.json`
+  (schema `docs/schemas/mechanism.schema.json`) by `instantiateMechanism`:
+
+  | Kind | Built from | Joint |
+  |---|---|---|
+  | Basic arm | 2 standoffs, a 1x25 bar cut to 5, a mechanism motor, a C-channel arm on the motor shaft, optional V5 Claw under the tip | revolute, motor driven |
+  | Flipper | the same tower with a 3–10 hole paddle | revolute |
+  | Lift (single arm) | the same tower with a 10–25 hole arm; full travel is swept for SG3 | revolute |
+  | Elastic striker | a short arm plus #32 rubber bands (counted against the kit's 10) | revolute |
+  | Intake | one or two intake rollers on the motor shaft | none (rollers spin) |
+  | Bumper / brace | a 1x2x1 C-channel screwed flat on a plate | none |
+  | Pneumatic actuator | **not available yet**: add-on kit, rules and parts still to be read | — |
+
+  - Every generated part carries `mechanism: <id>`, and ids are `<id>.<part>`.
+  - Mechanism motors are Subsystem 3.
+  - `removeMechanism` takes every generated part, screw, shaft link and joint
+    back out.
+  - Arms are direct drive (see `LIMITATIONS.md`).
+
+## Quick Build
+
+`quickBuild(config)` (`builder/quickbuild.ts`) assembles a whole robot from a
+`QuickBuildConfig` (schema `docs/schemas/quick-build.schema.json`). The same
+config always gives the same file, and the config is kept in the robot under
+`extensions["evo.quickbuild"]`.
+
+1. **Chassis.** A 15×30 base plate (or cut to 22 holes for `compact`) with
+   four direct-drive wheel motors in Subsystem 2. That is 44 W, within R11's
+   55 W. The Brain and radio sit on a 5×15 deck on 2 in standoffs over the
+   rear half, with the battery underneath. License plates are on angles at
+   both ends. The robot faces +x.
+2. **Mechanisms.** Arms and flippers start folded up (vertical) so the robot
+   fits R3. Each mechanism tries mount holes in a fixed order, nearest its end
+   of the robot first, with the 2 in tower and then the 3 in tower. It keeps
+   the first spot with no overlap, no R3 problem and no kit shortfall. If
+   nothing fits, the mechanism is left out and an adjustment says why.
+3. **Checks.** The only automatic fix is shortening a lift that breaks SG3.
+   Any other rule failure stays in the report.
+
+Not supported yet, with the reason returned:
+- 6- and 8-wheel drives (they need sprockets and chain)
+- the pneumatic arm (add-on kit)
+
+Presets (`data/quickbuild-presets.json`):
+- Starter Claw & Flipper
+- Tall Lift Scorer
+- Fast Toggle Flipper
+- Tank/Pusher Defender (4 traction wheels until chain is modelled)
+- Pneumatic Striker (unsupported; points to its twin)
+- Elastic Striker
+
+Every buildable preset passes `checkAssembly`.
+
 ## Outputs
 
 - **Bill of materials** (CSV): quantity used against the kit quantity; cut parts are listed separately.
