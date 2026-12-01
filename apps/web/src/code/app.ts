@@ -167,7 +167,7 @@ export async function mountCode(options: CodeOptions) {
       <button type="button" id="c-starter">New</button>
       <button type="button" id="c-export">Export .py</button>
       <button type="button" id="c-copy">Copy</button>
-      <a href="#/runs">Compare runs</a>
+      <a href="#/runs" class="vr-link">Compare runs</a>
     </div>
     <span id="c-status" class="vr-status" role="status">Loading…</span>
   </header>
