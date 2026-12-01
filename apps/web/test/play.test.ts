@@ -54,6 +54,21 @@ describe("Override field page", () => {
     handle.dispose();
   }, 120_000);
 
+  it("a Driving Skills Match uses the Skills field (Goals empty) and ends with an RSC3 score", async () => {
+    const { root, handle, run } = await mount();
+    const type = root.querySelector<HTMLSelectElement>("#p-type")!;
+    type.value = "drivingSkills";
+    type.dispatchEvent(new Event("change", { bubbles: true }));
+    for (let i = 0; i < 10; i += 1) await flush();
+    expect(handle.field!.snapshot().objects.some((o) => o.goal !== null)).toBe(false);
+    root.querySelector<HTMLButtonElement>("#p-start")!.click();
+    run(61);
+    expect(handle.match.phase).toBe("ended");
+    expect(root.querySelector("#p-status")!.textContent).toMatch(/^Skills Match over\. Score 0 \(RSC3\)/);
+    expect(handle.run?.record?.score).toEqual({ red: 0, blue: 0 });
+    handle.dispose();
+  }, 120_000);
+
   it("R/F move the builder robot's lift and Q fires its pneumatic arm, and the view gets the joint positions", async () => {
     const built = quickBuild({ schemaVersion: 1, kit: "276-7120", base: "rectangular", arm: "none", flipper: "none", drive: { wheels: 4, wheel: "4in-omni", cartridge_rpm: 200 } });
     if (built.status !== "built") throw new Error("chassis");

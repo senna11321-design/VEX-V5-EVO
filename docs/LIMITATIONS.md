@@ -281,10 +281,17 @@
     in blue Quadrant Goals and the Midfield, routes around Goals and Loaders,
     and backs off when stuck. It does not defend, use Toggles on purpose, or
     plan autonomous routes, and no red partner robot exists yet.
-  - One red driver robot only. Match Loads and Preloads
-    are not handed in yet. Skills scoring uses Head-to-Head rules.
-- **Robot Skills scoring** (RSC rules) is not implemented yet; Skills
-  matches run with the correct timing only.
+  - One red driver robot only (an opponent is not available in Skills
+    Matches, which have one Robot). Match Loads and Preloads are not handed
+    in yet.
+- **Robot Skills** (RSC rules). Skills Matches score by RSC3 (all points to
+  the one Team; red and blue halves only in their own colour's Quadrant or
+  the Midfield; yellow Ownership by matching Toggle or a Robot in the
+  Midfield) and start with every Goal empty (RSC4). The floor objects are
+  the Head-to-Head layout without the Goal Pins, an approximation of
+  Figure RSC4-1, which is a drawing without coordinates. Skills Match Loads
+  (RSC4), the red/yellow Preload (RSC2), the GPS strip and Skills Stop Time
+  (RSC5) are not simulated yet.
 - **Q&A.** No official Q&A rulings are applied.
 
 ## Delta System (run comparison)

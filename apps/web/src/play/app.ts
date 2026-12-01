@@ -2,6 +2,7 @@ import {
   createMatch,
   driveSpecFromAssembly,
   evaluateField,
+  scoreSkills,
   hashText,
   loadRobotAssembly,
   OverrideFieldSim,
@@ -189,6 +190,8 @@ export async function mountPlay(options: PlayOptions) {
   let autoState: FieldState | null = null;
   let final: MatchScore | null = null;
   let opponent: ScriptedOpponent | null = null;
+  /** Robot Skills Matches score by RSC3 (one Team, colour limits by Quadrant); Head-to-Head by SC2–SC6. */
+  const rules = (): "headToHead" | "skills" => (match.type === "headToHead" ? "headToHead" : "skills");
   let last_ms: number | null = null;
   let accumulator = 0;
   let disposed = false;
@@ -300,10 +303,12 @@ export async function mountPlay(options: PlayOptions) {
     pneumaticsExtended = false;
     pneumaticCommand = null;
     if (spec.wheels.filter((w) => w.powered).length === 0) status("This robot has no motor-driven wheels, so it cannot drive. Link a wheel to a motor with a shaft in the builder.");
-    // Opponent (Audit P5): the sample drive base on the blue start pose, driven by ScriptedOpponent in a Match.
-    const withOpponent = $<HTMLSelectElement>("#p-opponent").value === "scripted";
+    // Skills Matches use the Skills field: every Goal starts empty (RSC4), and only one Robot plays (RSC2).
+    const skillsType = $<HTMLSelectElement>("#p-type").value !== "headToHead";
+    // Opponent (Audit P5): the sample drive base on the blue start pose, driven by ScriptedOpponent in a Head-to-Head Match.
+    const withOpponent = $<HTMLSelectElement>("#p-opponent").value === "scripted" && !skillsType;
     const blueSpec = driveSpecFromAssembly(sampleRobot());
-    const nextField = await OverrideFieldSim.create([{ id: "red1", alliance: "red", spec }, ...(withOpponent ? [{ id: "blue1", alliance: "blue" as const, spec: blueSpec }] : [])]);
+    const nextField = await OverrideFieldSim.create([{ id: "red1", alliance: "red", spec }, ...(withOpponent ? [{ id: "blue1", alliance: "blue" as const, spec: blueSpec }] : [])], { layout: skillsType ? "skills" : "headToHead" });
     opponent = withOpponent ? new ScriptedOpponent("blue1", "blue") : null;
     if (token !== resetToken || disposed) {
       nextField.dispose();
@@ -337,7 +342,7 @@ export async function mountPlay(options: PlayOptions) {
     $("#p-endgame").hidden = !match.endgame;
     const state = field.fieldState();
     const score = final ?? null;
-    const live = evaluateField(state, "final");
+    const live = evaluateField(state, "final", rules());
     $("#p-red").textContent = String(score?.red ?? live.red);
     $("#p-blue").textContent = String(score?.blue ?? live.blue);
     $("#p-toggles").textContent = `Toggles: ${Object.entries(state.toggles).map(([q, s]) => `${q} ${s}`).join(", ")}`;
@@ -382,7 +387,11 @@ export async function mountPlay(options: PlayOptions) {
               recorder!.phase(runNow(), event.phase, { split: !ends, label: `${PHASE_NAMES[event.phase]} starts` });
               if (ends) runEnd_ms = runNow();
             }
-            if (event.kind === "phase" && event.phase === "ended") {
+            if (event.kind === "phase" && event.phase === "ended" && rules() === "skills") {
+              const skillsScore = scoreSkills(field.fieldState()).score;
+              if (!saved) finishRun(true, { red: skillsScore, blue: 0 });
+              status(`Skills Match over. Score ${skillsScore} (RSC3).${saved ? "" : " Press Save run to keep this run."}`);
+            } else if (event.kind === "phase" && event.phase === "ended") {
               final = scoreMatch(autoState ?? field.fieldState(), field.fieldState());
               if (!saved) finishRun(true, { red: final.red, blue: final.blue });
               status(`Match over. Red ${final.red}, blue ${final.blue}.${saved ? "" : " Press Save run to keep this run."}`);
@@ -392,7 +401,7 @@ export async function mountPlay(options: PlayOptions) {
           steps += 1;
         }
         if (recording()) {
-          const live = evaluateField(field.fieldState(), "final");
+          const live = evaluateField(field.fieldState(), "final", rules());
           recorder!.score(runNow(), live.red, live.blue);
         }
         view?.render(field.snapshot());

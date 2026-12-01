@@ -816,6 +816,52 @@
         }
       },
       "additionalProperties": true
+    },
+    "skills": {
+      "description": "Robot Skills scoring and setup (RSC rules).",
+      "type": "object",
+      "required": [
+        "source",
+        "allianceHalf",
+        "yellowHalf",
+        "robotInMidfield",
+        "goalsStartEmpty",
+        "matchLoads"
+      ],
+      "properties": {
+        "source": {
+          "type": "string"
+        },
+        "allianceHalf": {
+          "type": "number",
+          "minimum": 0
+        },
+        "yellowHalf": {
+          "type": "number",
+          "minimum": 0
+        },
+        "robotInMidfield": {
+          "type": "number",
+          "minimum": 0
+        },
+        "goalsStartEmpty": {
+          "type": "boolean"
+        },
+        "preload": {
+          "type": "string"
+        },
+        "matchLoads": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "note": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
     }
   },
   "additionalProperties": false
