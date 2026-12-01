@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "note": "Default control mappings for the V5 Controller in EVO (Step 5). Gamepad indices follow the W3C Gamepad API 'standard' mapping (https://w3c.github.io/gamepad/#remapping): axes 0/1 left stick, 2/3 right stick, y down. Thresholds are stated values, not from VEX (APPROXIMATION).",
+  "deadzone": 0.08,
+  "buttonThreshold": 0.5,
+  "captureThreshold": 0.5,
+  "keyboard": {
+    "axis3+": "w", "axis3-": "s", "axis4+": "d", "axis4-": "a",
+    "axis2+": "i", "axis2-": "k", "axis1+": "l", "axis1-": "j",
+    "L1": "q", "L2": "z", "R1": "o", "R2": "m",
+    "A": "1", "B": "2", "X": "3", "Y": "4",
+    "Up": "ArrowUp", "Down": "ArrowDown", "Left": "ArrowLeft", "Right": "ArrowRight"
+  },
+  "standardGamepad": {
+    "axis4+": { "axis": 0, "sign": 1 }, "axis4-": { "axis": 0, "sign": -1 },
+    "axis3+": { "axis": 1, "sign": -1 }, "axis3-": { "axis": 1, "sign": 1 },
+    "axis1+": { "axis": 2, "sign": 1 }, "axis1-": { "axis": 2, "sign": -1 },
+    "axis2+": { "axis": 3, "sign": -1 }, "axis2-": { "axis": 3, "sign": 1 },
+    "A": { "button": 0 }, "B": { "button": 1 }, "X": { "button": 2 }, "Y": { "button": 3 },
+    "L1": { "button": 4 }, "R1": { "button": 5 }, "L2": { "button": 6 }, "R2": { "button": 7 },
+    "Up": { "button": 12 }, "Down": { "button": 13 }, "Left": { "button": 14 }, "Right": { "button": 15 }
+  }
+}

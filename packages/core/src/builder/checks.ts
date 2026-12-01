@@ -6,7 +6,7 @@ import type { Vector3 } from "../physics/types.js";
 import { placeAssembly, type PlacedInstance, type RobotAssembly } from "./assembly.js";
 import { applyJointState, jointChain, jointOfInstance, jointSweep } from "./joints.js";
 import { mechanismDefinitions, rubberBandsUsed } from "./mechanisms.js";
-import { boundsOf, findPart, kitContents, type Box, type Hole } from "./library.js";
+import { addOnKits, boundsOf, findPart, kitFor, kitQuantity, type Box, type Hole } from "./library.js";
 
 export type IssueSource = "physical" | "kit" | "data" | keyof typeof ruleData.rules;
 
@@ -111,9 +111,13 @@ export function checkAssembly(assembly: RobotAssembly, backend?: PartGeometryBac
   if (assembly.joints.length > 0) {
     const byInstance = jointOfInstance(assembly);
     const chainKey = (id: string) => jointChain(assembly, id, byInstance).map((joint) => joint.id).join(">");
+    // A cylinder's rod end moves with the linear joint the cylinder drives, so a part screwed to it may move.
+    const rodJoints = assembly.joints.filter((joint) => joint.kind === "linear" && joint.drive !== undefined && "cylinder" in joint.drive);
+    const onRod = (fastener: (typeof assembly.fasteners)[number]) => fastener.holes.some((ref) => ref.hole === "rod" && rodJoints.some((joint) =>
+      (joint.drive as { cylinder: string }).cylinder === ref.instance && fastener.holes.every((other) => other === ref || joint.moving.includes(other.instance))));
     for (const fastener of assembly.fasteners) {
       const keys = new Set(fastener.holes.map((ref) => chainKey(ref.instance)));
-      if (keys.size > 1) {
+      if (keys.size > 1 && !onRod(fastener)) {
         const instances = fastener.holes.map((ref) => ref.instance);
         physical(`Fastener ${fastener.id} screws together parts that move with different joints (${instances.join(", ")}), so the joint could not move.`, "Add the fixed part to the joint's moving parts, or remove the screw and use a shaft.", instances);
       }
@@ -122,6 +126,10 @@ export function checkAssembly(assembly: RobotAssembly, backend?: PartGeometryBac
       if (joint.drive !== undefined && "motor" in joint.drive) {
         const driver = byId.get(joint.drive.motor);
         if (driver?.definition?.family !== "motor") physical(`Joint ${joint.id} is driven by ${joint.drive.motor}, which is not a V5 Smart Motor.`, "Choose a motor as the joint's drive.", [joint.drive.motor]);
+      }
+      if (joint.drive !== undefined && "cylinder" in joint.drive) {
+        const driver = byId.get(joint.drive.cylinder);
+        if (!(driver?.definition?.id.startsWith("pneu.cylinder-") ?? false)) physical(`Joint ${joint.id} is driven by ${joint.drive.cylinder}, which is not a pneumatic cylinder.`, "Choose a cylinder as the joint's drive.", [joint.drive.cylinder]);
       }
     }
   }
@@ -188,11 +196,18 @@ export function checkAssembly(assembly: RobotAssembly, backend?: PartGeometryBac
   const count = (id: string) => used.set(id, (used.get(id) ?? 0) + 1);
   placed.forEach((item) => { if (item.definition !== null) count(item.definition.id); });
   assembly.fasteners.forEach((fastener) => { count(fastener.screwPartId); if (fastener.nutPartId !== undefined) count(fastener.nutPartId); });
+  const kitContents = kitFor(assembly);
   for (const [partId, quantity] of used) {
-    const kitItem = kitContents.items.find((item) => item.partId === partId);
+    const inKit = kitQuantity(kitContents, partId);
+    const kitItem = inKit === 0 ? undefined : { name: kitContents.items.find((item) => item.partId === partId)!.name, quantity: inKit };
     const part = findPart(partId);
     const users = placed.filter((item) => item.definition?.id === partId).map((item) => item.instance.id);
-    if (kitItem === undefined) {
+    const addOn = kitItem === undefined ? addOnKits.find((kit) => kitQuantity(kit, partId) > 0) : undefined;
+    if (addOn !== undefined) {
+      const has = kitQuantity(addOn, partId);
+      if (quantity > has) issues.push({ source: "kit", severity: "error", message: `${quantity} × ${part?.name ?? partId} used, but the ${addOn.name} (${addOn.sku}) has ${has}.`, fix: `Use at most ${has}, or buy more separately.`, instances: users });
+      else issues.push({ source: "kit", severity: "warning", message: `${part?.name ?? partId} comes from the ${addOn.name} (${addOn.sku}), an add-on kit not included in the ${kitContents.name}; ${quantity} used.`, fix: "Buy the add-on kit, or use a kit-only design.", instances: users });
+    } else if (kitItem === undefined) {
       issues.push({ source: "kit", severity: "warning", message: `${part?.name ?? partId} is not in the ${kitContents.name} (${kitContents.sku}); ${quantity} used.`, fix: "Buy it separately, or replace it with a kit part.", instances: users });
     } else if (quantity > kitItem.quantity) {
       issues.push({ source: "kit", severity: "error", message: `${quantity} × ${kitItem.name} used, but the kit has ${kitItem.quantity}.`, fix: `Use at most ${kitItem.quantity}, or substitute a similar kit part.`, instances: users });
@@ -210,9 +225,13 @@ export function checkAssembly(assembly: RobotAssembly, backend?: PartGeometryBac
     }
   }
   const bands = rubberBandsUsed(assembly);
-  const bandItem = kitContents.items.find((item) => item.partId === "kit.no32-rubber-bands");
-  if (bandItem !== undefined && bands > bandItem.quantity) {
-    issues.push({ source: "kit", severity: "error", message: `Mechanisms use ${bands} rubber bands, but the kit has ${bandItem.quantity}.`, fix: `Use at most ${bandItem.quantity} bands in total.`, instances: [] });
+  const bandsInKit = kitQuantity(kitContents, "kit.no32-rubber-bands");
+  if (bands > bandsInKit) {
+    const other = kitQuantity(kitContents, "kit.no64-rubber-bands");
+    const fix = bandsInKit === 0
+      ? `The ${kitContents.name} has no #32 bands${other > 0 ? ` (it has ${other} #64 bands, which are a different size and are not modelled)` : ""}; buy #32 bands or remove the elastic mechanism.`
+      : `Use at most ${bandsInKit} bands in total.`;
+    issues.push({ source: "kit", severity: "error", message: `Mechanisms use ${bands} #32 rubber bands, but the ${kitContents.name} has ${bandsInKit}.`, fix, instances: [] });
   }
 
   // ---- Unverified data ----
@@ -346,6 +365,14 @@ export function checkAssembly(assembly: RobotAssembly, backend?: PartGeometryBac
       if (material?.r24PlasticType === undefined || !limits.R24.allowedTypes.includes(material.r24PlasticType)) {
         rule("R24", `${item.name} uses ${material?.name ?? item.custom!.materialId}, which is not an R24 plastic type.`, "Choose an R24-listed plastic; nylon is the listed one among the current material presets.", [item.instance.id]);
       }
+    }
+    // R25 / R26: pneumatics.
+    const pneumatic = placed.filter((item) => item.definition?.family === "pneumatic");
+    const tanks = pneumatic.filter((item) => item.definition!.id === "pneu.air-tank-200ml");
+    if (tanks.length > limits.R25.maxAirTanks) rule("R25", `${tanks.length} VEX Air Tanks on the robot; the limit is ${limits.R25.maxAirTanks}.`, `Remove tanks until ${limits.R25.maxAirTanks} remain.`, tanks.map((item) => item.instance.id));
+    if (pneumatic.length > 0 && tanks.length === 0) rule("R25", "Pneumatic parts with no Air Tank: the rule's intent is that air is stored only in the tanks.", "Add an Air Tank.", pneumatic.map((item) => item.instance.id));
+    if (pneumatic.length > 0 && !pneumatic.some((item) => item.definition!.id === limits.R26.gaugePartId)) {
+      rule("R26", "A robot with pneumatics needs the VEX Pressure Gauge, readable without moving parts.", "Add the Air Pressure Gauge where referees can see it.", pneumatic.map((item) => item.instance.id));
     }
     // R22: fastener size limits.
     for (const fastener of assembly.fasteners) {

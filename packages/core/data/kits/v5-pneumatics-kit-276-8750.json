@@ -1,0 +1,125 @@
+{
+  "schemaVersion": 1,
+  "id": "vex.v5-pneumatics-kit.276-8750",
+  "name": "V5 Pneumatics Kit",
+  "sku": "276-8750",
+  "source": "https://www.vexrobotics.com/276-8750.html#attr-vex_kit_contents",
+  "retrieved": "2026-12-01",
+  "note": "Add-on kit, not part of 276-7120/7130/7140. Line items transcribed from the official Kit Contents list; tubing is listed as '(3 Meters) 4mm Tubing' and is counted in metres.",
+  "items": [
+    {
+      "partId": "pneu.cylinder-75mm",
+      "name": "75mm Stroke Pneumatic Cylinder",
+      "quantity": 1,
+      "category": "Pneumatics"
+    },
+    {
+      "partId": "pneu.cylinder-50mm",
+      "name": "50mm Stroke Pneumatic Cylinder",
+      "quantity": 1,
+      "category": "Pneumatics"
+    },
+    {
+      "partId": "pneu.cylinder-25mm",
+      "name": "25mm Stroke Pneumatic Cylinder",
+      "quantity": 1,
+      "category": "Pneumatics"
+    },
+    {
+      "partId": "pneu.air-tank-200ml",
+      "name": "Air Tank 200mL",
+      "quantity": 1,
+      "category": "Pneumatics"
+    },
+    {
+      "partId": "pneu.pressure-gauge",
+      "name": "Air Pressure Gauge",
+      "quantity": 1,
+      "category": "Pneumatics"
+    },
+    {
+      "partId": "pneu.air-pressure-regulator",
+      "name": "Air Pressure Regulator",
+      "quantity": 1,
+      "category": "Pneumatics"
+    },
+    {
+      "partId": "pneu.air-pressure-regulator-mounting-bracket",
+      "name": "Air Pressure Regulator Mounting Bracket",
+      "quantity": 1,
+      "category": "Pneumatics"
+    },
+    {
+      "partId": "pneu.tubing-cutter",
+      "name": "Tubing Cutter",
+      "quantity": 1,
+      "category": "Pneumatics"
+    },
+    {
+      "partId": "pneu.double-acting-solenoid-driver-cables",
+      "name": "Double Acting Solenoid Driver Cables",
+      "quantity": 2,
+      "category": "Pneumatics"
+    },
+    {
+      "partId": "pneu.double-acting-solenoid",
+      "name": "Double Acting Solenoids",
+      "quantity": 2,
+      "category": "Pneumatics"
+    },
+    {
+      "partId": "pneu.shut-off-valve-fitting",
+      "name": "Shut Off Valve Fitting",
+      "quantity": 1,
+      "category": "Pneumatics"
+    },
+    {
+      "partId": "pneu.elbow-fittings",
+      "name": "Elbow Fittings",
+      "quantity": 8,
+      "category": "Pneumatics"
+    },
+    {
+      "partId": "pneu.tee-fittings",
+      "name": "Tee Fittings",
+      "quantity": 5,
+      "category": "Pneumatics"
+    },
+    {
+      "partId": "pneu.air-flow-valve-fittings",
+      "name": "Air Flow Valve Fittings",
+      "quantity": 2,
+      "category": "Pneumatics"
+    },
+    {
+      "partId": "pneu.straight-male-fittings",
+      "name": "Straight Male Fittings",
+      "quantity": 10,
+      "category": "Pneumatics"
+    },
+    {
+      "partId": "pneu.straight-female-fittings",
+      "name": "Straight Female Fittings",
+      "quantity": 1,
+      "category": "Pneumatics"
+    },
+    {
+      "partId": "pneu.valve-stem",
+      "name": "Valve Stem",
+      "quantity": 1,
+      "category": "Pneumatics"
+    },
+    {
+      "partId": "pneu.4mm-plugs",
+      "name": "4mm Plugs",
+      "quantity": 10,
+      "category": "Pneumatics"
+    },
+    {
+      "partId": "pneu.4mm-tubing-m",
+      "name": "4mm Tubing (metres)",
+      "quantity": 3,
+      "category": "Pneumatics"
+    }
+  ]
+}

@@ -41,6 +41,8 @@ export interface BridgeOptions {
   readonly threeWire?: ThreeWireMap;
   /** Seed for sensor noise (unsigned 32-bit, not 0); defaults to the data file's seed. */
   readonly seed?: number;
+  /** Port → multiplier on that motor's command (Monte Carlo strength variation); default 1. */
+  readonly motorGain?: Readonly<Record<number, number>>;
 }
 
 /** Brain screen touch as the page reports it (pixels, 0–479 × 0–239). */
@@ -62,6 +64,8 @@ export const CONTROLLER_BUTTONS = ["L1", "L2", "R1", "R2", "A", "B", "X", "Y", "
 export interface BridgeHost {
   /** Latest controller state (from the page, a gamepad or a recording). */
   controller(): ControllerState;
+  /** Called before each simulated step with the number of steps done so far (for recording). */
+  beforeStep?(steps: number): void;
   /** Called after each simulated step so the host can pace to real time and draw. */
   afterStep?(time_s: number): void;
   /** Throws to interrupt the program (Stop, or the end of a match period). */
@@ -92,12 +96,13 @@ export type ScreenOp =
   | { readonly op: "line"; readonly x1: number; readonly y1: number; readonly x2: number; readonly y2: number };
 
 const STEP_S = sim.simulation.fixedTimestep_s;
-const FREE_SPEED = sim.motor.freeSpeed_rad_s;
+// Read at use time, so expert-mode overrides (sim-params.ts) take effect.
+const FREE_SPEED = () => sim.motor.freeSpeed_rad_s;
 /** Velocity loop gain, position tolerance and auto-step rate: stated tuning values (data), not VEX firmware. */
-const VELOCITY_GAIN = sim.program.velocityGain_per_rad_s;
-const POSITION_TOLERANCE_RAD = (sim.program.positionTolerance_deg * Math.PI) / 180;
+const VELOCITY_GAIN = () => sim.program.velocityGain_per_rad_s;
+const POSITION_TOLERANCE_RAD = () => (sim.program.positionTolerance_deg * Math.PI) / 180;
 const CALLS_PER_AUTO_STEP = sim.program.callsPerAutoStep;
-const HOLD_GAIN = sim.program.holdGain_per_rad;
+const HOLD_GAIN = () => sim.program.holdGain_per_rad;
 const SENSORS = sim.sensors;
 const DISPATCH_STEPS = Math.max(1, Math.round(sim.program.dispatchInterval_ms / 1000 / STEP_S));
 /** Most events kept for a program that never reaches a wait() (older ones are dropped). */
@@ -119,6 +124,9 @@ interface InertialState {
 
 export class V5Bridge {
   private time_s = 0;
+  private stepCount = 0;
+  /** Ideal end time of the last `wait`, seconds (see stepsFor). */
+  private waitClock_s = 0;
   private readonly modes = new Map<number, MotorMode>();
   private readonly velocitySetting = new Map<number, number>();
   private readonly screen: ScreenOp[] = [];
@@ -150,11 +158,13 @@ export class V5Bridge {
     const seed = (options.seed ?? SENSORS.seed) >>> 0;
     if (seed === 0) throw new RangeError("sensor seed must be a non-zero 32-bit integer");
     this.seed = seed;
+    this.motorGain = options.motorGain ?? {};
     // A different (fixed) stream for the Range Finder so its noise does not depend on the gyro's.
     this.sonarRandom = (seed ^ 0x9e3779b9) >>> 0 || 1;
   }
 
   private readonly seed: number;
+  private readonly motorGain: Readonly<Record<number, number>>;
 
   // ---------- time ----------
 
@@ -167,10 +177,43 @@ export class V5Bridge {
     this.waitSteps(this.stepsFor(ms));
   }
 
-  /** Whole simulation steps in `ms` milliseconds (rounded). */
+  /**
+   * Whole simulation steps for a `wait` of `ms` milliseconds. Consecutive
+   * waits keep an exact clock (the rounding of one wait is carried into the
+   * next), so `wait(20, MSEC)` repeated 50 times is exactly 1 s, and a 50 Hz
+   * recording replays on the same steps. The clock restarts at the current
+   * time when other commands moved time on by more than half a step.
+   */
   stepsFor(ms: number): number {
     if (!Number.isFinite(ms) || ms < 0) throw new RangeError("wait time must be a non-negative number");
-    return Math.round(ms / 1000 / STEP_S);
+    const start = this.time_s - this.waitClock_s > STEP_S / 2 ? this.time_s : this.waitClock_s;
+    this.waitClock_s = start + ms / 1000;
+    return Math.max(0, Math.round((this.waitClock_s - this.time_s) / STEP_S));
+  }
+
+  /** Simulation steps done so far. */
+  steps(): number {
+    return this.stepCount;
+  }
+
+  /**
+   * Each motor's current command in the program's own terms: a percent for
+   * velocity control (a position move reports its measured velocity), or a
+   * stop. Used to record driving as code.
+   */
+  motorCommands(): Readonly<Record<number, { readonly reverse: boolean; readonly command: number | "brake" | "coast" }>> {
+    const out: Record<number, { reverse: boolean; command: number | "brake" | "coast" }> = {};
+    for (const [key, device] of Object.entries(this.ports)) {
+      if (device.kind !== "motor") continue;
+      const port = Number(key);
+      const mode = this.modes.get(port) ?? { kind: "stopped", hold: false, holdAngle_rad: 0 };
+      const reading = this.field.motorReading(this.robotId, device.instance);
+      const command = mode.kind === "velocity" ? (mode.target_rad_s / FREE_SPEED()) * 100
+        : mode.kind === "position" ? ((this.reversed(port) ? -1 : 1) * reading.speed_rad_s / FREE_SPEED()) * 100
+        : mode.hold ? "brake" : "coast";
+      out[port] = { reverse: this.programReversed.get(port) ?? false, command };
+    }
+    return out;
   }
 
   /** Advances `steps` fixed steps. */
@@ -202,6 +245,7 @@ export class V5Bridge {
 
   private step(): void {
     this.host.checkInterrupt?.();
+    this.host.beforeStep?.(this.stepCount);
     this.callsSinceStep = 0;
     const motors: Record<string, number> = {};
     for (const [port, device] of Object.entries(this.ports)) {
@@ -215,21 +259,22 @@ export class V5Bridge {
       let command = 0;
       if (mode.kind === "velocity") {
         // Feed-forward (linear curve: command c gives c × free speed unloaded) plus proportional correction.
-        command = mode.target_rad_s / FREE_SPEED + VELOCITY_GAIN * (mode.target_rad_s - speed);
+        command = mode.target_rad_s / FREE_SPEED() + VELOCITY_GAIN() * (mode.target_rad_s - speed);
       } else if (mode.kind === "position") {
         const error = mode.target_rad - angle;
-        if (Math.abs(error) > POSITION_TOLERANCE_RAD) {
+        if (Math.abs(error) > POSITION_TOLERANCE_RAD()) {
           const target = Math.sign(error) * Math.min(mode.speed_rad_s, Math.abs(error) / (4 * STEP_S));
-          command = target / FREE_SPEED + VELOCITY_GAIN * (target - speed);
+          command = target / FREE_SPEED() + VELOCITY_GAIN() * (target - speed);
         }
       } else if (mode.hold) {
-        command = HOLD_GAIN * (mode.holdAngle_rad - angle);
+        command = HOLD_GAIN() * (mode.holdAngle_rad - angle);
       }
-      motors[device.instance] = Math.max(-1, Math.min(1, sign * command));
+      motors[device.instance] = Math.max(-1, Math.min(1, sign * command * (this.motorGain[p] ?? 1)));
     }
     const input: RobotInput = { left: 0, right: 0, grab: false, release: false, motors };
     this.field.step({ [this.robotId]: input });
     this.time_s += STEP_S;
+    this.stepCount += 1;
     this.updateInertial();
     this.recordEvents();
     this.host.afterStep?.(this.time_s);
@@ -446,12 +491,18 @@ export class V5Bridge {
 
   /** Free speed of the simulated cartridge, rpm. */
   freeSpeedRpm(): number {
-    return (FREE_SPEED * 60) / (2 * Math.PI);
+    return (FREE_SPEED() * 60) / (2 * Math.PI);
   }
 
   /** Motor angle in degrees, after reversal. */
   motorPositionDeg(port: number): number {
     this.poll();
+    const device = this.device(port);
+    return ((this.reversed(port) ? -1 : 1) * this.field.motorReading(this.robotId, device.instance).angle_rad * 180) / Math.PI;
+  }
+
+  /** Motor angle in degrees in the program's terms, without advancing time (for recording). */
+  motorAngleDeg(port: number): number {
     const device = this.device(port);
     return ((this.reversed(port) ? -1 : 1) * this.field.motorReading(this.robotId, device.instance).angle_rad * 180) / Math.PI;
   }
@@ -481,21 +532,21 @@ export class V5Bridge {
   spin(port: number, percent: number): void {
     this.poll();
     this.device(port);
-    this.modes.set(port, { kind: "velocity", target_rad_s: (Math.max(-100, Math.min(100, percent)) / 100) * FREE_SPEED });
+    this.modes.set(port, { kind: "velocity", target_rad_s: (Math.max(-100, Math.min(100, percent)) / 100) * FREE_SPEED() });
   }
 
   /** Start a move to an absolute angle; returns immediately. */
   spinTo(port: number, degrees: number, percent: number): void {
     this.poll();
     this.device(port);
-    this.modes.set(port, { kind: "position", target_rad: (degrees * Math.PI) / 180, speed_rad_s: (Math.abs(percent) / 100) * FREE_SPEED });
+    this.modes.set(port, { kind: "position", target_rad: (degrees * Math.PI) / 180, speed_rad_s: (Math.abs(percent) / 100) * FREE_SPEED() });
   }
 
   isDone(port: number): boolean {
     this.poll();
     const mode = this.modes.get(port);
     if (mode?.kind !== "position") return true;
-    return Math.abs(mode.target_rad - (this.motorPositionDeg(port) * Math.PI) / 180) <= POSITION_TOLERANCE_RAD;
+    return Math.abs(mode.target_rad - (this.motorPositionDeg(port) * Math.PI) / 180) <= POSITION_TOLERANCE_RAD();
   }
 
   stop(port: number, mode: "coast" | "brake" | "hold" = "brake"): void {

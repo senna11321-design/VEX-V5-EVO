@@ -1,5 +1,8 @@
 import partData from "../../data/parts/v5-parts.json";
 import kitData from "../../data/kits/v5-classroom-super-kit-276-7120.json";
+import kit7130Data from "../../data/kits/vex-v5-competition-starter-kit-276-7130.json";
+import kit7140Data from "../../data/kits/vex-v5-competition-super-kit-276-7140.json";
+import pneumaticsKitData from "../../data/kits/v5-pneumatics-kit-276-8750.json";
 import defaultsData from "../../data/builder-defaults.json";
 import type { Vector3 } from "../physics/types.js";
 
@@ -16,7 +19,7 @@ export interface SourcedValue {
 export type PartFamily =
   | "channel" | "angle" | "plate" | "standoff" | "spacer" | "shaft" | "wheel" | "gear"
   | "brain" | "battery" | "radio" | "motor" | "licensePlate" | "screw" | "nut"
-  | "claw" | "roller";
+  | "claw" | "roller" | "pneumatic";
 
 export interface PartDefinition {
   readonly id: string;
@@ -53,7 +56,39 @@ export interface KitItem {
 }
 
 export const partLibrary = partData.parts as readonly PartDefinition[];
-export const kitContents = kitData as { readonly sku: string; readonly name: string; readonly source: string; readonly items: readonly KitItem[] };
+export interface KitContents {
+  readonly sku: string;
+  readonly name: string;
+  readonly source: string;
+  readonly items: readonly KitItem[];
+}
+
+/** The 276-7120 Classroom Super Kit, the default kit for new robots. */
+export const kitContents = kitData as KitContents;
+/** Every kit a robot can be built from, by SKU (data/kits). */
+export const kits: readonly KitContents[] = [kitContents, kit7130Data as KitContents, kit7140Data as KitContents];
+
+/** Add-on kits a robot may use on top of its base kit: the V5 Pneumatics Kit (276-8750). */
+export const addOnKits: readonly KitContents[] = [pneumaticsKitData as KitContents];
+
+export function findKit(sku: string): KitContents | undefined {
+  return kits.find((kit) => kit.sku === sku);
+}
+
+/** The kit a robot is built from; unknown SKUs fall back to the default kit. */
+export function kitFor(assembly: { readonly kit?: string }): KitContents {
+  return (assembly.kit === undefined ? undefined : findKit(assembly.kit)) ?? kitContents;
+}
+
+/** The nut kit screws use: Keps where the kit has them, else Nylock, else hex (the 276-7130/7140 kits have no Keps nuts). */
+export function kitNutId(kit: KitContents): string {
+  return ["kit.no8-32-keps-nuts", "kit.no8-32-nylock-nuts", "kit.no8-32-hex-nuts"].find((id) => kitQuantity(kit, id) > 0) ?? "kit.no8-32-keps-nuts";
+}
+
+/** How many of a part a kit has (0 when the kit does not include it). */
+export function kitQuantity(kit: KitContents, partId: string): number {
+  return kit.items.filter((item) => item.partId === partId).reduce((sum, item) => sum + item.quantity, 0);
+}
 export const holePitch_m = partData.pitch_m.value;
 /** Builder tolerances and grid step (data/builder-defaults.json). */
 export const builderDefaults = defaultsData;
@@ -189,6 +224,7 @@ export function partGeometry(part: PartDefinition, cutToHoles?: number): PartGeo
     case "radio":
     case "motor":
     case "claw":
+    case "pneumatic":
     case "licensePlate": {
       const [sx, sy, sz] = (part.size_m ?? []).map((value, index) => val(value, ["size x", "size y", "size z"][index]!));
       boxes.push({ min: v(0, 0, 0), max: v(sx!, sy!, sz!) });
@@ -204,7 +240,12 @@ export function partGeometry(part: PartDefinition, cutToHoles?: number): PartGeo
         unverified.push("mounting holes");
         holes.push({ id: "m0", center: v(p / 2, p / 2, 0), axis: Z, depth_m: 0, kind: "threaded" });
       }
-      if (part.family === "motor") {
+      if (part.family === "pneumatic" && part.id.startsWith("pneu.cylinder-")) {
+        // The piston rod's threaded end, at the far end of the body (rod retracted).
+        unverified.push("rod end position");
+        holes.push({ id: "rod", center: v(sx!, sy! / 2, sz! / 2), axis: X, depth_m: 0, kind: "threaded" });
+      }
+            if (part.family === "motor") {
         unverified.push("output position");
         holes.push({ id: "out", center: v(sx! / 2, sy!, sz! / 2), axis: Y, depth_m: 0, kind: "shaft-socket" });
       }

@@ -9,6 +9,10 @@ base; **New** starts empty.
 | Data | File | Source |
 |---|---|---|
 | Kit contents (129 lines) | `packages/core/data/kits/v5-classroom-super-kit-276-7120.json` | Official Kit Contents list for 276-7120, read 2026-11-29 |
+| Competition Starter Kit (84 lines) | `packages/core/data/kits/vex-v5-competition-starter-kit-276-7130.json` | Official Kit Contents list for 276-7130, read 2026-12-01 |
+| Competition Super Kit (93 lines) | `packages/core/data/kits/vex-v5-competition-super-kit-276-7140.json` | Official Kit Contents list for 276-7140, read 2026-12-01 |
+| V5 Pneumatics Kit (add-on, 19 lines) | `packages/core/data/kits/v5-pneumatics-kit-276-8750.json` | Official Kit Contents list for 276-8750, read 2026-12-01 |
+| Pneumatics specs | `packages/core/data/pneumatics.json` | 276-8750 product specifications: 100 psi, 10 mm bore, 54 N, cylinder lengths and masses |
 | Part geometry and mass | `packages/core/data/parts/v5-parts.json` | VEX product pages (see each value's `source`) |
 | Rule limits | `packages/core/data/rules/v5rc-override-v2.1.json` | V5RC *Override* Game Manual v2.1 (2026-10-08): Section 4 and SG2/SG3 |
 | Tolerances | `packages/core/data/builder-defaults.json` | Project choices, documented in the file |
@@ -26,6 +30,43 @@ Every physical value carries a status:
 - **placeholder:** no source was found. It is used only so the geometry works.
   - The checker lists every part that uses one, and mass outputs show the unmeasured share.
   - Examples: 11 W motor mass and size, standoff width, nut height, wheel width, gear diameter.
+
+## Arm presets
+
+The **Mechanisms** tab lists three arm presets (`packages/core/data/arm-presets.json`,
+schema `docs/schemas/arm-presets.schema.json`). One click adds the arm to the
+current robot as one undoable edit:
+
+- **Basic arm with flippers:** a claw arm at the front, and flippers at the
+  rear and the front, all starting folded up.
+- **Height-changing arm (lift):** a long single-arm lift that swings from
+  standing up, forward and past horizontal.
+- **Pneumatic arm (air tank):** a 50 mm cylinder pushing a paddle, with the
+  Air Tank, Pressure Gauge and a solenoid (276-8750 add-on kit; R25 and R26
+  are met).
+
+Each mechanism goes to the first plate hole where it overlaps nothing, keeps
+the 18 in starting size (R3) and stays within the kit. Anything that fits
+nowhere is left out and named in the status message.
+
+## Kits
+
+The **Kit** menu in the header picks the kit the robot is built from:
+276-7120 (Classroom Super Kit, the default), 276-7130 (Competition Starter
+Kit) or 276-7140 (Competition Super Kit). It is saved in the robot file
+(`kit`) and changing it is one undoable edit. The part list's "N of M left",
+the bill of materials and the kit checks all count against the chosen kit.
+The competition kits are aluminum: their C-channels, angles and plates use
+the published 0.064 in sheet and the published weights from the VEX
+structure page. Screws suggested by **Attach** use the kit's own nut:
+Keps in 276-7120, Nylock in the competition kits. Quick Build still needs
+276-7120 (see LIMITATIONS.md).
+
+Pneumatic parts (cylinders, Air Tank, gauge, solenoid) come from the V5
+Pneumatics Kit (276-8750), an add-on to every base kit: the kit check warns
+that it must be bought separately and counts against its quantities. The
+rule checks apply R25 (at most two Air Tanks) and R26 (the Pressure Gauge is
+required).
 
 The rule file stores only rule IDs, numbers, one-line paraphrases, and links.
 Read the manual for the authoritative wording. No official Q&A rulings are
@@ -92,6 +133,40 @@ errors stay errors.
   - `removeMechanism` takes every generated part, screw, shaft link and joint
     back out.
   - Arms are direct drive (see `LIMITATIONS.md`).
+
+## Quick Build
+
+`quickBuild(config)` (`builder/quickbuild.ts`) assembles a whole robot from a
+`QuickBuildConfig` (schema `docs/schemas/quick-build.schema.json`). The same
+config always gives the same file, and the config is kept in the robot under
+`extensions["evo.quickbuild"]`.
+
+1. **Chassis.** A 15×30 base plate (or cut to 22 holes for `compact`) with
+   four direct-drive wheel motors in Subsystem 2. That is 44 W, within R11's
+   55 W. The Brain and radio sit on a 5×15 deck on 2 in standoffs over the
+   rear half, with the battery underneath. License plates are on angles at
+   both ends. The robot faces +x.
+2. **Mechanisms.** Arms and flippers start folded up (vertical) so the robot
+   fits R3. Each mechanism tries mount holes in a fixed order, nearest its end
+   of the robot first, with the 2 in tower and then the 3 in tower. It keeps
+   the first spot with no overlap, no R3 problem and no kit shortfall. If
+   nothing fits, the mechanism is left out and an adjustment says why.
+3. **Checks.** The only automatic fix is shortening a lift that breaks SG3.
+   Any other rule failure stays in the report.
+
+Not supported yet, with the reason returned:
+- 6- and 8-wheel drives (they need sprockets and chain)
+- the pneumatic arm (add-on kit)
+
+Presets (`data/quickbuild-presets.json`):
+- Starter Claw & Flipper
+- Tall Lift Scorer
+- Fast Toggle Flipper
+- Tank/Pusher Defender (4 traction wheels until chain is modelled)
+- Pneumatic Striker (unsupported; points to its twin)
+- Elastic Striker
+
+Every buildable preset passes `checkAssembly`.
 
 ## Outputs
 

@@ -71,7 +71,7 @@ On the code page (`#/code`) every program run is recorded too
 (`FieldRunCapture` in `runs/field-capture.ts`, hooked into the program
 worker's step):
 
-- **Run** records a **Program** run. It is complete when the program
+- **▶ Start** (in the Playground) records a **Program** run. It is complete when the program
   finishes; Stop or an error makes it incomplete.
 - **Run match** records a **Head-to-Head** run. It gets the "Driver Control
   starts" split, ends when the match clock runs out, and stores the final
@@ -84,8 +84,8 @@ worker's step):
     field action, all in simulated time
 - Two runs of the same program give identical records (tested with real
   Python on Pyodide in `apps/web/test/code-capture.test.ts`).
-- **Save run** (enabled when a run ends) stores it; **Compare runs** opens
-  `#/runs`.
+- **Save run** (next to Start, Stop and Run match; enabled when a run ends)
+  stores it. **Compare runs** in the top bar opens `#/runs`.
 
 ## Runs page (`#/runs`)
 
