@@ -10,6 +10,7 @@ import {
   startMatch,
   stepMatch,
   timeRemaining_s,
+  applySimOverrides,
   NOMINAL_START,
   V5Bridge,
   variations,
@@ -43,6 +44,7 @@ self.addEventListener("message", (event: MessageEvent<ToWorker>) => {
   const message = event.data;
   if (message.type === "init") void init(message);
   if (message.type === "run") void run(message.code, message.mode);
+  if (message.type === "physics") applyPhysics(message.overrides);
   if (message.type === "montecarlo") void monteCarlo(message.code, message.runs, message.seed);
 });
 
@@ -52,6 +54,7 @@ async function init(message: Extract<ToWorker, { type: "init" }>): Promise<void>
     assembly = message.assembly;
     ports = message.ports;
     threeWire = message.threeWire;
+    applyPhysics(message.simOverrides);
     // Show the robot at its start pose right away (Python takes a while to load).
     const field = await OverrideFieldSim.create([{ id: "red1", alliance: "red", spec: driveSpecFromAssembly(assembly) }]);
     post({ type: "pose", snapshot: field.snapshot() });
@@ -118,14 +121,18 @@ async function run(code: string, mode: "free" | "match"): Promise<void> {
       const now = performance.now();
       if (now - lastFrame >= FRAME_INTERVAL_MS) {
         lastFrame = now;
-        const live = evaluateField(field.fieldState(), "final");
-        post({ type: "frame", snapshot: field.snapshot(), time_s, screen: bridge.screenOps(), controllerScreen: bridge.takeControllerScreen(), phase: match?.phase ?? "free", timeLeft_s: match === null ? 0 : timeRemaining_s(match), score: { red: live.red, blue: live.blue } });
+        sendFrame(time_s);
       }
     },
     checkInterrupt: () => py.checkInterrupt(),
     phase: () => (match === null ? "free" : match.phase),
     touch: () => ({ pressing: Atomics.load(c, CONTROL.touchPressing) === 1, x: Atomics.load(c, CONTROL.touchX), y: Atomics.load(c, CONTROL.touchY) }),
   }, { threeWire });
+
+  function sendFrame(time_s: number): void {
+    const live = evaluateField(field.fieldState(), "final");
+    post({ type: "frame", snapshot: field.snapshot(), time_s, screen: bridge.screenOps(), controllerScreen: bridge.takeControllerScreen(), phase: match?.phase ?? "free", timeLeft_s: match === null ? 0 : timeRemaining_s(match), score: { red: live.red, blue: live.blue } });
+  }
 
   const takeInterrupt = (): InterruptReason | null => {
     const reason = Atomics.exchange(c, CONTROL.reason, REASON.none);
@@ -137,6 +144,8 @@ async function run(code: string, mode: "free" | "match"): Promise<void> {
     const score = scoreMatch(autoState ?? field.fieldState(), field.fieldState());
     final = { red: score.red, blue: score.blue, summary: score.bonus.reason };
   }
+  // The last state (a short program may end before the first paced frame).
+  sendFrame(bridge.timeMs() / 1000);
   post({ type: "done", result, ...(final === undefined ? {} : { final }) });
   field.dispose();
 }
@@ -159,4 +168,10 @@ async function monteCarlo(code: string, runs: number, seed: number): Promise<voi
   }
   post({ type: "montecarloDone", results, cancelled: cancelled() });
   Atomics.store(c, CONTROL.reason, REASON.none);
+}
+
+/** Expert mode: physics values for this worker's simulations (defaults for any not given). */
+function applyPhysics(overrides: Readonly<Record<string, number>>): void {
+  const problems = applySimOverrides(overrides);
+  if (problems.length > 0) post({ type: "failed", message: `Some physics values were not applied: ${problems.join(" ")}` });
 }

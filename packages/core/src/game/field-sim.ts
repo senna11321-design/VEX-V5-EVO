@@ -223,15 +223,16 @@ function rayCircle(ox: number, oy: number, dx: number, dy: number, cx: number, c
   return -b - Math.sqrt(disc);
 }
 
+// Getters read the data at use time, so expert-mode overrides (code/sim-params.ts) take effect.
 const motor: MotorModel = {
   id: "sim.v5-11w-18to1",
   nominalVoltage_V: 12.8,
-  stallTorque_Nm: sim.motor.stallTorque_Nm,
+  get stallTorque_Nm() { return sim.motor.stallTorque_Nm; },
   stallCurrent_A: 2.5,
-  freeSpeed_rad_s: sim.motor.freeSpeed_rad_s,
+  get freeSpeed_rad_s() { return sim.motor.freeSpeed_rad_s; },
   currentLimit_A: 2.5,
   windingResistance_ohm: 5.12,
-  torqueSpeedCurve: [{ speed_rad_s: 0, torque_Nm: sim.motor.stallTorque_Nm }, { speed_rad_s: sim.motor.freeSpeed_rad_s, torque_Nm: 0 }],
+  get torqueSpeedCurve() { return [{ speed_rad_s: 0, torque_Nm: sim.motor.stallTorque_Nm }, { speed_rad_s: sim.motor.freeSpeed_rad_s, torque_Nm: 0 }]; },
   thermalParameters: { capacity_J_per_K: 12, resistance_K_per_W: 0.8 },
 };
 

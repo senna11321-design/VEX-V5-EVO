@@ -1,4 +1,4 @@
-import { CONTROLLER_BUTTONS, driveSpecFromAssembly, KEYBOARD_DEVICE, mergeControls, readControls, type ControllerState, loadRobotAssembly, sampleRobot, THREE_WIRE_NAMES, THREE_WIRE_PORTS, type FieldSnapshot, type PortMap, type RobotAssembly, type RobotDriveSpec, type ScreenOp, type ThreeWireDevice, type ThreeWireMap, type ThreeWirePort } from "@evo/core";
+import { CONTROLLER_BUTTONS, driveSpecFromAssembly, KEYBOARD_DEVICE, NOMINAL_START, tutorialProgram, type RunOutcome, mergeControls, readControls, type ControllerState, loadRobotAssembly, sampleRobot, THREE_WIRE_NAMES, THREE_WIRE_PORTS, type FieldSnapshot, type PortMap, type RobotAssembly, type RobotDriveSpec, type ScreenOp, type ThreeWireDevice, type ThreeWireMap, type ThreeWirePort } from "@evo/core";
 import type { PlatformServices } from "@evo/platform";
 import { BUILDER_AUTOSAVE_KEY } from "../builder/app.js";
 import type { FieldView, ViewRobot } from "../play/field-view.js";
@@ -7,11 +7,16 @@ import { createEditor, replaceFunction } from "./editor.js";
 import { checkMicroPython, type CheckIssue } from "./micropython-check.js";
 import { mountControlsPanel } from "./controls-panel.js";
 import { mountMonteCarloPanel } from "./monte-carlo-panel.js";
+import { mountLearnPanel } from "./learn-panel.js";
+import { mountPhysicsPanel } from "./physics-panel.js";
 import { CONTROL, REASON, type FromWorker, type ToWorker } from "./protocol.js";
 
 export const PROGRAM_KEY = "evo.code.program.v1";
 export const PORTS_KEY = "evo.code.ports.v1";
 export const SENSORS_KEY = "evo.code.sensors.v1";
+export const MODE_KEY = "evo.code.mode.v1";
+/** The learner's own program, kept while a tutorial's code is in the editor. */
+export const PROGRAM_BACKUP_KEY = "evo.code.program.backup.v1";
 
 /** Sensors from the Ports table: the Inertial Sensor's Smart Port and the 3-wire devices. */
 export interface SensorAssignment {
@@ -154,6 +159,7 @@ export async function mountCode(options: CodeOptions) {
   <header class="vr-toolbar">
     <a class="vr-brand" href="#/">EVO</a>
     <h1 class="vr-title">V5 Python</h1>
+    <label class="vr-robot">Mode <select id="c-mode"><option value="beginner">Beginner</option><option value="expert">Expert</option></select></label>
     <label class="vr-robot">Robot <select id="c-robot"><option value="sample">Sample drive base</option><option value="builder">My robot from the builder</option></select></label>
     <div class="vr-actions" role="group" aria-label="Program">
       <button type="button" id="c-starter">New</button>
@@ -180,6 +186,7 @@ export async function mountCode(options: CodeOptions) {
     <section class="code-run vr-card" aria-label="Playground">
       <div class="vr-card-head vr-playground-head">
         <h2>Playground</h2>
+        <span id="c-physics-badge" class="vr-badge" hidden></span>
         <div class="vr-run" role="group" aria-label="Run">
           <button type="button" id="c-run" class="vr-start">▶ Start</button>
           <button type="button" id="c-stop" class="vr-stop" disabled>■ Stop</button>
@@ -189,14 +196,18 @@ export async function mountCode(options: CodeOptions) {
       <div id="c-view" class="builder-viewport code-viewport" role="img" aria-label="3D view of the robot on the Override field."><p class="viewport-fallback"></p></div>
       <p class="vr-match" id="c-match-state"></p>
       <div class="vr-tabs" role="tablist" aria-label="Robot panels">
+        <button type="button" role="tab" id="c-tab-learn" aria-controls="c-panel-learn" aria-selected="false" tabindex="-1">Learn</button>
         <button type="button" role="tab" id="c-tab-brain" aria-controls="c-panel-brain" aria-selected="true">Brain</button>
         <button type="button" role="tab" id="c-tab-controller" aria-controls="c-panel-controller" aria-selected="false" tabindex="-1">Controller</button>
         <button type="button" role="tab" id="c-tab-record" aria-controls="c-panel-record" aria-selected="false" tabindex="-1">Record</button>
         <button type="button" role="tab" id="c-tab-test" aria-controls="c-panel-test" aria-selected="false" tabindex="-1">Test</button>
         <button type="button" role="tab" id="c-tab-devices" aria-controls="c-panel-devices" aria-selected="false" tabindex="-1">Devices</button>
         <button type="button" role="tab" id="c-tab-controls" aria-controls="c-panel-controls" aria-selected="false" tabindex="-1">Controls</button>
+        <button type="button" role="tab" id="c-tab-physics" aria-controls="c-panel-physics" aria-selected="false" tabindex="-1">Physics</button>
       </div>
       <div class="vr-panels">
+        <div role="tabpanel" id="c-panel-learn" aria-labelledby="c-tab-learn" hidden><div id="c-learn"></div></div>
+        <div role="tabpanel" id="c-panel-physics" aria-labelledby="c-tab-physics" hidden><div id="c-physics"></div></div>
         <div role="tabpanel" id="c-panel-brain" aria-labelledby="c-tab-brain">
           <figure class="brain-panel"><figcaption id="c-brain-caption">Brain screen (touch: click, or focus it and hold Space; arrow keys move the touch point)</figcaption><canvas id="c-brain" width="480" height="240" tabindex="0" role="button" aria-labelledby="c-brain-caption" aria-describedby="c-brain-text c-touch-state"></canvas><ul id="c-brain-text" class="visually-hidden"></ul><p id="c-touch-state" class="play-note">Not touched. Touch point 240, 120.</p></figure>
         </div>
@@ -250,8 +261,10 @@ export async function mountCode(options: CodeOptions) {
   for (const tab of tabs) {
     tab.addEventListener("click", () => selectTab(tab));
     tab.addEventListener("keydown", (event) => {
-      const i = tabs.indexOf(tab);
-      const next = event.key === "ArrowRight" ? tabs[(i + 1) % tabs.length] : event.key === "ArrowLeft" ? tabs[(i - 1 + tabs.length) % tabs.length] : event.key === "Home" ? tabs[0] : event.key === "End" ? tabs[tabs.length - 1] : undefined;
+      // Only the tabs shown in this mode.
+      const shown = tabs.filter((t) => !t.hidden);
+      const i = shown.indexOf(tab);
+      const next = event.key === "ArrowRight" ? shown[(i + 1) % shown.length] : event.key === "ArrowLeft" ? shown[(i - 1 + shown.length) % shown.length] : event.key === "Home" ? shown[0] : event.key === "End" ? shown[shown.length - 1] : undefined;
       if (next === undefined) return;
       event.preventDefault();
       // Keep the arrow keys from also driving the virtual controller.
@@ -562,6 +575,7 @@ export async function mountCode(options: CodeOptions) {
       }
       if (m.type === "frame") {
         lastSnapshot = m.snapshot;
+        trackRun(m.snapshot, m.screen);
         view?.render(m.snapshot);
         brainText(m.screen);
         $("#c-controller-screen").textContent = m.controllerScreen.rows.join("\n");
@@ -579,6 +593,10 @@ export async function mountCode(options: CodeOptions) {
       }
       if (m.type === "done") {
         running = false;
+        const state = $("#c-match-state");
+        state.textContent = (state.textContent ?? "").replace(/^Running/, "Ended");
+        const end = lastSnapshot?.robots[0];
+        if (end !== undefined) learn.runDone({ status: m.result.status, start: NOMINAL_START, end: { x_m: end.position_m.x, y_m: end.position_m.y, heading_rad: end.heading_rad }, maxTravel_mm: runTrack.maxTravel_mm, source: runTrack.source, screenText: runTrack.screenText } satisfies RunOutcome);
         setRecording(false);
         $<HTMLButtonElement>("#c-stop").disabled = true;
         const r = m.result;
@@ -587,7 +605,7 @@ export async function mountCode(options: CodeOptions) {
         setStatus(r.status === "error" ? "The program stopped with an error." : r.status === "stopped" ? "Stopped." : m.final !== undefined ? `Match over: red ${m.final.red}, blue ${m.final.blue}. ${m.final.summary}` : "Program finished.");
       }
     });
-    const message: ToWorker = { type: "init", assembly, ports: portMap(), threeWire: sensors.threeWire, indexURL: options.pyodideURL ?? "./pyodide/", control: control.buffer as SharedArrayBuffer, interrupt: interrupt.buffer as SharedArrayBuffer };
+    const message: ToWorker = { type: "init", assembly, ports: portMap(), threeWire: sensors.threeWire, indexURL: options.pyodideURL ?? "./pyodide/", control: control.buffer as SharedArrayBuffer, interrupt: interrupt.buffer as SharedArrayBuffer, simOverrides: physics.overrides() };
     worker.postMessage(message);
   };
 
@@ -600,6 +618,7 @@ export async function mountCode(options: CodeOptions) {
     $<HTMLButtonElement>("#c-stop").disabled = false;
     setStatus(mode === "match" ? "Match running: autonomous first." : "Running.");
     running = true;
+    runTrack = { maxTravel_mm: 0, source: editor.get(), screenText: [] };
     worker.postMessage({ type: "run", code: editor.get(), mode } satisfies ToWorker);
   };
 
@@ -668,6 +687,57 @@ export async function mountCode(options: CodeOptions) {
       void platform.storage.write(PORTS_KEY, JSON.stringify(assignment));
       startWorker();
     }
+  });
+
+  // ---------- beginner and expert modes ----------
+  let runTrack: { maxTravel_mm: number; source: string; screenText: readonly string[] } = { maxTravel_mm: 0, source: "", screenText: [] };
+  function trackRun(snapshot: FieldSnapshot, screen: readonly ScreenOp[]): void {
+    const r = snapshot.robots[0];
+    if (r !== undefined) runTrack.maxTravel_mm = Math.max(runTrack.maxTravel_mm, Math.hypot(r.position_m.x - NOMINAL_START.x_m, r.position_m.y - NOMINAL_START.y_m) * 1000);
+    runTrack.screenText = screen.filter((o) => o.op === "text").map((o) => (o as { text: string }).text);
+  }
+  const learn = await mountLearnPanel($("#c-learn"), platform, {
+    load: (tutorial) => {
+      void platform.storage.read(PROGRAM_BACKUP_KEY).then(async (backup) => {
+        // Keep the learner's own program once; later lessons don't overwrite the backup.
+        if (backup === null) await platform.storage.write(PROGRAM_BACKUP_KEY, editor.get());
+        setProgram(tutorialProgram(starterProgram(spec, assignment, sensors), tutorial));
+        learn.setBackup(true);
+      });
+    },
+    restore: () => {
+      void platform.storage.read(PROGRAM_BACKUP_KEY).then(async (backup) => {
+        if (backup === null) return;
+        setProgram(backup);
+        await platform.storage.remove(PROGRAM_BACKUP_KEY);
+        learn.setBackup(false);
+      });
+    },
+  });
+  learn.setBackup((await platform.storage.read(PROGRAM_BACKUP_KEY)) !== null);
+  const showPhysicsBadge = (overrides: Readonly<Record<string, number>>) => {
+    const n = Object.keys(overrides).length;
+    $("#c-physics-badge").hidden = n === 0;
+    $("#c-physics-badge").textContent = `Physics changed: ${n} value${n === 1 ? "" : "s"}`;
+  };
+  const physics = await mountPhysicsPanel($("#c-physics"), platform, (overrides) => {
+    showPhysicsBadge(overrides);
+    worker?.postMessage({ type: "physics", overrides } satisfies ToWorker);
+  });
+  showPhysicsBadge(physics.overrides());
+  const setMode = (mode: "beginner" | "expert") => {
+    $<HTMLSelectElement>("#c-mode").value = mode;
+    $("#c-tab-learn").hidden = mode !== "beginner";
+    $("#c-tab-physics").hidden = mode !== "expert";
+    const selected = tabs.find((t) => t.getAttribute("aria-selected") === "true");
+    if (selected === undefined || selected.hidden) selectTab($("#c-tab-brain"));
+  };
+  setMode((await platform.storage.read(MODE_KEY)) === "expert" ? "expert" : "beginner");
+  $("#c-mode").addEventListener("change", (event) => {
+    const mode = (event.target as HTMLSelectElement).value === "expert" ? "expert" : "beginner";
+    setMode(mode);
+    void platform.storage.write(MODE_KEY, mode);
+    setStatus(mode === "expert" ? "Expert mode: the Physics tab shows every simulation value." : "Beginner mode: the Learn tab has guided lessons.");
   });
 
   await loadRobot();

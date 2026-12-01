@@ -144,3 +144,8 @@ kbd{background:#2b313a;border:1px solid #47505c;border-radius:3px;padding:0 4px;
 .mc-form{display:flex;gap:16px;flex-wrap:wrap;font-size:13px}.mc-form input,.mc-criterion input[type=number]{width:6.5em;font:inherit;padding:3px 6px;border:1px solid var(--vr-line,#ccc);border-radius:4px}
 .mc-criterion{border:1px solid var(--vr-line,#ccc);border-radius:6px;margin:8px 0;padding:6px 10px;font-size:13px}.mc-criterion div{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:4px 0}
 .mc-rate{font-size:15px;margin:6px 0}.mc-table-wrap{max-height:260px;overflow:auto}.mc-table td,.mc-table th{white-space:nowrap}
+.learn-list{padding-left:0;list-style:none;display:flex;flex-direction:column;gap:4px;margin:6px 0}.learn-item{width:100%;text-align:left}.learn-item[aria-current=true]{border-color:var(--vr-bar,#3c3a8f);font-weight:700}
+.lesson{border:1px solid var(--vr-line,#ccc);border-radius:8px;padding:6px 12px;margin:8px 0;background:#fafaff}.lesson h3{font-size:15px;margin:4px 0}.lesson ol{font-size:13px;padding-left:20px}.lesson-result{font-weight:600}
+.phys-group{border:1px solid var(--vr-line,#ccc);border-radius:6px;margin:8px 0;padding:6px 10px}.phys-group legend{font-weight:700;font-size:13px}
+.phys-row{display:grid;grid-template-columns:minmax(10em,1fr) 7.5em minmax(8em,auto);gap:8px;align-items:center;font-size:13px;margin:3px 0}.phys-row input{font:inherit;padding:3px 6px;border:1px solid var(--vr-line,#ccc);border-radius:4px}.phys-row input.phys-changed{border:2px solid #c98a00;background:#fff6dc}.phys-row input[aria-invalid=true]{border:2px solid #b3261e}.phys-note{color:var(--vr-muted,#555);font-size:12px}
+.vr-badge{font-size:12px;background:#fff6dc;border:1px solid #c98a00;color:#5a4200;border-radius:999px;padding:2px 8px}

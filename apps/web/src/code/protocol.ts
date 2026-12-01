@@ -27,8 +27,10 @@ export const CONTROL = {
 export const REASON = { none: 0, stop: 1, periodEnd: 2 } as const;
 
 export type ToWorker =
-  | { readonly type: "init"; readonly assembly: RobotAssembly; readonly ports: PortMap; readonly threeWire: ThreeWireMap; readonly indexURL: string; readonly control: SharedArrayBuffer; readonly interrupt: SharedArrayBuffer }
+  | { readonly type: "init"; readonly assembly: RobotAssembly; readonly ports: PortMap; readonly threeWire: ThreeWireMap; readonly indexURL: string; readonly control: SharedArrayBuffer; readonly interrupt: SharedArrayBuffer; readonly simOverrides: Readonly<Record<string, number>> }
   | { readonly type: "run"; readonly code: string; readonly mode: "free" | "match" }
+  /** Expert mode: physics overrides (path → value) for the next runs. */
+  | { readonly type: "physics"; readonly overrides: Readonly<Record<string, number>> }
   /** Monte Carlo test: `runs` autonomous trials with seeded variations. */
   | { readonly type: "montecarlo"; readonly code: string; readonly runs: number; readonly seed: number };
 

@@ -6,7 +6,9 @@ import { describe, expect, it } from "vitest";
 import type { Recording } from "@evo/core";
 import { replaceFunction } from "../src/code/editor.js";
 import { CONTROLS_KEY } from "../src/code/controls-panel.js";
-import { defaultPorts, drivetrainGeometry, MIN_PRESS_MS, mountCode, portProblems, PROGRAM_KEY, SENSORS_KEY, starterProgram } from "../src/code/app.js";
+import { PHYSICS_KEY } from "../src/code/physics-panel.js";
+import { TUTORIAL_PROGRESS_KEY } from "../src/code/learn-panel.js";
+import { defaultPorts, drivetrainGeometry, MIN_PRESS_MS, MODE_KEY, mountCode, PROGRAM_BACKUP_KEY, portProblems, PROGRAM_KEY, SENSORS_KEY, starterProgram } from "../src/code/app.js";
 
 const spec = driveSpecFromAssembly(sampleRobot());
 
@@ -97,9 +99,11 @@ describe("Code page", () => {
     expect(shown()).toEqual(["c-panel-controls"]);
     expect(tab("controls").getAttribute("aria-selected")).toBe("true");
     expect(tab("brain").tabIndex).toBe(-1);
+    // Beginner mode (the default): Physics is hidden, so Right from Controls wraps to Learn.
+    expect(tab("physics").hidden).toBe(true);
     tab("controls").dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
-    expect(shown()).toEqual(["c-panel-brain"]);
-    expect(document.activeElement).toBe(tab("brain"));
+    expect(shown()).toEqual(["c-panel-learn"]);
+    expect(document.activeElement).toBe(tab("learn"));
     // The arrow key switched tabs; it did not press the Controller's Right button.
     expect(root.querySelector("#c-controller-state")!.textContent).not.toMatch(/Right/);
     handle.dispose();
@@ -168,6 +172,76 @@ describe("Code page", () => {
     await tick();
     expect(JSON.parse(values.get(CONTROLS_KEY)!)["Test Pad"].bindings.R2).toEqual({ kind: "button", index: 9 });
     expect(root.querySelector("#c-controller-state")!.textContent).toMatch(/Buttons: R2\./);
+    handle.dispose();
+  });
+
+  it("beginner mode: a lesson loads its code, keeps the learner's program, and restores it", async () => {
+    document.body.innerHTML = `<main id="app"></main>`;
+    const root = document.querySelector<HTMLElement>("#app")!;
+    const values = new Map<string, string>([[PROGRAM_KEY, "# my own program\nprint(1)\n"]]);
+    const handle = await mountCode({ root, platform: platform(values) });
+    expect(root.querySelector<HTMLSelectElement>("#c-mode")!.value).toBe("beginner");
+    root.querySelector<HTMLButtonElement>("#c-tab-learn")!.click();
+    root.querySelector<HTMLButtonElement>('[data-lesson="first-move"]')!.click();
+    expect(root.querySelector("#c-lesson-goal")!.textContent).toMatch(/400 to 600 mm/);
+    root.querySelector<HTMLButtonElement>("#c-lesson-load")!.click();
+    await new Promise((r) => setTimeout(r, 0));
+    await new Promise((r) => setTimeout(r, 0));
+    expect(handle.program).toMatch(/drivetrain\.drive_for\(FORWARD, 500, MM\)\n$/);
+    expect(handle.program).not.toContain("def autonomous");
+    expect(values.get(PROGRAM_BACKUP_KEY)).toBe("# my own program\nprint(1)\n");
+    // A second lesson does not overwrite the kept program.
+    root.querySelector<HTMLButtonElement>('[data-lesson="turning"]')!.click();
+    root.querySelector<HTMLButtonElement>("#c-lesson-load")!.click();
+    await new Promise((r) => setTimeout(r, 0));
+    await new Promise((r) => setTimeout(r, 0));
+    expect(values.get(PROGRAM_BACKUP_KEY)).toBe("# my own program\nprint(1)\n");
+    const restore = root.querySelector<HTMLButtonElement>("#c-lesson-restore")!;
+    expect(restore.hidden).toBe(false);
+    restore.click();
+    await new Promise((r) => setTimeout(r, 0));
+    await new Promise((r) => setTimeout(r, 0));
+    expect(handle.program).toBe("# my own program\nprint(1)\n");
+    expect(values.has(PROGRAM_BACKUP_KEY)).toBe(false);
+    expect(values.has(TUTORIAL_PROGRESS_KEY)).toBe(false);
+    const result = await axe.run(root, { resultTypes: ["violations"] });
+    expect(result.violations.map((v) => v.id)).toEqual([]);
+    handle.dispose();
+  });
+
+  it("expert mode: the Physics tab saves valid changes, explains invalid ones, shows a badge, and resets", async () => {
+    document.body.innerHTML = `<main id="app"></main>`;
+    const root = document.querySelector<HTMLElement>("#app")!;
+    const values = new Map<string, string>();
+    const handle = await mountCode({ root, platform: platform(values) });
+    const mode = root.querySelector<HTMLSelectElement>("#c-mode")!;
+    mode.value = "expert";
+    mode.dispatchEvent(new Event("change", { bubbles: true }));
+    expect(values.get(MODE_KEY)).toBe("expert");
+    expect(root.querySelector<HTMLButtonElement>("#c-tab-physics")!.hidden).toBe(false);
+    expect(root.querySelector<HTMLButtonElement>("#c-tab-learn")!.hidden).toBe(true);
+    root.querySelector<HTMLButtonElement>("#c-tab-physics")!.click();
+    const field = (path: string) => root.querySelector<HTMLInputElement>(`input[data-path="${path}"]`)!;
+    expect(root.querySelectorAll("input[data-path]").length).toBeGreaterThanOrEqual(30);
+    field("motor.freeSpeed_rad_s").value = "10";
+    field("motor.freeSpeed_rad_s").dispatchEvent(new Event("change", { bubbles: true }));
+    expect(JSON.parse(values.get(PHYSICS_KEY)!)).toEqual({ "motor.freeSpeed_rad_s": 10 });
+    expect(root.querySelector("#c-physics-badge")!.textContent).toBe("Physics changed: 1 value");
+    expect(root.querySelector<HTMLElement>("#c-physics-badge")!.hidden).toBe(false);
+    field("friction.objectOnTile").value = "7";
+    field("friction.objectOnTile").dispatchEvent(new Event("change", { bubbles: true }));
+    expect(root.querySelector("#c-phys-status")!.textContent).toBe("Pin/Cup on tile must be between 0 and 2. Not applied.");
+    expect(field("friction.objectOnTile").getAttribute("aria-invalid")).toBe("true");
+    expect(Object.keys(JSON.parse(values.get(PHYSICS_KEY)!))).toEqual(["motor.freeSpeed_rad_s"]);
+    const result = await axe.run(root, { resultTypes: ["violations"] });
+    expect(result.violations.map((v) => v.id)).toEqual([]);
+    root.querySelector<HTMLButtonElement>("#c-phys-reset")!.click();
+    expect(JSON.parse(values.get(PHYSICS_KEY)!)).toEqual({});
+    expect(root.querySelector<HTMLElement>("#c-physics-badge")!.hidden).toBe(true);
+    // Back to beginner: the Physics tab hides and the selection falls back to Brain.
+    mode.value = "beginner";
+    mode.dispatchEvent(new Event("change", { bubbles: true }));
+    expect(root.querySelector<HTMLElement>("#c-panel-brain")!.hidden).toBe(false);
     handle.dispose();
   });
 
