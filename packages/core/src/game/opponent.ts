@@ -123,7 +123,15 @@ export class ScriptedOpponent {
     }
 
     this.phase = "carry";
+    const held = snapshot.objects.filter((o) => o.held && me.holding !== null && Math.hypot(o.position_m.x - hold.x, o.position_m.y - hold.y) < 0.05);
     const carrying = snapshot.objects.find((o) => o.held && me.holding === `unit.${o.id}`)?.kind ?? "pin";
+    // The grab takes the nearest item, which may not be the one aimed for: put down anything that scores for the other side.
+    const other = this.alliance === "red" ? "blue" : "red";
+    if (held.some((o) => ((o.halves ?? []) as readonly string[]).includes(other))) {
+      for (const o of held) this.abandoned.add(o.id);
+      this.target = null;
+      return { ...idle, release: true };
+    }
     const goal = goalsFor(carrying).reduce<{ id: string; x_m: number; y_m: number; d: number } | null>((best, g) => {
       const d = Math.hypot(g.x_m - hold.x, g.y_m - hold.y);
       return best === null || d < best.d ? { ...g, d } : best;
