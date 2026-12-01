@@ -5,6 +5,7 @@ import {
   hashText,
   loadRobotAssembly,
   OverrideFieldSim,
+  ScriptedOpponent,
   RunRecorder,
   runTime_ms,
   sampleRobot,
@@ -75,6 +76,10 @@ export async function mountPlay(options: PlayOptions) {
       <label class="mode-label">Robot <select id="p-robot">
         <option value="sample">Sample drive base</option>
         <option value="builder">My robot from the builder</option>
+      </select></label>
+      <label class="mode-label">Opponent <select id="p-opponent">
+        <option value="none">None</option>
+        <option value="scripted">Scripted blue robot</option>
       </select></label>
       <button type="button" id="p-start" class="button primary">Start match</button>
       <button type="button" id="p-reset">Reset field</button>
@@ -183,6 +188,7 @@ export async function mountPlay(options: PlayOptions) {
   let match: MatchState = createMatch("headToHead");
   let autoState: FieldState | null = null;
   let final: MatchScore | null = null;
+  let opponent: ScriptedOpponent | null = null;
   let last_ms: number | null = null;
   let accumulator = 0;
   let disposed = false;
@@ -294,14 +300,18 @@ export async function mountPlay(options: PlayOptions) {
     pneumaticsExtended = false;
     pneumaticCommand = null;
     if (spec.wheels.filter((w) => w.powered).length === 0) status("This robot has no motor-driven wheels, so it cannot drive. Link a wheel to a motor with a shaft in the builder.");
-    const nextField = await OverrideFieldSim.create([{ id: "red1", alliance: "red", spec }]);
+    // Opponent (Audit P5): the sample drive base on the blue start pose, driven by ScriptedOpponent in a Match.
+    const withOpponent = $<HTMLSelectElement>("#p-opponent").value === "scripted";
+    const blueSpec = driveSpecFromAssembly(sampleRobot());
+    const nextField = await OverrideFieldSim.create([{ id: "red1", alliance: "red", spec }, ...(withOpponent ? [{ id: "blue1", alliance: "blue" as const, spec: blueSpec }] : [])]);
+    opponent = withOpponent ? new ScriptedOpponent("blue1", "blue") : null;
     if (token !== resetToken || disposed) {
       nextField.dispose();
       return;
     }
     const container = $("#p-view");
     container.querySelector("canvas")?.remove();
-    const nextView = options.createView === undefined ? null : await options.createView(container, [{ id: "red1", assembly, spec }]).catch(() => null);
+    const nextView = options.createView === undefined ? null : await options.createView(container, [{ id: "red1", assembly, spec }, ...(withOpponent ? [{ id: "blue1", assembly: sampleRobot(), spec: blueSpec }] : [])]).catch(() => null);
     if (token !== resetToken || disposed) {
       nextField.dispose();
       nextView?.dispose();
@@ -353,7 +363,9 @@ export async function mountPlay(options: PlayOptions) {
             recorder!.input(runNow(), { left: input.left, right: input.right, grab: input.grab ? 1 : 0, release: input.release ? 1 : 0 });
             recorder!.drive(runNow(), input.left, input.right);
           }
-          field.step({ red1: input });
+          // The opponent plays only once a Match has started (Autonomous and Driver Control).
+          const opponentPlays = opponent !== null && (match.phase === "autonomous" || match.phase === "driver");
+          field.step({ red1: input, ...(opponentPlays ? { blue1: opponent!.input(field) } : {}) });
         if (input.pneumatics !== undefined) pneumaticCommand = null;
           if (recording()) recorder!.fieldActions(field.actions, runStartTick, field.step_s);
           const before = match.phase;
@@ -411,7 +423,7 @@ export async function mountPlay(options: PlayOptions) {
   });
   root.addEventListener("change", (event) => {
     const id = (event.target as HTMLElement).id;
-    if (id === "p-robot" || id === "p-type") void reset();
+    if (id === "p-robot" || id === "p-type" || id === "p-opponent") void reset();
   });
 
   await reset();

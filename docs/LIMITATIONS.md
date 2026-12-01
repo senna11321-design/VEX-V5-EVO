@@ -275,7 +275,13 @@
     and release still use the hold point). R/F drive every arm motor
     together; the gamepad and the V5 Python Pneumatics API do not drive
     mechanisms yet.
-  - One red robot only; no opponents or partner yet. Match Loads and Preloads
+  - Opponent (Audit P5): an optional scripted blue robot (the sample drive
+    base) plays once a Match starts. It fetches loose single Pins (none with a
+    red half) and Cups, stacks them in the order Goals accept (Pin, Cup, Pin…)
+    in blue Quadrant Goals and the Midfield, routes around Goals and Loaders,
+    and backs off when stuck. It does not defend, use Toggles on purpose, or
+    plan autonomous routes, and no red partner robot exists yet.
+  - One red driver robot only. Match Loads and Preloads
     are not handed in yet. Skills scoring uses Head-to-Head rules.
 - **Robot Skills scoring** (RSC rules) is not implemented yet; Skills
   matches run with the correct timing only.
