@@ -49,7 +49,8 @@ describe("calibration page", () => {
       expect(value.getAttribute("aria-describedby")).toContain(`cal-${field.id}-default`);
       expect(root.querySelector(`fieldset[data-field="${field.id}"] a[href$="#${field.procedure}"]`)).not.toBeNull();
     }
-    expect(root.textContent).toContain("Without a measurement: 0.5 from the data file (placeholder).");
+    // The Pin/Cup slide friction comes from override-sim.json (audit P3 changed it), so read it rather than hard-code it.
+    expect(root.textContent).toContain(`Without a measurement: ${simParamValue("friction.objectOnTile")} from the data file (placeholder).`);
     expect(root.textContent).toContain("Without a measurement: 200 rpm from the data file (derived).");
     expect((await axe.run(root, { resultTypes: ["violations"] })).violations.map((v) => v.id)).toEqual([]);
   });

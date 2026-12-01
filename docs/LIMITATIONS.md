@@ -227,6 +227,20 @@
 - **3D view.** The view needs WebGL; without it, every action still works from
   the lists and inspector. Outline thickness may render as one pixel on some
   GPUs, so selection is also shown in the placed-parts list and the inspector.
+- **Drag-and-drop (audit P2).** Parts can be dragged from the library onto
+  the 3D view; pressing the part in the list (keyboard or a single tap) still
+  adds it above the robot. A dropped part is unrotated, and its hole nearest
+  its own origin snaps to the 0.5 in lattice through the robot's nearest
+  vertical hole. It rests on the highest box under its footprint (or on the
+  floor), so it can land on a tall part such as a motor or the license plate;
+  move it with the inspector or keys, then attach. The drag uses the browser's
+  HTML drag-and-drop, which mobile Safari and Chrome on touch screens do not
+  start from a list, so touch users add parts by tapping. Placed parts are not
+  dragged within the view yet; they move with the inspector or keys.
+- **Help tour (audit P2).** The builder, play and code pages each have a
+  short first-run tour, reopened with Help or the `?` key. It is dismissed
+  for good the first time it is closed, by any route, and the "seen" flag is
+  kept per browser through the storage port. There is no Part Lab tour yet.
 
 ## Step 4 game engine (Override)
 
@@ -260,7 +274,7 @@
     end circles), so a lying Pin rests tilted on its flange and one end and
     rolls in a circle. Cups and stacked units are cylinders; a lying Cup rolls
     straight, as its symmetric shape does. Rapier has no rolling resistance:
-    objects get angular damping (1/s, placeholder) instead.
+    objects get the damping below instead.
   - Pins and Cups that sit together move as one rigid cylinder. A robot holds
     one at a hold point in front of it (no intake mechanism is simulated);
     releasing it over a Goal adds it to that Goal's stack and records the
@@ -268,6 +282,21 @@
   - Toggles flip to the Alliance of a robot that runs its mechanism next to
     them; there is no Toggle hinge physics.
   - Pin and Cup masses, wheel–tile and object–tile friction are placeholders.
+  - APPROXIMATION: velocity damping stands in for rolling resistance, tile
+    compliance and air drag (objects 0.6 / 1.5 s⁻¹ linear / angular; robots none, because the wheel
+    and motor model already brakes them), with object restitution 0.02, 8 solver iterations (12 made
+    drive_for travel 9 % short through the chassis–floor contact) and
+    continuous collision detection on objects and robots
+    (`override-sim.json` "damping"). The values are tuned, not measured. In
+    the tested cases (a dropped Pin, a rolled Pin, a robot pushing a Pin) the
+    behaviour was already settled before these values, so they change it only
+    slightly.
+  - Robot–robot contact, a separate bumper collider, and sideways grip at the
+    wheel contact height (so hard turns can tip a tall robot) are not done yet.
+  - One red robot only; no opponents or partner yet. Match Loads and Preloads
+    are not handed in yet. Skills scoring uses Head-to-Head rules.
+- **Robot Skills scoring** (RSC rules) is not implemented yet; Skills
+  matches run with the correct timing only.
   - Mechanisms move on the field: a motor-driven joint (arm, lift, flipper)
     turns at the motor's unloaded speed and stops hard at its limits; a
     pneumatic arm extends or retracts over its stroke time. APPROXIMATION:

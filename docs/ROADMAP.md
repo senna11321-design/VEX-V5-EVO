@@ -3,10 +3,20 @@
 - [x] Step 0 — Architecture and scaffold (complete; Ubuntu, Windows, and macOS CI passed in [run 46179006096](https://github.com/senna11321-design/VEX-V5-EVO/actions/runs/46179006096))
 - [x] Step 1 — Physics core (complete; Ubuntu, Windows, and macOS CI passed in [run 46182724811](https://github.com/senna11321-design/VEX-V5-EVO/actions/runs/46182724811))
 - [x] Step 2 — Part modeler (complete; merged in PR #4; Ubuntu, Windows, and macOS CI passed in [run 46271329323](https://github.com/senna11321-design/VEX-V5-EVO/actions/runs/46271329323))
-- [ ] Step 3 — Robot assembly and buildability (merged in PR #6; realistic part models in PR #8. Completion — missing kit parts, Brain wiring, Competition kits, measured values — waits on the owner's part measurements)
-- [ ] Step 4 — Data-driven game platform (Override engine merged in PR #9; playable field in PR #11; opponents, referee-call detection, Skills scoring and replay remain)
-- [ ] Step 5 — Coding API and controls (C1 and C2 merged; C3 and D (controls, Monte Carlo, beginner/expert modes) in review; real V5 Controller and Brain checks wait on the owner)
-- [ ] Step 6 — Calibration, packaging, and distribution (first part in review: licensing and `NOTICE`, PWA/offline service worker, calibration mode. Next: Electron wrapper with secure defaults, installers for Windows/macOS/Linux with a signing and update plan, and the 60 fps performance benchmark; then sharing/mods and the manual accessibility pass)
+- [ ] Step 3 — Robot assembly and buildability (merged in PR #6; realistic part models in PR #8; joints, mechanisms, Quick Build, arm presets, competition kits 276-7130/7140 and the 276-8750 pneumatics kit in PRs #16–#32. Left: gussets, sprockets and chain, bearings, sensors and Brain wiring in the library, and the owner's part measurements)
+- [ ] Step 4 — Data-driven game platform (engine PR #9, field PR #11, field fixes and arm motion PRs #31 and #33, Robot Skills scoring PR #34, scripted opponent PR #35. Left: red partner robot, referee Violation detection, replay with a free camera, match statistics, tournament simulation)
+- [ ] Step 5 — Coding API and controls (C1–C3 and D merged in PRs #12, #21, #24, #30. Left: the owner's V5 Controller, gamepad and real-Brain checks)
+- [ ] Step 6 — Calibration, packaging, and distribution (licensing and `NOTICE`, PWA/offline service worker and calibration mode in PR #37. Next: Electron wrapper with secure defaults, installers for Windows/macOS/Linux with a signing and update plan, and the 60 fps performance benchmark; then sharing/mods and the manual accessibility pass)
+
+### Audit plan (P0–P7)
+
+- [x] P0 docs and schemas (PR #13), P1 one source of truth for instructions (PR #14)
+- [x] P2 UI: help tour, drag-and-drop builder, builder app split (PR #38)
+- [x] P3 physics feel (PR #29: object damping, restitution, CCD; robot damping and 12 solver iterations measured and left out)
+- [ ] P4 templates (not started)
+- [ ] P5 AI opponents (scripted blue opponent in PR #35; no defence or planning yet)
+- [ ] P6 fault system (not started)
+- [ ] P7 test hardening (deterministic Rapier and a cross-OS replay hash in progress in a separate session)
 
 ### Delta System (run comparison, see [`RUNS.md`](./RUNS.md))
 
@@ -321,6 +331,29 @@ See [`LIMITATIONS.md`](./LIMITATIONS.md):
 3. **Builder wiring:** place sensors in the builder (Step 3 wiring model) so
    the Bumper and Range Finder sit where they are mounted, replacing the Ports
    table defaults.
+
+## Audit P2 record (UI)
+
+- **Builder drag-and-drop:** drag a part from the library onto the 3D view.
+  A green ring shows the hole it will land on. It drops unrotated, with one
+  of its holes on the robot's 0.5 in hole lattice, resting on the part below
+  it. It is one undoable edit, and the part is then selected so the keys act
+  on it. Pressing the part still adds it above the robot (the keyboard path,
+  WCAG 2.2 §2.5.7).
+- **First-run help tour** on the builder, play and code pages: a modal
+  dialog that keeps focus inside, closes with Escape, and is reopened with
+  Help or `?`. It is remembered through `StoragePort`
+  (`evo.help.tour.<page>.v1`).
+- **Builder modules:** `app.ts` (701 lines) is split into `layout.ts`,
+  `panels.ts`, `commands.ts` (pure edits), `drop.ts`, `keyboard.ts`,
+  `autosave.ts` and `html.ts`, with no behaviour change. `app.ts` now holds
+  view state and event wiring.
+- **Layout fix:** on windows wider than 1100 px, the long part lists scroll
+  inside their columns, so the 3D view fits the window instead of growing to
+  the lists' height.
+- **Not done:** the audit's Part Lab drag, Part Lab tour, Help panel of
+  shortcuts, hole-pair rings and interference tint while dragging, and
+  dragging placed parts within the view.
 
 ## Step 4 progress record
 
