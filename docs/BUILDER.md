@@ -9,6 +9,8 @@ base; **New** starts empty.
 | Data | File | Source |
 |---|---|---|
 | Kit contents (129 lines) | `packages/core/data/kits/v5-classroom-super-kit-276-7120.json` | Official Kit Contents list for 276-7120, read 2026-11-29 |
+| Competition Starter Kit (84 lines) | `packages/core/data/kits/vex-v5-competition-starter-kit-276-7130.json` | Official Kit Contents list for 276-7130, read 2026-12-01 |
+| Competition Super Kit (93 lines) | `packages/core/data/kits/vex-v5-competition-super-kit-276-7140.json` | Official Kit Contents list for 276-7140, read 2026-12-01 |
 | Part geometry and mass | `packages/core/data/parts/v5-parts.json` | VEX product pages (see each value's `source`) |
 | Rule limits | `packages/core/data/rules/v5rc-override-v2.1.json` | V5RC *Override* Game Manual v2.1 (2026-10-08): Section 4 and SG2/SG3 |
 | Tolerances | `packages/core/data/builder-defaults.json` | Project choices, documented in the file |
@@ -26,6 +28,19 @@ Every physical value carries a status:
 - **placeholder:** no source was found. It is used only so the geometry works.
   - The checker lists every part that uses one, and mass outputs show the unmeasured share.
   - Examples: 11 W motor mass and size, standoff width, nut height, wheel width, gear diameter.
+
+## Kits
+
+The **Kit** menu in the header picks the kit the robot is built from:
+276-7120 (Classroom Super Kit, the default), 276-7130 (Competition Starter
+Kit) or 276-7140 (Competition Super Kit). It is saved in the robot file
+(`kit`) and changing it is one undoable edit. The part list's "N of M left",
+the bill of materials and the kit checks all count against the chosen kit.
+The competition kits are aluminum: their C-channels, angles and plates use
+the published 0.064 in sheet and the published weights from the VEX
+structure page. Screws suggested by **Attach** use the kit's own nut:
+Keps in 276-7120, Nylock in the competition kits. Quick Build still needs
+276-7120 (see LIMITATIONS.md).
 
 The rule file stores only rule IDs, numbers, one-line paraphrases, and links.
 Read the manual for the authoritative wording. No official Q&A rulings are

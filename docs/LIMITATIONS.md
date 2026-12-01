@@ -165,6 +165,20 @@
   - lead screw, turntables, sensors
   - the 2x2x14x20 angle
   - cables
+  - in the competition kits: high-strength shafts, bearings and spacers,
+    7/8 in and longer screws, setscrews, shaft collars and the 36:1 cartridge
+- **Competition kits (276-7130, 276-7140).**
+  - Line items are mapped to the 276-7120 part ids when the page names the
+    same part differently: "v2" high-strength gears, "anti-static" wheels,
+    shafts named by pitch, nylon spacers. If VEX changed the part as well as
+    the name, the geometry here is the older part's.
+  - The 276-7140 page lists the battery as "11 00mAh"; it is read as 1100 mAh.
+  - The Super Kit has #64 rubber bands and no #32 bands. Elastic mechanisms
+    are modelled with #32 bands only, so they show a kit error on that kit.
+  - Quick Build only builds with the 276-7120 kit: its chassis needs the
+    15x30 base plate, which the competition kits do not include. An
+    aluminum C-channel chassis is not built yet.
+  - Nylock nut height is a placeholder (4.8 mm) until it is measured.
 - **Rule coverage.**
   - Rules checked automatically: R3, SG2, SG3, R4, R6, R10, R11 (power and
     subsystem tags), R12, R16, R18, R22, R24, R28.

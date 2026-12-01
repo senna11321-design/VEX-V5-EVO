@@ -6,7 +6,7 @@ import type { Vector3 } from "../physics/types.js";
 import { placeAssembly, type PlacedInstance, type RobotAssembly } from "./assembly.js";
 import { applyJointState, jointChain, jointOfInstance, jointSweep } from "./joints.js";
 import { mechanismDefinitions, rubberBandsUsed } from "./mechanisms.js";
-import { boundsOf, findPart, kitContents, type Box, type Hole } from "./library.js";
+import { boundsOf, findPart, kitFor, kitQuantity, type Box, type Hole } from "./library.js";
 
 export type IssueSource = "physical" | "kit" | "data" | keyof typeof ruleData.rules;
 
@@ -188,8 +188,10 @@ export function checkAssembly(assembly: RobotAssembly, backend?: PartGeometryBac
   const count = (id: string) => used.set(id, (used.get(id) ?? 0) + 1);
   placed.forEach((item) => { if (item.definition !== null) count(item.definition.id); });
   assembly.fasteners.forEach((fastener) => { count(fastener.screwPartId); if (fastener.nutPartId !== undefined) count(fastener.nutPartId); });
+  const kitContents = kitFor(assembly);
   for (const [partId, quantity] of used) {
-    const kitItem = kitContents.items.find((item) => item.partId === partId);
+    const inKit = kitQuantity(kitContents, partId);
+    const kitItem = inKit === 0 ? undefined : { name: kitContents.items.find((item) => item.partId === partId)!.name, quantity: inKit };
     const part = findPart(partId);
     const users = placed.filter((item) => item.definition?.id === partId).map((item) => item.instance.id);
     if (kitItem === undefined) {
@@ -210,9 +212,13 @@ export function checkAssembly(assembly: RobotAssembly, backend?: PartGeometryBac
     }
   }
   const bands = rubberBandsUsed(assembly);
-  const bandItem = kitContents.items.find((item) => item.partId === "kit.no32-rubber-bands");
-  if (bandItem !== undefined && bands > bandItem.quantity) {
-    issues.push({ source: "kit", severity: "error", message: `Mechanisms use ${bands} rubber bands, but the kit has ${bandItem.quantity}.`, fix: `Use at most ${bandItem.quantity} bands in total.`, instances: [] });
+  const bandsInKit = kitQuantity(kitContents, "kit.no32-rubber-bands");
+  if (bands > bandsInKit) {
+    const other = kitQuantity(kitContents, "kit.no64-rubber-bands");
+    const fix = bandsInKit === 0
+      ? `The ${kitContents.name} has no #32 bands${other > 0 ? ` (it has ${other} #64 bands, which are a different size and are not modelled)` : ""}; buy #32 bands or remove the elastic mechanism.`
+      : `Use at most ${bandsInKit} bands in total.`;
+    issues.push({ source: "kit", severity: "error", message: `Mechanisms use ${bands} #32 rubber bands, but the ${kitContents.name} has ${bandsInKit}.`, fix, instances: [] });
   }
 
   // ---- Unverified data ----

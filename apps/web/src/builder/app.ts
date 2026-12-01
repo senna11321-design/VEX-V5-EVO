@@ -14,7 +14,9 @@ import {
   findShaftCandidates,
   holePitch_m,
   instantiateMechanism,
-  kitContents,
+  kitFor,
+  kitQuantity,
+  kits,
   loadPartDocument,
   loadRobotAssembly,
   partLibrary,
@@ -90,6 +92,7 @@ export async function mountBuilder(options: BuilderOptions): Promise<BuilderHand
       <button type="button" id="b-open">Open</button>
       <button type="button" id="b-save">Save</button>
       <button type="button" id="b-detail" aria-pressed="true" title="Switch between detailed part models and the simple boxes the checks use">Detailed parts</button>
+      <label class="mode-label">Kit <select id="b-kit">${kits.map((kit) => `<option value="${esc(kit.sku)}">${esc(kit.name.replace(/^VEX /, ""))} (${esc(kit.sku)})</option>`).join("")}</select></label>
       <label class="mode-label">Rules <select id="b-mode"><option value="competition">V5RC competition</option><option value="practice">Practice (rules as warnings)</option></select></label>
     </div>
     <span id="b-save-status" role="status">Saved locally</span>
@@ -192,6 +195,7 @@ export async function mountBuilder(options: BuilderOptions): Promise<BuilderHand
     const current = design();
     $<HTMLInputElement>("#robot-name").value = current.name;
     $<HTMLSelectElement>("#b-mode").value = current.mode;
+    $<HTMLSelectElement>("#b-kit").value = current.kit;
     $<HTMLButtonElement>("#b-undo").disabled = !history.canUndo;
     $<HTMLButtonElement>("#b-redo").disabled = !history.canRedo;
     renderLibrary();
@@ -232,8 +236,10 @@ export async function mountBuilder(options: BuilderOptions): Promise<BuilderHand
     const counts = new Map<string, number>();
     design().instances.forEach((instance) => counts.set(instance.partId, (counts.get(instance.partId) ?? 0) + 1));
     const rows = partLibrary.filter((part) => part.family !== "screw" && part.family !== "nut" && part.name.toLowerCase().includes(filter.toLowerCase()));
+    const robotKit = kitFor(design());
     $<HTMLElement>("#b-parts").innerHTML = rows.map((part) => {
-      const kit = kitContents.items.find((item) => item.partId === part.id)?.quantity;
+      const inKit = kitQuantity(robotKit, part.id);
+      const kit = inKit === 0 ? undefined : inKit;
       const used = counts.get(part.id) ?? 0;
       const left = kit === undefined ? "not in kit" : `${Math.max(kit - used, 0)} of ${kit} left`;
       return `<li><button type="button" class="part-row" data-action="add-part" data-part="${esc(part.id)}"><span>${esc(part.name)}</span><small>${left}</small></button></li>`;
@@ -299,7 +305,7 @@ export async function mountBuilder(options: BuilderOptions): Promise<BuilderHand
       } catch (error) {
         rows = `<tr><td colspan="5">${esc(error instanceof Error ? error.message : "BOM unavailable")}</td></tr>`;
       }
-      el.innerHTML = `<table class="bom"><caption>Bill of materials against ${esc(kitContents.name)} (${esc(kitContents.sku)})</caption><thead><tr><th scope="col">Part</th><th scope="col">Used</th><th scope="col">In kit</th><th scope="col">Status</th><th scope="col">Unit mass</th></tr></thead><tbody>${rows}</tbody></table><button type="button" class="button secondary" data-action="export-bom">Export BOM (CSV)</button>`;
+      el.innerHTML = `<table class="bom"><caption>Bill of materials against ${esc(kitFor(design()).name)} (${esc(kitFor(design()).sku)})</caption><thead><tr><th scope="col">Part</th><th scope="col">Used</th><th scope="col">In kit</th><th scope="col">Status</th><th scope="col">Unit mass</th></tr></thead><tbody>${rows}</tbody></table><button type="button" class="button secondary" data-action="export-bom">Export BOM (CSV)</button>`;
     } else {
       let summary: string;
       try {
@@ -462,6 +468,11 @@ export async function mountBuilder(options: BuilderOptions): Promise<BuilderHand
   root.addEventListener("change", (event) => {
     const input = event.target as HTMLInputElement | HTMLSelectElement;
     if (input.id === "robot-name" && input.value.trim()) apply({ ...design(), name: input.value.trim() }, "Robot renamed.");
+    if (input.id === "b-kit") {
+      const kit = kits.find((entry) => entry.sku === input.value)!;
+      apply({ ...design(), kit: kit.sku as RobotAssembly["kit"] }, `Kit: ${kit.name} (${kit.sku}). Part counts and kit checks now use this kit.`);
+      return;
+    }
     if (input.id === "b-mode") apply({ ...design(), mode: input.value as RobotAssembly["mode"] }, `Rules mode: ${input.value}.`);
     if (input.id === "b-mech-kind") {
       mechanismKind = input.value as MechanismKind;

@@ -66,6 +66,9 @@ export function quickBuildProblems(config: QuickBuildConfig): readonly string[] 
     reasons.push(`A ${config.drive.wheels}-wheel drive links the extra wheels with sprockets and chain (R11 allows at most 55 W of drive motors, so 4 motors), and sprockets and chain are not in the part library yet. Choose 4 wheels.`);
   }
   if (!(config.drive.wheel in quickBuildWheels)) reasons.push(`Unknown wheel ${String(config.drive.wheel)}.`);
+  if (config.kit !== "276-7120") {
+    reasons.push(`Quick Build's chassis is built on the 15x30 base plate and steel parts of the 276-7120 kit; the ${config.kit} kit has neither, and an aluminum C-channel chassis is not built yet. Choose the 276-7120 kit for Quick Build, or build by hand.`);
+  }
   if (config.arm === "pneumatic-arm") reasons.push("The pneumatic arm needs the V5 Pneumatics add-on kit, which is not modelled yet. Choose the elastic arm, the kit-legal alternative.");
   return reasons;
 }
