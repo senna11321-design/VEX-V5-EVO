@@ -54,7 +54,7 @@ platform. Not all of them end up in the browser build.
 - @codemirror/state@6.7.6 — MIT
 - @codemirror/streamparser@6.0.0 — MIT
 - @codemirror/view@6.44.2 — MIT
-- @dimforge/rapier3d-compat@0.21.0 — Apache-2.0
+- @dimforge/rapier3d-deterministic-compat@0.21.0 — Apache-2.0
 - @emnapi/runtime@1.11.3 — MIT
 - @gltf-transform/core@4.5.1 — MIT
 - @gltf-transform/extensions@4.5.1 — MIT
