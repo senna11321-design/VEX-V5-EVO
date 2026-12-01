@@ -12,6 +12,8 @@ import {
 } from "@evo/core";
 import { createWebPlatform, fileText } from "@evo/platform";
 import manifoldWasmUrl from "manifold-3d/manifold.wasm?url";
+import { SERVICE_WORKER_FILE } from "./offline/precache.js";
+import { registerServiceWorker } from "./offline/register.js";
 import "./style.css";
 
 const app = document.querySelector<HTMLElement>("#app");
@@ -34,22 +36,19 @@ window.addEventListener("hashchange", () => {
   if (viewOf(window.location.hash) !== currentView) window.location.reload();
 });
 const isBuilder = currentView === "builder";
+// One service worker makes the app work offline and, on static hosting, adds the cross-origin
+// isolation headers Python needs (SharedArrayBuffer, ADR 0005). Isolation takes effect after one
+// reload, so only the code page waits for it; other pages register in the background.
+const serviceWorker = registerServiceWorker({
+  container: "serviceWorker" in navigator ? navigator.serviceWorker : undefined,
+  scriptURL: `${import.meta.env.BASE_URL}${SERVICE_WORKER_FILE}`,
+  enabled: import.meta.env.PROD,
+  needsIsolation: currentView === "code" && !window.crossOriginIsolated,
+  reload: () => window.location.reload(),
+});
 if (currentView === "code") {
   document.title = "Code · EVO Simulator";
-  // Python needs SharedArrayBuffer, so the page must be cross-origin isolated. Static hosting
-  // can't send the headers, so a small service worker adds them (ADR 0005); it takes effect
-  // after one reload, and is only registered from this page.
-  if (!window.crossOriginIsolated && "serviceWorker" in navigator) {
-    try {
-      await navigator.serviceWorker.register(`${import.meta.env.BASE_URL}coi-sw.js`);
-      if (navigator.serviceWorker.controller === null) {
-        await navigator.serviceWorker.ready;
-        window.location.reload();
-      }
-    } catch {
-      // The page explains that Python is unavailable.
-    }
-  }
+  await serviceWorker;
   const [{ mountCode }, { createFieldView }] = await Promise.all([import("./code/app.js"), import("./play/field-view.js")]);
   await mountCode({
     root: app,

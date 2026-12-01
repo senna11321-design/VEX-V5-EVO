@@ -1,0 +1,14 @@
+{
+  "name": "EVO Simulator",
+  "short_name": "EVO",
+  "description": "Unofficial robot design, coding and match simulator that runs in your browser. Not made by or affiliated with VEX Robotics.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#10141b",
+  "theme_color": "#111827",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
