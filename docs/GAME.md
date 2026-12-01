@@ -22,7 +22,8 @@ from the Appendix A drawings; each list records its drawing.
 
 `createMatch` / `startMatch` / `stepMatch` run Autonomous 0:15 then Driver
 1:45 (Endgame flag for the last 10 s), then the SC1 scoring delay (5 s, or
-earlier when everything is at rest). Skills matches run one 1:00 period.
+earlier when everything is at rest). Skills matches run one 1:00 period on
+the Skills field (all Goals empty) and score by RSC3 (`scoreSkills`).
 
 ## Ranking (`match.ts`)
 

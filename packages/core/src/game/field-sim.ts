@@ -312,14 +312,14 @@ export class OverrideFieldSim {
    * `layout` "headToHead" places the starting objects (Appendix A); "empty"
    * starts with only Goal-free floor, for practice and tests.
    */
-  static async create(robots: readonly FieldRobot[], options: { readonly layout?: "headToHead" | "empty" } = {}): Promise<OverrideFieldSim> {
+  static async create(robots: readonly FieldRobot[], options: { readonly layout?: "headToHead" | "skills" | "empty" } = {}): Promise<OverrideFieldSim> {
     const world = await RapierPhysicsWorld.create({ schemaVersion: 1, fixedTimestep_s: sim.simulation.fixedTimestep_s, gravity_m_s2: sim.simulation.gravity_m_s2, solverIterations: sim.simulation.solverIterations, maxCcdSubsteps: sim.simulation.maxCcdSubsteps });
     const field = new OverrideFieldSim(world, robots);
     field.build(options.layout ?? "headToHead");
     return field;
   }
 
-  private build(layout: "headToHead" | "empty"): void {
+  private build(layout: "headToHead" | "skills" | "empty"): void {
     const w = this.world;
     const fixed = (id: string, position_m: Vector3, halfExtents_m: Vector3) => w.createBody({ id, motion: "fixed", position_m, mass_kg: 0, shape: { type: "box", halfExtents_m }, frictionCoefficient: sim.friction.objectOnTile, restitutionCoefficient: 0 });
     // The floor is a flat surface at z = 0 (a heightfield). A thin, wide floor box (7 m × 7 m × 0.1 m) gave one
@@ -338,7 +338,8 @@ export class OverrideFieldSim {
     for (const loader of game.field.loaders) fixed(loader.id, { x: loader.x_m, y: loader.y_m, z: LOADER_HALF_HEIGHT }, { x: LOADER_HALF, y: LOADER_HALF, z: LOADER_HALF_HEIGHT });
 
     // Objects and units from the starting layout.
-    const objects = layout === "empty" ? [] : game.startingLayout.objects;
+    // RSC4: Skills Goals start empty (no Goal Pins); the floor objects are approximated by the Head-to-Head layout.
+    const objects = layout === "empty" ? [] : game.startingLayout.objects.filter((o) => layout !== "skills" || !(o as { in?: string }).in?.startsWith("goal."));
     const pending = new Map<string, Unit>();
     for (const o of objects) {
       if (o.type === "cup") this.objects.set(o.id, { id: o.id, kind: "cup", opaqueHalf: o.up === "opaque" ? 1 : 0 });
