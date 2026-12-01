@@ -432,6 +432,30 @@
    - Safari and Firefox have no WebSerial or WebHID in any case.
 4. **Desktop app:** there is no desktop app yet (see below).
 
+## Calibration mode (Step 6)
+
+See [`CALIBRATION.md`](CALIBRATION.md) for the procedure.
+
+- **This browser only.** Measured values are saved through the StoragePort in
+  one browser. They are not exported or shared, and the data files still ship
+  the placeholder values for everyone else.
+- **Robot weight** replaces only the total mass of the user's builder robot.
+  The centre of mass and inertia still come from the part layout, so a robot
+  whose real weight sits somewhere else than the model's parts behaves
+  differently. The sample drive base and the scripted opponent keep their
+  part-sum mass.
+- **Motor values** apply to the 18:1 cartridge the field simulation models,
+  for every motor on the robot. Per-motor differences, other cartridges,
+  battery voltage sag and heating are not calibrated.
+- **One coefficient for Pins and Cups.** The simulation uses one friction
+  coefficient for both, and the field's floor, walls and Goals use the same
+  value; the procedure averages the Pin and Cup readings.
+- **Wheel friction** is one pair of coefficients for all wheels; omni-wheel
+  sideways grip (`omniLateralScale`) is not calibrated.
+- **Not checked against each other.** The page checks each value against
+  sanity limits only. It does not warn when, for example, sliding friction is
+  higher than static friction.
+
 ## Offline / installable app (Step 6)
 
 The simulator ships a web app manifest and one service worker (`sw.js`, built

@@ -1,3 +1,4 @@
+import calibration from "../../data/calibration.json";
 import expert from "../../data/expert-params.json";
 import sim from "../../data/games/override-sim.json";
 
@@ -7,6 +8,9 @@ import sim from "../../data/games/override-sim.json";
  * data/games/override-sim.json. applySimOverrides() writes into that data
  * object, which the simulation reads at use time, so call it in the context
  * that runs the simulation (the program worker) before creating a field.
+ *
+ * Layers, lowest first: the data file's value; a value the user measured
+ * (calibration mode, setMeasuredSimValues); an expert override.
  */
 export interface SimParam {
   readonly path: string;
@@ -36,8 +40,29 @@ export const SIM_PARAM_DEFAULTS: Readonly<Record<string, number>> = Object.fromE
   return [p.path, v];
 }));
 
-/** Provenance from the data ("placeholder", "derived", "published", …), if recorded. */
+/** Status shown for a value the user measured (calibration mode, data/calibration.json). */
+const MEASURED = calibration.measuredStatus;
+let measured: Record<string, number> = {};
+
+/**
+ * Sets the values the user measured (calibration mode), which replace the
+ * data file's values as the defaults until changed again. Invalid ones are
+ * skipped and reported. Call applySimOverrides afterwards to use them.
+ */
+export function setMeasuredSimValues(values: Readonly<Record<string, unknown>>): readonly string[] {
+  const { valid, errors } = validateSimOverrides(values);
+  measured = valid;
+  return errors;
+}
+
+/** The default for a parameter: the measured value if there is one, else the data file's. */
+export function simParamBaseline(path: string): number | undefined {
+  return measured[path] ?? SIM_PARAM_DEFAULTS[path];
+}
+
+/** Provenance: "measured by user", or from the data ("placeholder", "derived", "published", …), if recorded. */
 export function simParamStatus(param: SimParam): string | undefined {
+  if (measured[param.path] !== undefined) return MEASURED;
   const s = param.statusPath === undefined ? undefined : get(param.statusPath);
   return typeof s === "string" ? s : undefined;
 }
@@ -57,12 +82,12 @@ export function validateSimOverrides(overrides: Readonly<Record<string, unknown>
 }
 
 /**
- * Sets every editable parameter to its default, then applies the valid
- * overrides. Returns the problems with any it skipped.
+ * Sets every editable parameter to its default (measured value, else data
+ * file), then applies the valid overrides. Returns the problems with any it skipped.
  */
 export function applySimOverrides(overrides: Readonly<Record<string, unknown>>): readonly string[] {
   const { valid, errors } = validateSimOverrides(overrides);
-  for (const p of SIM_PARAMS) set(p.path, valid[p.path] ?? SIM_PARAM_DEFAULTS[p.path]!);
+  for (const p of SIM_PARAMS) set(p.path, valid[p.path] ?? simParamBaseline(p.path)!);
   return errors;
 }
 

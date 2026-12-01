@@ -13,6 +13,8 @@ import {
   stepMatch,
   timeRemaining_s,
   applySimOverrides,
+  setMeasuredSimValues,
+  withRobotMass,
   NOMINAL_START,
   V5Bridge,
   variations,
@@ -43,6 +45,9 @@ let control: Int32Array | null = null;
 let assembly: RobotAssembly | null = null;
 let ports: PortMap = {};
 let threeWire: ThreeWireMap = {};
+/** Calibration mode: measured weight of the robot (kg), applied to every field this worker builds. */
+let robotMass_kg: number | undefined;
+const robotSpec = (robot: RobotAssembly) => withRobotMass(driveSpecFromAssembly(robot), robotMass_kg);
 
 self.addEventListener("message", (event: MessageEvent<ToWorker>) => {
   const message = event.data;
@@ -58,9 +63,13 @@ async function init(message: Extract<ToWorker, { type: "init" }>): Promise<void>
     assembly = message.assembly;
     ports = message.ports;
     threeWire = message.threeWire;
+    robotMass_kg = message.measured?.robotMass_kg;
+    // Measured values are the defaults; expert overrides go on top.
+    const problems = setMeasuredSimValues(message.measured?.sim ?? {});
+    if (problems.length > 0) post({ type: "failed", message: `Some measured values were not applied: ${problems.join(" ")}` });
     applyPhysics(message.simOverrides);
     // Show the robot at its start pose right away (Python takes a while to load).
-    const field = await OverrideFieldSim.create([{ id: "red1", alliance: "red", spec: driveSpecFromAssembly(assembly) }]);
+    const field = await OverrideFieldSim.create([{ id: "red1", alliance: "red", spec: robotSpec(assembly) }]);
     post({ type: "pose", snapshot: field.snapshot() });
     field.dispose();
     const { loadPyodide } = (await import(/* @vite-ignore */ `${message.indexURL}pyodide.mjs`)) as typeof import("pyodide");
@@ -75,7 +84,7 @@ async function run(code: string, mode: "free" | "match", layout: "headToHead" | 
   if (runtime === null || control === null || assembly === null) return;
   const c = control;
   const py = runtime;
-  const spec = driveSpecFromAssembly(assembly);
+  const spec = robotSpec(assembly);
   const field = await OverrideFieldSim.create([{ id: "red1", alliance: "red", spec, ...(start === undefined ? {} : { start }) }], { layout });
   const driveMotors = new Set(spec.wheels.map((w) => w.motor).filter((m) => m !== undefined));
   const drivePorts = new Set(Object.entries(ports).filter(([, d]) => d.kind === "motor" && driveMotors.has(d.instance)).map(([p]) => Number(p)));
@@ -180,7 +189,7 @@ async function run(code: string, mode: "free" | "match", layout: "headToHead" | 
 async function monteCarlo(code: string, runs: number, seed: number): Promise<void> {
   if (runtime === null || control === null || assembly === null) return;
   const c = control;
-  const spec = driveSpecFromAssembly(assembly);
+  const spec = robotSpec(assembly);
   const motorPorts = Object.entries(ports).filter(([, d]) => d.kind === "motor").map(([p]) => Number(p));
   const cancelled = () => Atomics.load(c, CONTROL.reason) === REASON.stop;
   Atomics.store(c, CONTROL.reason, REASON.none);

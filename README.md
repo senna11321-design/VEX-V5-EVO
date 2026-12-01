@@ -18,6 +18,10 @@ competition-style robots.
   and a playable field (`#/play`) are merged. Opponents, referee-call
   detection and Skills scoring are next.
 - **Step 5** (coding): the V5 Python code page (`#/code`) is in review.
+- **Step 6** (release): licence list (`NOTICE`), offline/installable web app,
+  and a Calibrate page (`#/calibrate`, see [`docs/CALIBRATION.md`](docs/CALIBRATION.md))
+  for measured robot weight, motor and friction values are in review. The
+  desktop app, installers and the performance benchmark are next.
 
 See [`docs/ROADMAP.md`](docs/ROADMAP.md) for details and
 [`docs/LIMITATIONS.md`](docs/LIMITATIONS.md) for what is simplified.

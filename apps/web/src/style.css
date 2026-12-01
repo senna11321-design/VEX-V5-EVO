@@ -152,3 +152,11 @@ kbd{background:#2b313a;border:1px solid #47505c;border-radius:3px;padding:0 4px;
 .phys-row{display:grid;grid-template-columns:minmax(10em,1fr) 7.5em minmax(8em,auto);gap:8px;align-items:center;font-size:13px;margin:3px 0}.phys-row input{font:inherit;padding:3px 6px;border:1px solid var(--vr-line,#ccc);border-radius:4px}.phys-row input.phys-changed{border:2px solid #c98a00;background:#fff6dc}.phys-row input[aria-invalid=true]{border:2px solid #b3261e}.phys-note{color:var(--vr-muted,#555);font-size:12px}
 .vr-badge{font-size:12px;background:#fff6dc;border:1px solid #c98a00;color:#5a4200;border-radius:999px;padding:2px 8px}
 .vr-toolbar .vr-link{font-size:13px;border-radius:6px;padding:6px 12px;border:1px solid #7d7ac4;background:var(--vr-bar-2);color:#fff;text-decoration:none;display:inline-flex;align-items:center}.vr-toolbar .vr-link:hover{background:#4c49a8}
+.cal-page{max-width:900px}.cal-page p{line-height:1.55}
+.cal-row{border:1px solid #2a323e;border-radius:8px;margin:0 0 12px;padding:10px 14px}
+.cal-row legend{font-weight:600;padding:0 4px}
+.cal-inputs{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 12px;align-items:center;max-width:640px}
+.cal-help,.cal-default{color:#b4bfcc;font-size:13px;margin:4px 0}
+.cal-error{color:#f2aaaa;font-size:13px;margin:4px 0}.cal-error:empty{display:none}
+.cal-page input[aria-invalid=true]{border-color:#e08585}
+.cal-page button.primary{background:#97b5e7;border-color:#97b5e7;color:#101721}

@@ -14,6 +14,7 @@ import {
   startMatch,
   stepMatch,
   timeRemaining_s,
+  withRobotMass,
   type FieldState,
   type MatchScore,
   type MatchState,
@@ -25,6 +26,7 @@ import {
 } from "@evo/core";
 import type { PlatformServices } from "@evo/platform";
 import { BUILDER_AUTOSAVE_KEY } from "../builder/app.js";
+import { applyCalibration } from "../calibration/store.js";
 import { saveRun } from "../runs/store.js";
 import type { FieldView, ViewRobot } from "./field-view.js";
 
@@ -65,6 +67,8 @@ const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.ceil(s % 60) =
  */
 export async function mountPlay(options: PlayOptions) {
   const { root, platform } = options;
+  // Calibration mode (Step 6): measured values replace the data-file defaults for this page's field.
+  const calibration = await applyCalibration(platform.storage);
   root.innerHTML = `
   <header class="app-header builder-header">
     <a class="brand" href="#/">EVO SIMULATOR</a>
@@ -184,6 +188,8 @@ export async function mountPlay(options: PlayOptions) {
   };
 
   let assembly: RobotAssembly = sampleRobot();
+  /** True when `assembly` is the user's builder robot, which a measured weight applies to. */
+  let builderRobot = false;
   let field: OverrideFieldSim | null = null;
   let view: FieldView | null = null;
   let match: MatchState = createMatch("headToHead");
@@ -262,6 +268,7 @@ export async function mountPlay(options: PlayOptions) {
   };
 
   const loadRobot = async (): Promise<boolean> => {
+    builderRobot = false;
     if ($<HTMLSelectElement>("#p-robot").value === "sample") {
       assembly = sampleRobot();
       return true;
@@ -273,6 +280,7 @@ export async function mountPlay(options: PlayOptions) {
     }
     try {
       assembly = loadRobotAssembly(JSON.parse(saved));
+      builderRobot = true;
       return true;
     } catch (error) {
       status(`Your builder robot could not be loaded (${error instanceof Error ? error.message : "unknown error"}). Using the sample drive base.`);
@@ -297,7 +305,7 @@ export async function mountPlay(options: PlayOptions) {
     recorder = null;
     accumulator = 0;
     last_ms = null;
-    const spec = driveSpecFromAssembly(assembly);
+    const spec = withRobotMass(driveSpecFromAssembly(assembly), builderRobot ? calibration.robotMass_kg : undefined);
     mechanismMotors = (spec.joints ?? []).flatMap((joint) => (joint.motor === undefined ? [] : [joint.motor]));
     cylinders = (spec.joints ?? []).flatMap((joint) => (joint.cylinder === undefined ? [] : [joint.cylinder]));
     pneumaticsExtended = false;
@@ -436,6 +444,7 @@ export async function mountPlay(options: PlayOptions) {
   });
 
   await reset();
+  if (calibration.problems.length > 0) status(`Some measured values were not used: ${calibration.problems.join(" ")}`);
   (options.schedule ?? requestAnimationFrame)(frame);
   return {
     get match() { return match; },

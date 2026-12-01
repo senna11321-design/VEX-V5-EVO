@@ -30,7 +30,7 @@ async function geometryBackend(): Promise<PartGeometryBackend> {
 }
 
 // Switching between the home page, builder and field reloads so each view starts clean.
-const viewOf = (hash: string) => (hash.startsWith("#/builder") ? "builder" : hash.startsWith("#/play") ? "play" : hash.startsWith("#/code") ? "code" : hash.startsWith("#/runs") ? "runs" : "home");
+const viewOf = (hash: string) => (hash.startsWith("#/builder") ? "builder" : hash.startsWith("#/play") ? "play" : hash.startsWith("#/code") ? "code" : hash.startsWith("#/runs") ? "runs" : hash.startsWith("#/calibrate") ? "calibrate" : "home");
 const currentView = viewOf(window.location.hash);
 window.addEventListener("hashchange", () => {
   if (viewOf(window.location.hash) !== currentView) window.location.reload();
@@ -65,6 +65,10 @@ if (currentView === "code") {
   document.title = "Runs · EVO Simulator";
   const { mountRuns } = await import("./runs/app.js");
   await mountRuns({ root: app, platform });
+} else if (currentView === "calibrate") {
+  document.title = "Calibrate · EVO Simulator";
+  const { mountCalibration } = await import("./calibration/app.js");
+  await mountCalibration({ root: app, platform });
 } else if (isBuilder) {
   document.title = "Robot builder · EVO Simulator";
   const [{ mountBuilder }, { createThreeViewport }] = await Promise.all([import("./builder/app.js"), import("./builder/viewport.js")]);
@@ -123,9 +127,9 @@ async function home(): Promise<void> {
     </section>` : importedPartCard(importedPart);
 
   app.innerHTML = `
-    <header class="app-header"><a class="brand" href="${import.meta.env.BASE_URL}"><span class="brand-mark">E</span>EVO SIMULATOR</a><nav><a href="#/builder">Builder</a><a href="#/play">Play Override</a><a href="#/code">Code</a><a href="#/runs">Runs</a><a href="#parts">Parts</a><a href="${modelerUrl}" target="_blank" rel="noreferrer">Part Lab ↗</a></nav><span class="head-status"><i></i> Local workspace</span></header>
+    <header class="app-header"><a class="brand" href="${import.meta.env.BASE_URL}"><span class="brand-mark">E</span>EVO SIMULATOR</a><nav><a href="#/builder">Builder</a><a href="#/play">Play Override</a><a href="#/code">Code</a><a href="#/runs">Runs</a><a href="#/calibrate">Calibrate</a><a href="#parts">Parts</a><a href="${modelerUrl}" target="_blank" rel="noreferrer">Part Lab ↗</a></nav><span class="head-status"><i></i> Local workspace</span></header>
     <main class="home"><div class="eyebrow">VEX V5 CLASSROOM SUPER KIT · DESIGN WORKSPACE</div><h1>Build an idea.<br/><span>Test what happens.</span></h1><p class="intro">Design and organize custom robot parts, then connect them to the simulator as the builder takes shape.</p>
-      <div class="quick-grid"><a class="quick-card" href="${modelerUrl}" target="_blank" rel="noreferrer"><span class="quick-symbol">✎</span><div><b>Open Part Lab</b><small>Sketch, add features, export STL / 3MF</small></div><span class="arrow">↗</span></a><a class="quick-card" href="#/builder"><span class="quick-symbol" aria-hidden="true">▧</span><div><b>Robot builder</b><small>Assemble Super Kit parts and check V5RC rules</small></div><span class="arrow" aria-hidden="true">→</span></a><a class="quick-card" href="#/play"><span class="quick-symbol" aria-hidden="true">▶</span><div><b>Play Override</b><small>Drive on the V5RC Override field with live scoring</small></div><span class="arrow" aria-hidden="true">→</span></a><a class="quick-card" href="#/code"><span class="quick-symbol" aria-hidden="true">⌨</span><div><b>Code (V5 Python)</b><small>Program autonomous and driver control; drive with a simulated Controller</small></div><span class="arrow" aria-hidden="true">→</span></a><a class="quick-card" href="#/runs"><span class="quick-symbol" aria-hidden="true">Δ</span><div><b>Compare runs</b><small>Split times, deltas and action timing between saved runs</small></div><span class="arrow" aria-hidden="true">→</span></a></div>
+      <div class="quick-grid"><a class="quick-card" href="${modelerUrl}" target="_blank" rel="noreferrer"><span class="quick-symbol">✎</span><div><b>Open Part Lab</b><small>Sketch, add features, export STL / 3MF</small></div><span class="arrow">↗</span></a><a class="quick-card" href="#/builder"><span class="quick-symbol" aria-hidden="true">▧</span><div><b>Robot builder</b><small>Assemble Super Kit parts and check V5RC rules</small></div><span class="arrow" aria-hidden="true">→</span></a><a class="quick-card" href="#/play"><span class="quick-symbol" aria-hidden="true">▶</span><div><b>Play Override</b><small>Drive on the V5RC Override field with live scoring</small></div><span class="arrow" aria-hidden="true">→</span></a><a class="quick-card" href="#/code"><span class="quick-symbol" aria-hidden="true">⌨</span><div><b>Code (V5 Python)</b><small>Program autonomous and driver control; drive with a simulated Controller</small></div><span class="arrow" aria-hidden="true">→</span></a><a class="quick-card" href="#/runs"><span class="quick-symbol" aria-hidden="true">Δ</span><div><b>Compare runs</b><small>Split times, deltas and action timing between saved runs</small></div><span class="arrow" aria-hidden="true">→</span></a><a class="quick-card" href="#/calibrate"><span class="quick-symbol" aria-hidden="true">⚖</span><div><b>Calibrate</b><small>Enter your robot's measured weight, motor speed and torque, and friction</small></div><span class="arrow" aria-hidden="true">→</span></a></div>
       <section id="parts" class="parts-section"><div class="section-heading"><div><div class="eyebrow">YOUR WORKSPACE</div><h2>Imported parts</h2></div><div class="part-actions"><span class="part-count">${importedPart === null ? "0 parts" : "1 part"}</span><button id="import-file" class="button secondary">Import part file</button></div></div>${importError === null ? "" : `<div class="error-card">Import failed: ${escapeHtml(importError)}</div>`}${partCard}</section>
       <footer>Unofficial community project · Data stays in this browser · <a href="${modelerUrl}" target="_blank" rel="noreferrer">Open standalone modeler</a></footer>
     </main>`;

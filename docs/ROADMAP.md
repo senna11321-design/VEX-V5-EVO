@@ -6,7 +6,7 @@
 - [ ] Step 3 — Robot assembly and buildability (merged in PR #6; realistic part models in PR #8. Completion — missing kit parts, Brain wiring, Competition kits, measured values — waits on the owner's part measurements)
 - [ ] Step 4 — Data-driven game platform (Override engine merged in PR #9; playable field in PR #11; opponents, referee-call detection, Skills scoring and replay remain)
 - [ ] Step 5 — Coding API and controls (C1 and C2 merged; C3 and D (controls, Monte Carlo, beginner/expert modes) in review; real V5 Controller and Brain checks wait on the owner)
-- [ ] Step 6 — Calibration, packaging, and distribution
+- [ ] Step 6 — Calibration, packaging, and distribution (first part in review: licensing and `NOTICE`, PWA/offline service worker, calibration mode. Next: Electron wrapper with secure defaults, installers for Windows/macOS/Linux with a signing and update plan, and the 60 fps performance benchmark; then sharing/mods and the manual accessibility pass)
 
 ### Delta System (run comparison, see [`RUNS.md`](./RUNS.md))
 

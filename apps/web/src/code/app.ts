@@ -1,4 +1,4 @@
-import { CONTROLLER_BUTTONS, driveSpecFromAssembly, KEYBOARD_DEVICE, LESSON_START, NOMINAL_START, tutorialProgram, type RunOutcome, mergeControls, readControls, type ControllerState, loadRobotAssembly, sampleRobot, THREE_WIRE_NAMES, THREE_WIRE_PORTS, type FieldSnapshot, type PortMap, type RobotAssembly, type RobotDriveSpec, type ScreenOp, type ThreeWireDevice, type ThreeWireMap, type ThreeWirePort, type RunRecord } from "@evo/core";
+import { CONTROLLER_BUTTONS, driveSpecFromAssembly, withRobotMass, KEYBOARD_DEVICE, LESSON_START, NOMINAL_START, tutorialProgram, type RunOutcome, mergeControls, readControls, type ControllerState, loadRobotAssembly, sampleRobot, THREE_WIRE_NAMES, THREE_WIRE_PORTS, type FieldSnapshot, type PortMap, type RobotAssembly, type RobotDriveSpec, type ScreenOp, type ThreeWireDevice, type ThreeWireMap, type ThreeWirePort, type RunRecord } from "@evo/core";
 import type { PlatformServices } from "@evo/platform";
 import { BUILDER_AUTOSAVE_KEY } from "../builder/app.js";
 import { saveRun } from "../runs/store.js";
@@ -10,6 +10,7 @@ import { mountControlsPanel } from "./controls-panel.js";
 import { mountMonteCarloPanel } from "./monte-carlo-panel.js";
 import { mountLearnPanel } from "./learn-panel.js";
 import { mountPhysicsPanel } from "./physics-panel.js";
+import { applyCalibration } from "../calibration/store.js";
 import { CONTROL, REASON, type FromWorker, type ToWorker } from "./protocol.js";
 
 const MS_PER_S = 1000;
@@ -156,6 +157,8 @@ export function starterProgram(spec: RobotDriveSpec, assignment: PortAssignment,
 export async function mountCode(options: CodeOptions) {
   const { root, platform } = options;
   const isolated = typeof crossOriginIsolated === "boolean" && crossOriginIsolated;
+  // Calibration mode (Step 6): measured values are the defaults here (Physics tab) and in the worker.
+  const calibration = await applyCalibration(platform.storage);
   root.innerHTML = `
   <div class="vr-page">
   <header class="vr-toolbar">
@@ -251,6 +254,7 @@ export async function mountCode(options: CodeOptions) {
   </div>`;
   const $ = <T extends HTMLElement>(selector: string) => root.querySelector<T>(selector)!;
   const setStatus = (text: string) => { $("#c-status").textContent = text; };
+  if (calibration.problems.length > 0) setStatus(`Some measured values were not used: ${calibration.problems.join(" ")}`);
   /** The last finished run (Delta System), until it is saved or a new run starts. */
   let lastRun: RunRecord | null = null;
 
@@ -281,6 +285,9 @@ export async function mountCode(options: CodeOptions) {
   }
 
   let assembly: RobotAssembly = sampleRobot();
+  /** True when `assembly` is the user's builder robot, which a measured weight applies to. */
+  let builderRobot = false;
+  const robotMass = () => (builderRobot ? calibration.robotMass_kg : undefined);
   let spec = driveSpecFromAssembly(assembly);
   let assignment: PortAssignment = defaultPorts(spec);
   let sensors: SensorAssignment = NO_SENSORS;
@@ -537,12 +544,13 @@ export async function mountCode(options: CodeOptions) {
   }, 20);
 
   const loadRobot = async () => {
+    builderRobot = false;
     if ($<HTMLSelectElement>("#c-robot").value === "builder") {
       const saved = await platform.storage.read(BUILDER_AUTOSAVE_KEY);
       if (saved === null) { setStatus("No builder robot is saved yet; using the sample drive base."); assembly = sampleRobot(); }
-      else assembly = loadRobotAssembly(JSON.parse(saved));
+      else { assembly = loadRobotAssembly(JSON.parse(saved)); builderRobot = true; }
     } else assembly = sampleRobot();
-    spec = driveSpecFromAssembly(assembly);
+    spec = withRobotMass(driveSpecFromAssembly(assembly), robotMass());
     const saved = await platform.storage.read(PORTS_KEY);
     const stored = saved === null ? null : (JSON.parse(saved) as PortAssignment);
     const known = new Set((spec.motors ?? []).map((m) => m.id));
@@ -613,7 +621,7 @@ export async function mountCode(options: CodeOptions) {
         setStatus(r.status === "error" ? "The program stopped with an error." : r.status === "stopped" ? "Stopped." : m.final !== undefined ? `Match over: red ${m.final.red}, blue ${m.final.blue}. ${m.final.summary}` : "Program finished.");
       }
     });
-    const message: ToWorker = { type: "init", assembly, ports: portMap(), threeWire: sensors.threeWire, indexURL: options.pyodideURL ?? "./pyodide/", control: control.buffer as SharedArrayBuffer, interrupt: interrupt.buffer as SharedArrayBuffer, simOverrides: physics.overrides() };
+    const message: ToWorker = { type: "init", assembly, ports: portMap(), threeWire: sensors.threeWire, indexURL: options.pyodideURL ?? "./pyodide/", control: control.buffer as SharedArrayBuffer, interrupt: interrupt.buffer as SharedArrayBuffer, simOverrides: physics.overrides(), measured: { sim: calibration.simValues, ...(robotMass() === undefined ? {} : { robotMass_kg: robotMass() }) } };
     worker.postMessage(message);
   };
 

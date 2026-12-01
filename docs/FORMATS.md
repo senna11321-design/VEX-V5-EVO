@@ -100,6 +100,14 @@ comparisons (`evo-run-comparison`, schema version 1,
 are described in [`RUNS.md`](./RUNS.md). `loadRunRecord` is the migration
 entry point.
 
+Calibration values (`evo-calibration`, schema version 1,
+[`schemas/calibration.schema.json`](./schemas/calibration.schema.json)) are the
+values a user measured (Step 6 calibration mode), stored in SI units under the
+StoragePort key `evo.calibration.v1`. The fields and their limits are
+`packages/core/data/calibration.json`; the procedure is
+[`CALIBRATION.md`](./CALIBRATION.md). `loadCalibration` is the migration entry
+point; it keeps valid entries and reports the rest.
+
 The following examples demonstrate shape only. Their values are illustrative,
 not measured VEX part specifications, calibrated physical presets, or game
 rules.
