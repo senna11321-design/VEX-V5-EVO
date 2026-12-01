@@ -1,4 +1,4 @@
-import type { ControllerScreen, FieldSnapshot, PortMap, Recording, RobotAssembly, ScreenOp, ThreeWireMap } from "@evo/core";
+import type { ControllerScreen, FieldSnapshot, PortMap, Recording, RobotAssembly, ScreenOp, ThreeWireMap, TrialResult } from "@evo/core";
 import type { ProgramResult } from "./runtime.js";
 
 /**
@@ -27,8 +27,12 @@ export const CONTROL = {
 export const REASON = { none: 0, stop: 1, periodEnd: 2 } as const;
 
 export type ToWorker =
-  | { readonly type: "init"; readonly assembly: RobotAssembly; readonly ports: PortMap; readonly threeWire: ThreeWireMap; readonly indexURL: string; readonly control: SharedArrayBuffer; readonly interrupt: SharedArrayBuffer }
-  | { readonly type: "run"; readonly code: string; readonly mode: "free" | "match" };
+  | { readonly type: "init"; readonly assembly: RobotAssembly; readonly ports: PortMap; readonly threeWire: ThreeWireMap; readonly indexURL: string; readonly control: SharedArrayBuffer; readonly interrupt: SharedArrayBuffer; readonly simOverrides: Readonly<Record<string, number>> }
+  | { readonly type: "run"; readonly code: string; readonly mode: "free" | "match" }
+  /** Expert mode: physics overrides (path → value) for the next runs. */
+  | { readonly type: "physics"; readonly overrides: Readonly<Record<string, number>> }
+  /** Monte Carlo test: `runs` autonomous trials with seeded variations. */
+  | { readonly type: "montecarlo"; readonly code: string; readonly runs: number; readonly seed: number };
 
 export interface Frame {
   readonly type: "frame";
@@ -49,4 +53,7 @@ export type FromWorker =
   | { readonly type: "done"; readonly result: ProgramResult; readonly final?: { readonly red: number; readonly blue: number; readonly summary: string } }
   | { readonly type: "failed"; readonly message: string }
   /** A finished recording (Record turned off, or the program ended while recording). */
-  | { readonly type: "recording"; readonly recording: Recording };
+  | { readonly type: "recording"; readonly recording: Recording }
+  /** One Monte Carlo trial finished. */
+  | { readonly type: "trial"; readonly result: TrialResult; readonly done: number; readonly runs: number }
+  | { readonly type: "montecarloDone"; readonly results: readonly TrialResult[]; readonly cancelled: boolean };

@@ -308,7 +308,7 @@
   pair; it does not detect reordered routines (a different first target
   shifts every later match).
 
-## Coding (V5 Python, Step 5 parts C1–C3)
+## Coding (V5 Python, Step 5)
 
 - **Interpreter.** Programs run on CPython 3.14 (Pyodide); the V5 Brain runs
   MicroPython. Code that works here may use features the Brain lacks.
@@ -361,6 +361,59 @@
   hosting a service worker provides it after one reload (ADR 0005). If the
   browser blocks it, Python is unavailable on that browser.
 - **Hardware.** Exported programs are not verified on a real robot.
+- **Monte Carlo test.** APPROXIMATION (`override-sim.json` "monteCarlo"):
+  - The variations are stated values, not measured robot spread:
+    - start ±10 mm and ±1°;
+    - motor strength ±3 %;
+    - sensor-noise seed.
+  - Battery, wheel wear and field differences are not varied.
+  - "Ends near run 1" measures consistency, not whether run 1 did the right thing.
+  - With few runs the confidence interval is wide; the page says so.
+- **Expert physics.** Values can be set anywhere inside sanity limits
+  (`data/expert-params.json`), including values a real robot cannot have.
+  - They apply to the code page's simulations only; the play page is unchanged.
+  - The time step (1/240 s) and program timing values are fixed.
+- **Lessons** check the end pose, the furthest distance from the start, the
+  program text and the Brain screen. They cannot judge everything a learner
+  might do differently.
+
+## Input device support matrix
+
+**Key:**
+- *verified:* tested on that setup, with the evidence given.
+- *untested:* not tried yet.
+- *unsupported:* not available there.
+
+**Columns:**
+- **Win** = Windows, **mac** = macOS, **Linux** = Linux.
+- *Chromium* means Chrome or Edge.
+- *Desktop app* means EVO's desktop wrapper, which does not exist yet (see below).
+
+| Device | Win Chromium | Win Firefox | mac Chromium | mac Safari | mac Firefox | Linux Chromium | Linux Firefox | Desktop app |
+|---|---|---|---|---|---|---|---|---|
+| Keyboard + mouse | untested | untested | verified ¹ | untested | untested | untested | untested | unsupported ⁴ |
+| Xbox controller (Gamepad API) | untested ² | untested ² | untested ² | untested ² | untested ² | untested ² | untested ² | unsupported ⁴ |
+| PlayStation controller (Gamepad API) | untested ² | untested ² | untested ² | untested ² | untested ² | untested ² | untested ² | unsupported ⁴ |
+| VEX V5 Controller (USB) | untested ³ | untested ³ | untested ³ | untested ³ | untested ³ | untested ³ | untested ³ | unsupported ⁴ |
+
+1. **Keyboard and mouse, verified 2026-12-01** in the Claude desktop app's
+   built-in browser (Chromium) on macOS, on the dev server, using real key
+   presses and clicks:
+   - running programs;
+   - driving with keys;
+   - rebinding L1 on the Controls tab;
+   - touching the Brain screen;
+   - switching tabs with arrow keys.
+   Also covered by jsdom tests on CI (Ubuntu, Windows, macOS), which are not a
+   browser check.
+2. **Gamepads:** the mapping, dead zone and rebinding are tested with
+   simulated pad readings (`controls.test.ts`, `code-page.test.ts`), but no
+   physical Xbox or PlayStation pad has been tried.
+3. **V5 Controller:** see [`INPUT-DEVICES.md`](./INPUT-DEVICES.md) for what VEX
+   documents and the owner test.
+   - No WebSerial or WebHID path is built, because nothing shows it is needed.
+   - Safari and Firefox have no WebSerial or WebHID in any case.
+4. **Desktop app:** there is no desktop app yet (see below).
 
 ## Remaining platform and product work
 

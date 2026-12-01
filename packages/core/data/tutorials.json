@@ -1,0 +1,66 @@
+{
+  "schemaVersion": 1,
+  "note": "Beginner tutorials for the code page (Step 5 beginner mode). Each program is placed after the robot's device setup (the starter program's lines before its first def). Goal tolerances are stated teaching values, not robot specifications.",
+  "tutorials": [
+    {
+      "id": "first-move",
+      "title": "1. Your first move",
+      "goal": "Drive forward about half a metre (400 to 600 mm).",
+      "steps": [
+        "Press ▶ Start and watch the robot drive.",
+        "drive_for(FORWARD, 500, MM) means: drive forward 500 millimetres.",
+        "Try 300 or 600 instead of 500, then press ▶ Start again."
+      ],
+      "program": "drivetrain.drive_for(FORWARD, 500, MM)\n",
+      "check": { "kind": "forward", "min_mm": 400, "max_mm": 600 }
+    },
+    {
+      "id": "turning",
+      "title": "2. Turning",
+      "goal": "Turn right by a quarter turn (90°).",
+      "steps": [
+        "turn_for(RIGHT, 90, DEGREES) turns the robot on the spot.",
+        "Press ▶ Start.",
+        "Change RIGHT to LEFT to see the other way (the goal asks for right)."
+      ],
+      "program": "drivetrain.turn_for(RIGHT, 90, DEGREES)\n",
+      "check": { "kind": "turn", "right_deg": 90, "tolerance_deg": 10 }
+    },
+    {
+      "id": "square",
+      "title": "3. Drive a square with a loop",
+      "goal": "Use a for loop to drive a square and end back where you started.",
+      "steps": [
+        "A square is four times: drive a side, then turn right 90°.",
+        "for side in range(4): repeats the indented lines four times.",
+        "Press ▶ Start. Then try making the square bigger."
+      ],
+      "program": "for side in range(4):\n    drivetrain.drive_for(FORWARD, 300, MM)\n    drivetrain.turn_for(RIGHT, 90, DEGREES)\n",
+      "check": { "kind": "loop", "sourceIncludes": "for ", "minTravel_mm": 200, "returnWithin_mm": 150, "headingWithin_deg": 15 }
+    },
+    {
+      "id": "driver",
+      "title": "4. Drive with the controller",
+      "goal": "Drive the robot at least 300 mm from its start with the controller, then press ■ Stop.",
+      "steps": [
+        "This loop reads the left stick (axis 3) and right stick (axis 1) 50 times a second.",
+        "Press ▶ Start, then click the field area (not the editor) so keys reach the controller.",
+        "Drive with W A S D (forward, back) and J L (turn). Press ■ Stop when done."
+      ],
+      "program": "while True:\n    forward = controller.axis3.position()\n    turn = controller.axis1.position()\n    left_drive.spin(FORWARD, forward + turn, PERCENT)\n    right_drive.spin(FORWARD, forward - turn, PERCENT)\n    wait(20, MSEC)\n",
+      "check": { "kind": "travel", "minTravel_mm": 300 }
+    },
+    {
+      "id": "screen",
+      "title": "5. Show text on the Brain",
+      "goal": "Print a message on the Brain screen.",
+      "steps": [
+        "brain.screen.print(\"Hello\") writes text on the Brain screen.",
+        "Change Hello to your own message.",
+        "Press ▶ Start and look at the Brain tab."
+      ],
+      "program": "brain.screen.print(\"Hello\")\n",
+      "check": { "kind": "print", "sourceIncludes": "brain.screen.print" }
+    }
+  ]
+}

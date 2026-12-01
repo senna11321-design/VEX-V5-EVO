@@ -539,6 +539,65 @@
       },
       "additionalProperties": false
     },
+    "monteCarlo": {
+      "description": "Monte Carlo tester variation and reporting settings (Step 5). Stated values, not measured.",
+      "type": "object",
+      "required": [
+        "startJitter_m",
+        "headingJitter_deg",
+        "motorGainJitter",
+        "defaultRuns",
+        "maxRuns",
+        "confidenceZ",
+        "defaultTolerance_mm",
+        "defaultTolerance_deg",
+        "seed"
+      ],
+      "properties": {
+        "startJitter_m": {
+          "type": "number",
+          "minimum": 0
+        },
+        "headingJitter_deg": {
+          "type": "number",
+          "minimum": 0
+        },
+        "motorGainJitter": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "defaultRuns": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "maxRuns": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "confidenceZ": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "defaultTolerance_mm": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "defaultTolerance_deg": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "seed": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4294967295
+        },
+        "note": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
     "pneumatics": {
       "description": "Pneumatic cylinder motion on the field.",
       "type": "object",

@@ -5,7 +5,7 @@
 - [x] Step 2 — Part modeler (complete; merged in PR #4; Ubuntu, Windows, and macOS CI passed in [run 46271329323](https://github.com/senna11321-design/VEX-V5-EVO/actions/runs/46271329323))
 - [ ] Step 3 — Robot assembly and buildability (merged in PR #6; realistic part models in PR #8. Completion — missing kit parts, Brain wiring, Competition kits, measured values — waits on the owner's part measurements)
 - [ ] Step 4 — Data-driven game platform (Override engine merged in PR #9; playable field in PR #11; opponents, referee-call detection, Skills scoring and replay remain)
-- [ ] Step 5 — Coding API and controls (V5 Python part C1 in review; C2 sensors and drivetrain, C3 record-to-code and export next)
+- [ ] Step 5 — Coding API and controls (C1 and C2 merged; C3 and D (controls, Monte Carlo, beginner/expert modes) in review; real V5 Controller and Brain checks wait on the owner)
 - [ ] Step 6 — Calibration, packaging, and distribution
 
 ### Delta System (run comparison, see [`RUNS.md`](./RUNS.md))
@@ -277,28 +277,50 @@ See [`LIMITATIONS.md`](./LIMITATIONS.md):
    Game Rules sections and the field dimensions, then propose the game
    platform design.
 
-## Step 5 progress (part C: V5 Python)
+## Step 5 progress record
 
 - **C1** (PR #12): Pyodide worker, `vex` core (Brain, Motor/MotorGroup,
   Controller, Competition), Stop, Ports table.
-- **C2:** DriveTrain/SmartDrive, Inertial, Bumper, Range Finder and
+- **C2** (PR #21): DriveTrain/SmartDrive, Inertial, Bumper, Range Finder and
   Potentiometer on 3-wire ports, Controller and Brain screen touch callbacks,
-  cooperative Event; Thread explained as unavailable. Ports table gains the
-  Inertial Sensor and 3-wire ports; the Brain panel takes clicks and keyboard
-  touches.
+  cooperative Event; Thread explained as unavailable.
+- **C3** (PR #24): Record → code (exact replay and readable steps), `.py`
+  export and copy with the MicroPython check, CodeMirror 6 editor (ADR 0006),
+  two-pane coding workspace.
+- **D** (controls, testing and modes):
+  - **Controller mapping screen** (Controls tab): every control can be
+    rebound; profiles are saved per device; an input test lists what the
+    browser sees.
+  - **Monte Carlo tester** (Test tab): seeded variations, success rate, and a
+    95 % Wilson interval.
+  - **Beginner mode:** five lessons with goal checks.
+  - **Expert mode:** 35 physics parameters, applied in the worker.
+  - **Docs:** the input device support matrix (`LIMITATIONS.md`), the V5
+    Controller owner test, and the VEXcode VR finding
+    (`INPUT-DEVICES.md`).
 
-- **C3:** Record → code (exact replay and readable steps), `.py` export and
-  copy with the MicroPython check, CodeMirror 6 editor (ADR 0006).
+### Acceptance status
+
+- **Sample program drives the robot in a test:** met. A VEXcode-style program
+  does this in `code-runtime.test.ts` and `code-sensors.test.ts`.
+- **Support matrix:** done. Each cell is verified, untested or unsupported,
+  with evidence; only keyboard + mouse on macOS Chromium is verified so far.
+- **V5 Controller over USB:** untested. It needs the owner test in
+  `INPUT-DEVICES.md`; nothing is claimed until results come back.
+- **VEXcode VR sync:** VEX offers no supported integration. The fallback is
+  EVO's own compatible API (done).
 
 ### Next three tasks
 
-1. Owner: test an exported program on a real V5 Brain (VEXcode V5 Python) and
-   report what fails, so the MicroPython check and the API can be corrected.
-2. Owner: measure the placeholder sensor values (Inertial noise and drift,
-   Range Finder range and noise) and confirm what the Brain returns for an
-   out-of-range Range Finder.
-3. Place sensors in the builder (Step 3 wiring model) so the Bumper and Range
-   Finder sit where they are mounted, replacing the Ports table defaults.
+1. **Owner:** run the V5 Controller test in `docs/INPUT-DEVICES.md` on each OS
+   and browser available, and send the copied input reports. Also try an Xbox
+   or PlayStation pad, so the matrix can be filled in.
+2. **Owner:** test an exported program on a real V5 Brain (VEXcode V5 Python)
+   and report what fails. Also measure the placeholder sensor values
+   (Inertial noise and drift, Range Finder range and noise).
+3. **Builder wiring:** place sensors in the builder (Step 3 wiring model) so
+   the Bumper and Range Finder sit where they are mounted, replacing the Ports
+   table defaults.
 
 ## Step 4 progress record
 
