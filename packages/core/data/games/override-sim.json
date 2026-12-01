@@ -121,5 +121,10 @@
       "note": "Reads the angle of the motor it is assigned to in the Ports table, clamped to the range (APPROXIMATION: mounted on the motor shaft)."
     },
     "seed": 20261130
+  },
+  "pneumatics": {
+    "extendTime_s": 0.2,
+    "status": "placeholder",
+    "note": "Time for a cylinder to travel its full stroke at 100 psi; not published (APPROXIMATION: constant speed, the same for all three cylinders). Replace with a measured stroke time."
   }
 }

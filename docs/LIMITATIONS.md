@@ -193,7 +193,8 @@
     (a 1x25 bar cut to 5 holes, screwed to the rod end) out by its stroke: a
     linear joint, checked over its travel like other joints. The tank, gauge
     and solenoid go on the first free plate holes. The rod-end position is a
-    placeholder. Cylinder motion is not simulated on the field yet.
+    placeholder. On the field the cylinder extends over a placeholder stroke
+    time (0.2 s, not published).
 - **Arm presets.** Each preset adds its mechanisms at the first mount spot
   that fits. On the Quick Build 15x30 chassis the front only has room for the
   arm and one more tower, so "Basic arm with flippers" adds the arm and the
@@ -266,6 +267,14 @@
   - Toggles flip to the Alliance of a robot that runs its mechanism next to
     them; there is no Toggle hinge physics.
   - Pin and Cup masses, wheel–tile and object–tile friction are placeholders.
+  - Mechanisms move on the field: a motor-driven joint (arm, lift, flipper)
+    turns at the motor's unloaded speed and stops hard at its limits; a
+    pneumatic arm extends or retracts over its stroke time. APPROXIMATION:
+    arms carry no load (no gravity or inertia on the arm), and moving parts
+    do not touch Pins, Cups or Goals yet (the robot collides as one box; grab
+    and release still use the hold point). R/F drive every arm motor
+    together; the gamepad and the V5 Python Pneumatics API do not drive
+    mechanisms yet.
   - One red robot only; no opponents or partner yet. Match Loads and Preloads
     are not handed in yet. Skills scoring uses Head-to-Head rules.
 - **Robot Skills scoring** (RSC rules) is not implemented yet; Skills
