@@ -1,20 +1,21 @@
 // @vitest-environment jsdom
 import axe from "axe-core";
 import { driveSpecFromAssembly, sampleRobot } from "@evo/core";
-import type { PlatformServices } from "@evo/platform";
+import type { GamepadState, PlatformServices } from "@evo/platform";
 import { describe, expect, it } from "vitest";
 import type { Recording } from "@evo/core";
 import { replaceFunction } from "../src/code/editor.js";
+import { CONTROLS_KEY } from "../src/code/controls-panel.js";
 import { defaultPorts, drivetrainGeometry, MIN_PRESS_MS, mountCode, portProblems, PROGRAM_KEY, SENSORS_KEY, starterProgram } from "../src/code/app.js";
 
 const spec = driveSpecFromAssembly(sampleRobot());
 
 const saved: { name: string; text: string }[] = [];
 
-function platform(values = new Map<string, string>()): PlatformServices {
+function platform(values = new Map<string, string>(), pads: () => GamepadState[] = () => []): PlatformServices {
   return {
     storage: { read: async (key) => values.get(key) ?? null, write: async (key, value) => { values.set(key, value); }, remove: async (key) => { values.delete(key); } },
-    input: { readGamepads: async () => [] },
+    input: { readGamepads: async () => pads() },
     files: { open: async () => null, save: async (request) => { saved.push({ name: request.suggestedName, text: new TextDecoder().decode(request.bytes) }); } },
   };
 }
@@ -92,15 +93,81 @@ describe("Code page", () => {
     const tab = (id: string) => root.querySelector<HTMLButtonElement>(`#c-tab-${id}`)!;
     const shown = () => [...root.querySelectorAll<HTMLElement>('[role="tabpanel"]')].filter((p) => !p.hidden).map((p) => p.id);
     expect(shown()).toEqual(["c-panel-brain"]);
-    tab("devices").click();
-    expect(shown()).toEqual(["c-panel-devices"]);
-    expect(tab("devices").getAttribute("aria-selected")).toBe("true");
+    tab("controls").click();
+    expect(shown()).toEqual(["c-panel-controls"]);
+    expect(tab("controls").getAttribute("aria-selected")).toBe("true");
     expect(tab("brain").tabIndex).toBe(-1);
-    tab("devices").dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+    tab("controls").dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
     expect(shown()).toEqual(["c-panel-brain"]);
     expect(document.activeElement).toBe(tab("brain"));
     // The arrow key switched tabs; it did not press the Controller's Right button.
     expect(root.querySelector("#c-controller-state")!.textContent).not.toMatch(/Right/);
+    handle.dispose();
+  });
+
+  it("rebinds a keyboard control from the Controls tab, saves it, and Esc cancels a change", async () => {
+    document.body.innerHTML = `<main id="app"></main>`;
+    const root = document.querySelector<HTMLElement>("#app")!;
+    const values = new Map<string, string>();
+    const handle = await mountCode({ root, platform: platform(values) });
+    const state = () => root.querySelector("#c-controller-state")!.textContent;
+    root.querySelector<HTMLButtonElement>("#c-tab-controls")!.click();
+    const change = root.querySelector<HTMLButtonElement>('[data-change="L1"]')!;
+    change.click();
+    expect(root.querySelector("#c-map-status")!.textContent).toMatch(/Press the key for L1/);
+    // While waiting, the key is captured: it does not reach the Controller.
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "e" }));
+    await new Promise((r) => setTimeout(r, 0));
+    expect(root.querySelector("#c-map-rows")!.textContent).toMatch(/L1E/);
+    expect(JSON.parse(values.get(CONTROLS_KEY)!).keyboard.bindings.L1).toEqual({ kind: "key", key: "e" });
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "e" }));
+    expect(state()).toMatch(/Buttons: L1\./);
+    window.dispatchEvent(new KeyboardEvent("keyup", { key: "e" }));
+    await new Promise((r) => setTimeout(r, MIN_PRESS_MS + 10));
+    // Q no longer drives L1.
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "q" }));
+    expect(state()).toMatch(/Buttons: none\./);
+    window.dispatchEvent(new KeyboardEvent("keyup", { key: "q" }));
+    // Binding a key already in use moves it: W (axis 3 up) onto L2.
+    root.querySelector<HTMLButtonElement>('[data-change="L2"]')!.click();
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "w" }));
+    await new Promise((r) => setTimeout(r, 0));
+    expect(root.querySelector("#c-map-status")!.textContent).toMatch(/L2 is now W/);
+    expect(JSON.parse(values.get(CONTROLS_KEY)!).keyboard.bindings["axis3+"]).toBeUndefined();
+    // Esc cancels without changing anything.
+    root.querySelector<HTMLButtonElement>('[data-change="A"]')!.click();
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    expect(root.querySelector("#c-map-status")!.textContent).toBe("Change cancelled.");
+    expect(document.activeElement).toBe(root.querySelector('[data-change="A"]'));
+    root.querySelector<HTMLButtonElement>("#c-map-reset")!.click();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(JSON.parse(values.get(CONTROLS_KEY)!).keyboard.bindings.L1).toEqual({ kind: "key", key: "q" });
+    const result = await axe.run(root.querySelector("#c-panel-controls")!.parentElement!, { resultTypes: ["violations"] });
+    expect(result.violations.map((v) => v.id)).toEqual([]);
+    handle.dispose();
+  });
+
+  it("drives the Controller from a gamepad with its saved profile, and binds a gamepad input by moving it", async () => {
+    document.body.innerHTML = `<main id="app"></main>`;
+    const root = document.querySelector<HTMLElement>("#app")!;
+    const values = new Map<string, string>();
+    let pad: GamepadState = { id: "Test Pad", mapping: "standard", axes: [0, -0.5, 0, 0], buttons: Array.from({ length: 16 }, () => 0) };
+    const handle = await mountCode({ root, platform: platform(values, () => [pad]) });
+    const tick = () => new Promise((r) => setTimeout(r, 30));
+    await tick();
+    // Default standard mapping: left stick up 0.5 → axis 3 = 50.
+    expect(root.querySelector("#c-controller-state")!.textContent).toMatch(/axis 3 50/);
+    expect(root.querySelector("#c-pad-raw")!.textContent).toMatch(/Test Pad\n {2}mapping: standard/);
+    const select = root.querySelector<HTMLSelectElement>("#c-map-device")!;
+    select.value = "Test Pad";
+    select.dispatchEvent(new Event("change", { bubbles: true }));
+    root.querySelector<HTMLButtonElement>('[data-change="R2"]')!.click();
+    // Pressing button 9 binds it to R2.
+    pad = { ...pad, buttons: pad.buttons.map((_, i) => (i === 9 ? 1 : 0)) };
+    await tick();
+    await tick();
+    expect(JSON.parse(values.get(CONTROLS_KEY)!)["Test Pad"].bindings.R2).toEqual({ kind: "button", index: 9 });
+    expect(root.querySelector("#c-controller-state")!.textContent).toMatch(/Buttons: R2\./);
     handle.dispose();
   });
 

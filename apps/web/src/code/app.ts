@@ -1,10 +1,11 @@
-import { CONTROLLER_BUTTONS, driveSpecFromAssembly, loadRobotAssembly, sampleRobot, THREE_WIRE_NAMES, THREE_WIRE_PORTS, type FieldSnapshot, type PortMap, type RobotAssembly, type RobotDriveSpec, type ScreenOp, type ThreeWireDevice, type ThreeWireMap, type ThreeWirePort } from "@evo/core";
+import { CONTROLLER_BUTTONS, driveSpecFromAssembly, KEYBOARD_DEVICE, mergeControls, readControls, type ControllerState, loadRobotAssembly, sampleRobot, THREE_WIRE_NAMES, THREE_WIRE_PORTS, type FieldSnapshot, type PortMap, type RobotAssembly, type RobotDriveSpec, type ScreenOp, type ThreeWireDevice, type ThreeWireMap, type ThreeWirePort } from "@evo/core";
 import type { PlatformServices } from "@evo/platform";
 import { BUILDER_AUTOSAVE_KEY } from "../builder/app.js";
 import type { FieldView, ViewRobot } from "../play/field-view.js";
 import { exactReplay, readableSteps, type Recording } from "@evo/core";
 import { createEditor, replaceFunction } from "./editor.js";
 import { checkMicroPython, type CheckIssue } from "./micropython-check.js";
+import { mountControlsPanel } from "./controls-panel.js";
 import { CONTROL, REASON, type FromWorker, type ToWorker } from "./protocol.js";
 
 export const PROGRAM_KEY = "evo.code.program.v1";
@@ -144,16 +145,6 @@ export function starterProgram(spec: RobotDriveSpec, assignment: PortAssignment,
   return lines.join("\n");
 }
 
-const KEYS: Record<string, { axis?: [number, number]; button?: string }> = {
-  w: { axis: [3, 100] }, s: { axis: [3, -100] }, a: { axis: [4, -100] }, d: { axis: [4, 100] },
-  i: { axis: [2, 100] }, k: { axis: [2, -100] }, j: { axis: [1, -100] }, l: { axis: [1, 100] },
-  q: { button: "L1" }, z: { button: "L2" }, o: { button: "R1" }, m: { button: "R2" },
-  "1": { button: "A" }, "2": { button: "B" }, "3": { button: "X" }, "4": { button: "Y" },
-  ArrowUp: { button: "Up" }, ArrowDown: { button: "Down" }, ArrowLeft: { button: "Left" }, ArrowRight: { button: "Right" },
-};
-// Standard gamepad layout (W3C Gamepad API "standard" mapping) → V5 buttons.
-const PAD_BUTTONS: Record<number, string> = { 0: "A", 1: "B", 2: "X", 3: "Y", 4: "L1", 5: "R1", 6: "L2", 7: "R2", 12: "Up", 13: "Down", 14: "Left", 15: "Right" };
-
 export async function mountCode(options: CodeOptions) {
   const { root, platform } = options;
   const isolated = typeof crossOriginIsolated === "boolean" && crossOriginIsolated;
@@ -201,6 +192,7 @@ export async function mountCode(options: CodeOptions) {
         <button type="button" role="tab" id="c-tab-controller" aria-controls="c-panel-controller" aria-selected="false" tabindex="-1">Controller</button>
         <button type="button" role="tab" id="c-tab-record" aria-controls="c-panel-record" aria-selected="false" tabindex="-1">Record</button>
         <button type="button" role="tab" id="c-tab-devices" aria-controls="c-panel-devices" aria-selected="false" tabindex="-1">Devices</button>
+        <button type="button" role="tab" id="c-tab-controls" aria-controls="c-panel-controls" aria-selected="false" tabindex="-1">Controls</button>
       </div>
       <div class="vr-panels">
         <div role="tabpanel" id="c-panel-brain" aria-labelledby="c-tab-brain">
@@ -211,9 +203,8 @@ export async function mountCode(options: CodeOptions) {
             <p class="play-note">Controller screen:</p><pre id="c-controller-screen" class="controller-screen"></pre>
             <p id="c-controller-state" class="play-note"></p>
             <details><summary>Keyboard controls</summary><ul class="play-help">
-              <li>Left stick: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> (axis 3 / axis 4)</li>
-              <li>Right stick: <kbd>I</kbd><kbd>J</kbd><kbd>K</kbd><kbd>L</kbd> (axis 2 / axis 1)</li>
-              <li>L1 <kbd>Q</kbd>, L2 <kbd>Z</kbd>, R1 <kbd>O</kbd>, R2 <kbd>M</kbd>; A B X Y <kbd>1</kbd>–<kbd>4</kbd>; arrows: arrow keys</li>
+              <li>Default: left stick <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> (axis 3 / axis 4), right stick <kbd>I</kbd><kbd>J</kbd><kbd>K</kbd><kbd>L</kbd> (axis 2 / axis 1).</li>
+              <li>L1 <kbd>Q</kbd>, L2 <kbd>Z</kbd>, R1 <kbd>O</kbd>, R2 <kbd>M</kbd>; A B X Y <kbd>1</kbd>–<kbd>4</kbd>; arrows: arrow keys. Change any of them on the Controls tab.</li>
               <li>Keys work when the editor isn't focused (press <kbd>Esc</kbd> in the editor to leave it). A gamepad works any time.</li>
             </ul></details>
           </section>
@@ -230,6 +221,7 @@ export async function mountCode(options: CodeOptions) {
             <details><summary>Preview the generated code</summary><pre id="c-recorded-steps" class="code-preview" tabindex="0" aria-label="Readable steps"></pre><pre id="c-recorded-exact" class="code-preview" tabindex="0" aria-label="Exact replay"></pre></details>
           </div>
         </div>
+        <div role="tabpanel" id="c-panel-controls" aria-labelledby="c-tab-controls" hidden><div id="c-controls"></div></div>
         <div role="tabpanel" id="c-panel-devices" aria-labelledby="c-tab-devices" hidden>
           <table class="ports"><caption class="visually-hidden">Smart Ports</caption><thead><tr><th scope="col">Device</th><th scope="col">Smart Port</th></tr></thead><tbody id="c-ports"></tbody></table>
           <table class="ports"><caption class="visually-hidden">3-wire ports</caption><thead><tr><th scope="col">3-wire port</th><th scope="col">Device</th></tr></thead><tbody id="c-3wire"></tbody></table>
@@ -470,25 +462,25 @@ export async function mountCode(options: CodeOptions) {
   });
   brainCanvas.addEventListener("blur", () => { if (touch.pressing) setTouch(false); });
 
+  const controls = await mountControlsPanel($("#c-controls"), platform);
   const pressed = new Set<string>();
-  const writeController = (pad: { axes: number[]; buttons: Set<string> } | null) => {
-    const axes = [0, 0, 0, 0];
-    for (const key of pressed) {
-      const map = KEYS[key];
-      if (map?.axis !== undefined) axes[map.axis[0] - 1] = Math.max(-100, Math.min(100, axes[map.axis[0] - 1]! + map.axis[1]));
-    }
-    if (pad !== null) pad.axes.forEach((v, i) => { if (v !== 0) axes[i] = v; });
-    const buttons = new Set([...pressed].map((k) => KEYS[k]?.button).filter((b): b is string => b !== undefined));
-    pad?.buttons.forEach((b) => buttons.add(b));
+  let padState: ControllerState | null = null;
+  const writeController = () => {
+    const keys = readControls(controls.profile(KEYBOARD_DEVICE), pressed, null);
+    const state = padState === null ? keys : mergeControls(keys, padState);
+    const { axes, buttons } = state;
     axes.forEach((v, i) => Atomics.store(control, CONTROL.axis1 + i, Math.round(v)));
     Atomics.store(control, CONTROL.buttons, CONTROLLER_BUTTONS.reduce((mask, b, i) => mask | (buttons.has(b) ? 1 << i : 0), 0));
     $("#c-controller-state").textContent = `Axis 1 ${axes[0]}, axis 2 ${axes[1]}, axis 3 ${axes[2]}, axis 4 ${axes[3]}. Buttons: ${buttons.size === 0 ? "none" : [...buttons].join(", ")}.`;
   };
+  const isBound = (key: string) => Object.values(controls.profile(KEYBOARD_DEVICE).bindings).some((b) => b.kind === "key" && b.key === key);
   const onKey = (event: KeyboardEvent, down: boolean) => {
+    if (controls.capturing()) return;
     const target = event.target as HTMLElement | null;
     if (target !== null && (["INPUT", "SELECT", "TEXTAREA"].includes(target.tagName) || target.isContentEditable)) return;
     const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
-    if (KEYS[key] === undefined) return;
+    // A key may have been unbound while held: always let it go.
+    if (!isBound(key) && !(pressed.has(key) && !down)) return;
     event.preventDefault();
     clearTimeout(keyRelease.get(key));
     if (down) {
@@ -498,12 +490,12 @@ export async function mountCode(options: CodeOptions) {
       // Hold short taps for MIN_PRESS_MS so the program sees them.
       const left = MIN_PRESS_MS - (performance.now() - (keyDownAt.get(key) ?? 0));
       if (left > 0) {
-        keyRelease.set(key, setTimeout(() => { pressed.delete(key); writeController(null); }, left));
+        keyRelease.set(key, setTimeout(() => { pressed.delete(key); writeController(); }, left));
         return;
       }
       pressed.delete(key);
     }
-    writeController(null);
+    writeController();
   };
   const keyDownAt = new Map<string, number>();
   const keyRelease = new Map<string, ReturnType<typeof setTimeout>>();
@@ -513,11 +505,12 @@ export async function mountCode(options: CodeOptions) {
   window.addEventListener("keyup", keyup);
   const pollPad = setInterval(() => {
     void platform.input.readGamepads().then((pads) => {
+      controls.update(pads);
       const pad = pads[0];
-      if (pad === undefined) return;
-      const dz = (v: number | undefined) => (v === undefined || Math.abs(v) < 0.08 ? 0 : Math.round(v * 100));
-      // Standard mapping: axes 0/1 left stick, 2/3 right stick (y down) → V5 axis4/3 and axis1/2.
-      writeController({ axes: [dz(pad.axes[2]), -dz(pad.axes[3]), -dz(pad.axes[1]), dz(pad.axes[0])], buttons: new Set(Object.entries(PAD_BUTTONS).filter(([i]) => (pad.buttons[Number(i)] ?? 0) > 0.5).map(([, b]) => b)) });
+      const next = pad === undefined || controls.capturing() ? null : readControls(controls.profile(pad.id), new Set(), pad);
+      if (next === null && padState === null) return;
+      padState = next;
+      writeController();
     }).catch(() => undefined);
   }, 20);
 
@@ -652,13 +645,14 @@ export async function mountCode(options: CodeOptions) {
   });
 
   await loadRobot();
-  writeController(null);
+  writeController();
   writeTouch();
   startWorker();
   return {
     get assignment() { return assignment; },
     dispose() {
       clearInterval(pollPad);
+      controls.dispose();
       clearTimeout(touchRelease);
       keyRelease.forEach((t) => clearTimeout(t));
       window.removeEventListener("keydown", keydown);
