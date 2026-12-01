@@ -29,6 +29,26 @@ See [`PHYSICS.md`](../PHYSICS.md) for the equations and
 [`LIMITATIONS.md`](../LIMITATIONS.md) for known limits, including joint-load
 reporting not exposed by the JS binding.
 
+## Cross-platform determinism (Step 1 deliverable, 2026-12-02)
+
+- **Package:** `@dimforge/rapier3d-deterministic-compat` 0.21.0, the
+  deterministic build of the same Rapier release as the
+  `@dimforge/rapier3d-compat` 0.21.0 used before (same JavaScript API; only the
+  import changed). Licence Apache-2.0, checked with `npm view` on 2026-12-02. It
+  is pinned to an exact version because a Rapier upgrade changes every replay.
+- **JavaScript maths:** Rapier's determinism guide
+  (https://rapier.rs/docs/user_guides/javascript/determinism/) requires the
+  inputs to come from deterministic operations and names `Math.sin`/`Math.cos`
+  as not deterministic. Measured: V8 in Node 24.22.3 gives different bits for
+  `sin`, `cos`, `tan`, `atan2`, `asin`, `acos`, `exp`, `log` and `pow` on arm64
+  and x64 (`sqrt` and `hypot` agreed). The same robot recording diverged at tick
+  746 on the two CPUs with the deterministic Rapier build alone. EVO therefore
+  ports the fdlibm kernels to `packages/core/src/physics/det-math.ts` (exact
+  `+ − × ÷` only) and ESLint bans the `Math` versions and `**` in simulation
+  folders. With both, the full state is bit-identical on arm64 and x64.
+- **Check:** `packages/core/test/determinism.test.ts`, run as its own CI step on
+  all three OS (`.github/workflows/ci.yml`).
+
 VEX-specific motor, gearing, sensor, fastener, and damage models remain
 application-owned data and logic; an engine must not silently define those
 semantics.

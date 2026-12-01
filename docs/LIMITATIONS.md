@@ -21,11 +21,25 @@
 - Sensor noise is seeded uniform noise. No calibrated V5 sensor noise
   distributions are claimed; gyro is an optional generic model because the
   Classroom Super Kit contents do not list an inertial sensor.
-- Replay uses fixed ticks, explicit initialization and a seeded PRNG. Identical
-  local snapshots and the project test suite pass on Ubuntu, Windows, and macOS
-  in [CI run 46182724811](https://github.com/senna11321-design/VEX-V5-EVO/actions/runs/46182724811).
-  Cross-platform numerical identity remains subject to Rapier/WASM/runtime
-  changes and ongoing regression checks.
+- Replay uses fixed ticks, explicit initialization and a seeded PRNG. Rapier is
+  the cross-platform deterministic build (`@dimforge/rapier3d-deterministic-compat`),
+  and simulation code uses `physics/det-math.ts` instead of `Math.sin`/`cos`/`atan2`
+  (V8 gives different last bits on arm64 and x64). CI checks a replay state hash
+  on Ubuntu, Windows and macOS (`test/determinism.test.ts`). Limits:
+  - The hash covers one scenario (Head-to-Head field, one robot pushing Pins,
+    4 s). Code paths it does not reach can still hold a platform-dependent
+    operation; ESLint bans the known ones (transcendental `Math` functions and
+    `**`) in `packages/core/src/{physics,game,code}`.
+  - All CI runners are x64 (macOS arm64 runners were unavailable, see ci.yml).
+    arm64 was checked locally against x64 (Node 24.22.3 under Rosetta): the full
+    state was bit-identical for every tick.
+  - Only Node 24 (V8) is tested. `Math.sqrt`, `Math.hypot`, `+ − × ÷` are exact
+    in every engine; `Math.hypot` is not required to be exact by the language
+    standard, so a browser engine other than V8 could still differ there.
+  - A replay matches only on the same EVO version: any change to physics code or
+    data changes the hash (the golden is updated in the same pull request).
+  - `det-math.ts` is accurate to about 1 ulp for |x| below about 1e9 rad; it has
+    no large-argument reduction.
 - No VEX controller connection, VEXcode VR synchronization, WebSerial, WebHID,
   real-world calibration workflow, or production installer is implemented.
 
@@ -228,6 +242,13 @@
   GPUs, so selection is also shown in the placed-parts list and the inspector.
 
 ## Step 4 game engine (Override)
+
+- **Debug overlay wheel mounts.** APPROXIMATION in `game/field-sim.ts`
+  (`debugInfo`): the field robot is one rigid box with no fastener joints, so the
+  play page's debug overlay treats each wheel's mount as one connection loaded by
+  that wheel's contact force (shear) and motor torque. Wall and object impacts are
+  not included, nothing breaks on the field, and the strength
+  (`override-sim.json` `wheelMount`) is a synthetic placeholder.
 
 - **Field positions.** Goal, Toggle, Loader and starting-object positions
   were transcribed by hand from the Appendix A drawings

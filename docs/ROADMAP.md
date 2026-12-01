@@ -87,13 +87,26 @@ as JSON. It is an executable engine example, not a calibrated VEX prediction.
 See [`LIMITATIONS.md`](./LIMITATIONS.md). The runnable fixture uses synthetic
 chassis, game-piece, friction, motor-curve, and thermal values. Joint damage
 loads must currently be supplied because Rapier's JavaScript API does not expose
-joint reaction impulses. Cross-platform deterministic replay requires CI and
-ongoing regression checks.
+joint reaction impulses. Cross-platform determinism is checked in CI (below).
+
+### Determinism and debug overlay (added 2026-12-02)
+
+- Rapier is now `@dimforge/rapier3d-deterministic-compat` 0.21.0 (ADR 0002).
+- Simulation code uses `physics/det-math.ts` instead of V8's `Math` trigonometry,
+  which gives different bits on arm64 and x64; ESLint enforces it.
+- `test/determinism.test.ts` compares a replay state hash with a committed golden
+  as its own CI step on Ubuntu, Windows and macOS (all x64 runners today; arm64
+  matched locally under Rosetta).
+- The play page has a **Debug overlay** toggle: robot speed, each wheel's force,
+  and each wheel mount's load against its placeholder strength
+  (`assessConnectionDamage`), with fasteners near failure named in text.
+- The scripted opponent no longer grabs and drops the same wrong-colour Pin in a
+  loop: it gives up that target and backs away first.
 
 ### Next three tasks
 
-1. Run the Step 1 CI suite on Ubuntu, Windows, and macOS and resolve any platform
-   failures.
+1. Switch one CI runner back to macOS arm64 once GitHub has capacity, so Apple
+   silicon is checked in CI as well as locally.
 2. Collect measured VEX chassis, wheel-ground, game-piece, and motor thermal
    data to replace synthetic fixture parameters.
 3. Step 2 modeler consumes the kernel-neutral mass/center-of-mass boundary added to the physics core.
