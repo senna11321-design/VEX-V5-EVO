@@ -1,13 +1,14 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { defineConfig, type Plugin } from "vite";
+import { renderServiceWorker, SERVICE_WORKER_FILE, type BuiltFile } from "./src/offline/precache.js";
 
 /**
  * Self-hosts the Pyodide runtime (ADR 0005) under `pyodide/` so programs run
  * without a CDN, and sends the cross-origin isolation headers the Python
  * worker needs (SharedArrayBuffer) in dev and preview. On static hosting the
- * `coi-sw.js` service worker adds the same headers.
+ * `sw.js` service worker adds the same headers and makes the app work offline.
  */
 const require = createRequire(import.meta.url);
 const pyodideDir = dirname(require.resolve("pyodide/package.json"));
@@ -32,8 +33,36 @@ function pyodideAssets(): Plugin {
   };
 }
 
+/**
+ * Builds `sw.js` from `src/offline/sw.js`, listing the app shell to cache and a
+ * version derived from every output file (see `src/offline/precache.ts`).
+ * Runs last so the HTML page and the Pyodide files are already in the bundle.
+ */
+function offlineServiceWorker(): Plugin {
+  let publicDir = "";
+  return {
+    name: "evo-offline-service-worker",
+    apply: "build",
+    enforce: "post",
+    configResolved(config) {
+      publicDir = config.publicDir;
+    },
+    generateBundle(_options, bundle) {
+      const files: BuiltFile[] = Object.values(bundle).map((output) => ({
+        fileName: output.fileName,
+        content: output.type === "chunk" ? output.code : output.source,
+      }));
+      if (publicDir !== "") {
+        for (const name of readdirSync(publicDir)) files.push({ fileName: name, content: readFileSync(join(publicDir, name)) });
+      }
+      const template = readFileSync(new URL("./src/offline/sw.js", import.meta.url), "utf8");
+      this.emitFile({ type: "asset", fileName: SERVICE_WORKER_FILE, source: renderServiceWorker(template, files) });
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [pyodideAssets()],
+  plugins: [pyodideAssets(), offlineServiceWorker()],
   server: { headers: isolation },
   preview: { headers: isolation },
   worker: { format: "es" },

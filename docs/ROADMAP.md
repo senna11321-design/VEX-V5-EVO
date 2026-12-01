@@ -6,12 +6,12 @@
 - [ ] Step 3 — Robot assembly and buildability (merged in PR #6; realistic part models in PR #8; joints, mechanisms, Quick Build, arm presets, competition kits 276-7130/7140 and the 276-8750 pneumatics kit in PRs #16–#32. Left: gussets, sprockets and chain, bearings, sensors and Brain wiring in the library, and the owner's part measurements)
 - [ ] Step 4 — Data-driven game platform (engine PR #9, field PR #11, field fixes and arm motion PRs #31 and #33, Robot Skills scoring PR #34, scripted opponent PR #35. Left: red partner robot, referee Violation detection, replay with a free camera, match statistics, tournament simulation)
 - [ ] Step 5 — Coding API and controls (C1–C3 and D merged in PRs #12, #21, #24, #30. Left: the owner's V5 Controller, gamepad and real-Brain checks)
-- [ ] Step 6 — Calibration, packaging, and distribution (licences, PWA and calibration mode in progress in a separate session; Electron installers and the performance benchmark not started)
+- [ ] Step 6 — Calibration, packaging, and distribution (licensing and `NOTICE`, PWA/offline service worker and calibration mode in PR #37. Next: Electron wrapper with secure defaults, installers for Windows/macOS/Linux with a signing and update plan, and the 60 fps performance benchmark; then sharing/mods and the manual accessibility pass)
 
 ### Audit plan (P0–P7)
 
 - [x] P0 docs and schemas (PR #13), P1 one source of truth for instructions (PR #14)
-- [ ] P2 UI: help tour, drag-and-drop builder, page split (in progress in a separate session)
+- [x] P2 UI: help tour, drag-and-drop builder, builder app split (PR #38)
 - [x] P3 physics feel (PR #29: object damping, restitution, CCD; robot damping and 12 solver iterations measured and left out)
 - [ ] P4 templates (not started)
 - [ ] P5 AI opponents (scripted blue opponent in PR #35; no defence or planning yet)

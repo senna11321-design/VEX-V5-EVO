@@ -91,8 +91,9 @@
   control. The simulator stores imported parts locally but does not yet
   assemble them into a robot (Step 3).
 - **Packaging and accessibility checks.** The modeler and simulator are
-  independently built web apps; no desktop installer or offline/PWA package is
-  included yet. Automated axe checks run in jsdom, so colour contrast and
+  independently built web apps; no desktop installer is included yet. The
+  simulator's offline support (Step 6) also covers Part Lab pages once they
+  have been opened online. Automated axe checks run in jsdom, so colour contrast and
   screen-reader behaviour still need the manual pass planned for Step 6.
 
 ## Step 3 robot builder
@@ -459,6 +460,61 @@
    - No WebSerial or WebHID path is built, because nothing shows it is needed.
    - Safari and Firefox have no WebSerial or WebHID in any case.
 4. **Desktop app:** there is no desktop app yet (see below).
+
+## Calibration mode (Step 6)
+
+See [`CALIBRATION.md`](CALIBRATION.md) for the procedure.
+
+- **This browser only.** Measured values are saved through the StoragePort in
+  one browser. They are not exported or shared, and the data files still ship
+  the placeholder values for everyone else.
+- **Robot weight** replaces only the total mass of the user's builder robot.
+  The centre of mass and inertia still come from the part layout, so a robot
+  whose real weight sits somewhere else than the model's parts behaves
+  differently. The sample drive base and the scripted opponent keep their
+  part-sum mass.
+- **Motor values** apply to the 18:1 cartridge the field simulation models,
+  for every motor on the robot. Per-motor differences, other cartridges,
+  battery voltage sag and heating are not calibrated.
+- **One coefficient for Pins and Cups.** The simulation uses one friction
+  coefficient for both, and the field's floor, walls and Goals use the same
+  value; the procedure averages the Pin and Cup readings.
+- **Wheel friction** is one pair of coefficients for all wheels; omni-wheel
+  sideways grip (`omniLateralScale`) is not calibrated.
+- **Not checked against each other.** The page checks each value against
+  sanity limits only. It does not warn when, for example, sliding friction is
+  higher than static friction.
+
+## Offline / installable app (Step 6)
+
+The simulator ships a web app manifest and one service worker (`sw.js`, built
+from `apps/web/src/offline/sw.js`). The same worker adds the cross-origin
+isolation headers Python needs (ADR 0005).
+
+- **First visit must be online.** The worker installs on the first visit and
+  caches the app shell (about 11 MB: the scripts, Rapier and Manifold). Until
+  that finishes, nothing works offline.
+- **Python offline only after one online use.** Pyodide (about 13 MB) is not
+  cached at install, to keep the first visit light. It is cached the first time
+  the code page loads it.
+- **Part Lab** (`modeler/`) is not cached at install. Its pages and files are
+  cached when they are opened online; a page never opened online shows an
+  "offline" message that says to reconnect and reload.
+- **Updates.** Pages are fetched from the network first, so an online visit
+  always gets the latest page; a new release's worker replaces the old one and
+  deletes the old cache. Scripts already running keep their version until the
+  page reloads.
+- **Storage.** Browsers may delete cached files under storage pressure, and
+  Safari can clear a site's data after weeks without a visit. The app then
+  needs one online visit again.
+- **Install prompt.** The manifest has one SVG icon. Chromium browsers accept
+  it; iOS uses a screenshot of the page for the home-screen icon because it
+  needs a PNG `apple-touch-icon`, which is not provided yet. Firefox desktop
+  does not install web apps.
+- **Development.** `npm run dev` does not register the worker; test offline
+  behaviour with a production build served as static files.
+- **Private browsing.** Some browsers block service workers there. The app
+  then works online only, and the code page says Python is unavailable.
 
 ## Remaining platform and product work
 

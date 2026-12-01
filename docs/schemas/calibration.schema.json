@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://evo-simulator.invalid/schemas/calibration.schema.json",
+  "title": "EVO calibration values, schema version 1",
+  "description": "Values the user measured (calibration mode, docs/CALIBRATION.md), saved through the StoragePort under evo.calibration.v1. Field ids and sanity limits are in packages/core/data/calibration.json; loadCalibration checks the limits. Values are SI: robotMass kg, motorFreeSpeed rad/s, motorStallTorque N·m, friction values are dimensionless coefficients.",
+  "type": "object",
+  "required": ["schemaVersion", "documentType", "entries"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "documentType": { "const": "evo-calibration" },
+    "entries": {
+      "type": "object",
+      "propertyNames": { "enum": ["robotMass", "motorFreeSpeed", "motorStallTorque", "wheelStaticFriction", "wheelKineticFriction", "objectSlideFriction"] },
+      "additionalProperties": { "$ref": "#/$defs/entry" }
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "entry": {
+      "type": "object",
+      "required": ["value"],
+      "properties": {
+        "value": { "type": "number", "exclusiveMinimum": 0 },
+        "measuredOn": { "type": "string", "description": "Date of the measurement as the user entered it, e.g. 2026-12-01." },
+        "note": { "type": "string", "description": "How it was measured: equipment, number of repeats, spread." }
+      },
+      "additionalProperties": false
+    }
+  }
+}

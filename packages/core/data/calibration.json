@@ -1,0 +1,73 @@
+{
+  "schemaVersion": 1,
+  "note": "Values a user can measure on their own robot and field (Step 6 calibration mode). Measured values replace the data-file values in data/games/override-sim.json (sim targets) or the builder robot's summed part mass (robot target), and are shown with the status in measuredStatus. min/max are sanity limits for the input in the entry unit, not physical truths; sim targets stay inside the limits in data/expert-params.json. The procedure for each value is the section of docs/CALIBRATION.md named in procedure.",
+  "measuredStatus": "measured by user",
+  "fields": [
+    {
+      "id": "robotMass",
+      "label": "Robot weight",
+      "unit": "kg",
+      "target": { "kind": "robot", "property": "mass_kg" },
+      "min": 0.5,
+      "max": 30,
+      "step": 0.01,
+      "procedure": "robot-weight",
+      "help": "Your whole robot with battery, on a kitchen or postal scale. Used for your builder robot only; the sample drive base keeps its part-sum mass."
+    },
+    {
+      "id": "motorFreeSpeed",
+      "label": "Motor free speed (18:1 cartridge)",
+      "unit": "rpm",
+      "target": { "kind": "sim", "path": "motor.freeSpeed_rad_s" },
+      "min": 10,
+      "max": 700,
+      "step": 1,
+      "procedure": "motor-free-speed",
+      "help": "Output-shaft speed with nothing attached, at 100 % command, from the V5 Brain's device screen."
+    },
+    {
+      "id": "motorStallTorque",
+      "label": "Motor stall torque (18:1 cartridge)",
+      "unit": "N·m",
+      "target": { "kind": "sim", "path": "motor.stallTorque_Nm" },
+      "min": 0.05,
+      "max": 5,
+      "step": 0.01,
+      "procedure": "motor-stall-torque",
+      "help": "Arm length × the force a held motor pushes on a scale at 100 % command."
+    },
+    {
+      "id": "wheelStaticFriction",
+      "label": "Wheel on tile, static friction",
+      "unit": "",
+      "target": { "kind": "sim", "path": "friction.wheelOnTile.staticCoefficient" },
+      "min": 0.05,
+      "max": 2,
+      "step": 0.01,
+      "procedure": "wheel-friction",
+      "help": "tan of the tile angle at which a weighted wheel starts to slide."
+    },
+    {
+      "id": "wheelKineticFriction",
+      "label": "Wheel on tile, sliding friction",
+      "unit": "",
+      "target": { "kind": "sim", "path": "friction.wheelOnTile.kineticCoefficient" },
+      "min": 0.05,
+      "max": 2,
+      "step": 0.01,
+      "procedure": "wheel-friction",
+      "help": "Steady pulling force ÷ weight while a locked wheel slides on the tile."
+    },
+    {
+      "id": "objectSlideFriction",
+      "label": "Pin and Cup sliding on tile",
+      "unit": "",
+      "target": { "kind": "sim", "path": "friction.objectOnTile" },
+      "min": 0.05,
+      "max": 2,
+      "step": 0.01,
+      "procedure": "object-slide-friction",
+      "help": "tan of the tile angle at which a Pin or Cup starts to slide."
+    }
+  ]
+}

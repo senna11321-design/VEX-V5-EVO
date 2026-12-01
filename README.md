@@ -1,8 +1,13 @@
 # EVO Simulator
 
 An unofficial, web-first simulator project for designing and testing
-competition-style robots. The application is not affiliated with or endorsed
-by VEX Robotics. No vendor logos, manuals, or CAD files are included.
+competition-style robots.
+
+> **Unofficial project.** EVO Simulator is not made by, affiliated with,
+> sponsored by or endorsed by VEX Robotics or Innovation First, Inc. VEX, V5
+> and related names are trademarks of their respective owners and are used
+> only to describe compatibility. No vendor logos, manuals, or CAD files are
+> included.
 
 ## Status
 
@@ -13,6 +18,10 @@ by VEX Robotics. No vendor logos, manuals, or CAD files are included.
   and a playable field (`#/play`) are merged. Opponents, referee-call
   detection and Skills scoring are next.
 - **Step 5** (coding): the V5 Python code page (`#/code`) is in review.
+- **Step 6** (release): licence list (`NOTICE`), offline/installable web app,
+  and a Calibrate page (`#/calibrate`, see [`docs/CALIBRATION.md`](docs/CALIBRATION.md))
+  for measured robot weight, motor and friction values are in review. The
+  desktop app, installers and the performance benchmark are next.
 
 See [`docs/ROADMAP.md`](docs/ROADMAP.md) for details and
 [`docs/LIMITATIONS.md`](docs/LIMITATIONS.md) for what is simplified.
@@ -68,3 +77,10 @@ click. The simulator also has **Import part file** for `.evopart.json` files.
 
 The desktop wrapper, real V5 controller access and a general-purpose CAD
 kernel remain unimplemented or unverified. See [`docs/LIMITATIONS.md`](docs/LIMITATIONS.md).
+
+## Licence
+
+EVO Simulator is licensed under the Apache License 2.0 ([`LICENSE`](LICENSE)).
+Third-party packages and their licences are listed in [`NOTICE`](NOTICE), which
+is generated from `package-lock.json` with `npm run notice`; `npm test` fails if
+a package has no licence or `NOTICE` is out of date.

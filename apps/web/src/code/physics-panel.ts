@@ -1,4 +1,4 @@
-import { SIM_PARAM_DEFAULTS, SIM_PARAM_GROUPS, simParamStatus, validateSimOverrides } from "@evo/core";
+import { SIM_PARAM_GROUPS, simParamBaseline, simParamStatus, validateSimOverrides } from "@evo/core";
 import type { PlatformServices } from "@evo/platform";
 
 export const PHYSICS_KEY = "evo.code.physics.v1";
@@ -16,19 +16,19 @@ export async function mountPhysicsPanel(container: HTMLElement, platform: Platfo
   let overrides: Record<string, number> = validateSimOverrides(stored === null ? {} : (JSON.parse(stored) as Record<string, unknown>)).valid;
 
   container.innerHTML = `
-    <p class="play-note">Every physics value the field simulation uses. Values marked <em>placeholder</em> are not published by VEX and are guesses until measured. Changes apply from the next run and are saved in this browser.</p>
+    <p class="play-note">Every physics value the field simulation uses. Values marked <em>placeholder</em> are not published by VEX and are guesses until measured; values you entered on the <a href="#/calibrate">Calibrate page</a> show as <em>measured by user</em> and are the defaults here. Changes apply from the next run and are saved in this browser.</p>
     <p><button type="button" id="c-phys-reset">Reset all to defaults</button> <span id="c-phys-status" role="status" class="play-note"></span></p>
     ${SIM_PARAM_GROUPS.map((g) => `<fieldset class="phys-group"><legend>${html(g.title)}</legend>${g.params.map((p) => {
       const status = simParamStatus(p);
       return `<div class="phys-row"><label for="${id(p.path)}">${html(p.label)}${p.unit === "" ? "" : ` (${html(p.unit)})`}</label>
-        <input id="${id(p.path)}" data-path="${p.path}" type="number" min="${p.min}" max="${p.max}" step="${p.step}" value="${overrides[p.path] ?? SIM_PARAM_DEFAULTS[p.path]}" aria-describedby="${id(p.path)}-note">
-        <span id="${id(p.path)}-note" class="phys-note">default ${SIM_PARAM_DEFAULTS[p.path]}${status === undefined ? "" : `, ${html(status)}`}</span></div>`;
+        <input id="${id(p.path)}" data-path="${p.path}" type="number" min="${p.min}" max="${p.max}" step="${p.step}" value="${overrides[p.path] ?? simParamBaseline(p.path)}" aria-describedby="${id(p.path)}-note">
+        <span id="${id(p.path)}-note" class="phys-note">default ${simParamBaseline(p.path)}${status === undefined ? "" : `, ${html(status)}`}</span></div>`;
     }).join("")}</fieldset>`).join("")}`;
   const $ = <T extends HTMLElement>(s: string) => container.querySelector<T>(s)!;
-  const changedCount = () => Object.entries(overrides).filter(([path, v]) => v !== SIM_PARAM_DEFAULTS[path]).length;
+  const changedCount = () => Object.entries(overrides).filter(([path, v]) => v !== simParamBaseline(path)).length;
   const commit = (message: string) => {
     // Keep only real changes.
-    overrides = Object.fromEntries(Object.entries(overrides).filter(([path, v]) => v !== SIM_PARAM_DEFAULTS[path]));
+    overrides = Object.fromEntries(Object.entries(overrides).filter(([path, v]) => v !== simParamBaseline(path)));
     void platform.storage.write(PHYSICS_KEY, JSON.stringify(overrides));
     onChange(overrides);
     $("#c-phys-status").textContent = message;
@@ -49,7 +49,7 @@ export async function mountPhysicsPanel(container: HTMLElement, platform: Platfo
   container.addEventListener("click", (event) => {
     if ((event.target as HTMLElement).closest("button")?.id !== "c-phys-reset") return;
     overrides = {};
-    for (const input of container.querySelectorAll<HTMLInputElement>("input[data-path]")) { input.value = String(SIM_PARAM_DEFAULTS[input.dataset.path!]); input.removeAttribute("aria-invalid"); }
+    for (const input of container.querySelectorAll<HTMLInputElement>("input[data-path]")) { input.value = String(simParamBaseline(input.dataset.path!)); input.removeAttribute("aria-invalid"); }
     commit("All values are back to the defaults.");
   });
   for (const input of container.querySelectorAll<HTMLInputElement>("input[data-path]")) input.classList.toggle("phys-changed", overrides[input.dataset.path!] !== undefined);

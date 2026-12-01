@@ -23,7 +23,7 @@ JS Promise Integration (JSPI) would let Python suspend on a promise. It ships in
   - Stop and period ends use Pyodide's interrupt buffer (KeyboardInterrupt).
 - **Cross-origin isolation:** SharedArrayBuffer needs it.
   - Dev and preview send COOP/COEP headers.
-  - On GitHub Pages, `public/coi-sw.js` (our own, the same idea as the MIT `coi-serviceworker`) adds them. It is registered only from the `#/code` page and takes effect after one reload.
+  - On GitHub Pages, the app's service worker (`apps/web/src/offline/sw.js`, built to `sw.js`; our own, the same idea as the MIT `coi-serviceworker`) adds them. It is the same worker that makes the app work offline (Step 6), because a scope can only have one. Every page registers it in production builds; the `#/code` page waits for it and reloads once on the first visit so the headers take effect.
 - **Rejected:** Skulpt (MIT) runs a Python subset and its npm release is from 2022.
 
 ## Consequences
