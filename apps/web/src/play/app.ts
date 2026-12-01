@@ -95,6 +95,8 @@ export async function mountPlay(options: PlayOptions) {
       <p class="play-score"><span class="score red-score">Red <strong id="p-red">0</strong></span> <span class="score blue-score">Blue <strong id="p-blue">0</strong></span></p>
       <p id="p-toggles" class="play-note"></p>
       <p id="p-holding" class="play-note"></p>
+      <label class="debug-toggle"><input type="checkbox" id="p-debug-toggle" aria-controls="p-debug"> Debug overlay</label>
+      <section id="p-debug" class="debug-overlay" aria-label="Debug overlay" hidden></section>
       <div id="p-status" class="visually-hidden" role="status" aria-live="polite"></div>
       <details class="play-help" open><summary>Controls</summary>
         <ul>
@@ -350,7 +352,32 @@ export async function mountPlay(options: PlayOptions) {
     $("#p-holding").textContent = robot?.holding ? `Holding ${robot.holding.replace(/^unit\./, "")}` : "Holding nothing";
     const explanations = (score?.final ?? live).explanations.filter((e) => e.points > 0 || e.status === "not-owned");
     $("#p-explain").innerHTML = explanations.length === 0 ? "<li>No points yet.</li>" : explanations.map((e) => `<li>${esc(e.objectId)}${e.half === undefined ? "" : ` half ${e.half}`}: ${e.points} ${e.alliance ?? ""} — ${esc(e.ruleId)}: ${esc(e.reason)}</li>`).join("");
+    renderDebug();
     if (score !== null && phase === "ended") $("#p-explain").insertAdjacentHTML("afterbegin", `<li><strong>Autonomous bonus:</strong> ${esc(score.bonus.reason)} AWP: red ${score.awp.red ? "yes" : "no"}, blue ${score.awp.blue ? "yes" : "no"}.</li>`);
+  };
+
+  /**
+   * Debug overlay (Step 1 "debug overlay data"): the red robot's speed, each wheel's force on the chassis, and each
+   * wheel mount's load against its (placeholder) strength from assessConnectionDamage. Not a live region: it changes
+   * every frame and would flood a screen reader; it is plain text and a table, readable on demand.
+   */
+  const renderDebug = () => {
+    const panel = $("#p-debug");
+    if (panel.hidden || field === null) return;
+    const info = field.debugInfo("red1");
+    const n = (value: number) => value.toFixed(1);
+    const pct = (ratio: number) => `${Math.round(ratio * 100)}%`;
+    const near = info.mounts.filter((m) => m.damage.state !== "intact");
+    const channel = (m: (typeof info.mounts)[number]) => (m.damage.shearRatio >= m.damage.torqueRatio && m.damage.shearRatio >= m.damage.tensionRatio ? "shear" : m.damage.torqueRatio >= m.damage.tensionRatio ? "torque" : "tension");
+    panel.innerHTML = `
+      <p class="play-note">Robot speed <strong>${info.speed_m_s.toFixed(2)} m/s</strong></p>
+      <table class="debug-table"><caption>Wheel forces on the chassis, N</caption>
+        <thead><tr><th scope="col">Wheel</th><th scope="col">Drive</th><th scope="col">Sideways</th></tr></thead>
+        <tbody>${info.wheels.map((w) => `<tr><th scope="row">${esc(w.wheelId)} (${w.side}${w.powered ? "" : ", free"})</th><td>${n(w.traction_N)}</td><td>${n(w.lateral_N)}</td></tr>`).join("") || `<tr><td colspan="3">No wheels.</td></tr>`}</tbody>
+      </table>
+      <p class="play-note"><strong>Fasteners near failure:</strong> ${near.length === 0 ? "none" : near.map((m) => `${esc(m.connectionId)} (${m.damage.state === "broken" ? "BROKEN" : "NEAR FAILURE"}, ${pct(m.worstRatio)} ${channel(m)})`).join(", ")}</p>
+      <ul class="debug-mounts">${info.mounts.map((m) => `<li>${esc(m.connectionId)}: ${pct(m.worstRatio)} of limit (${channel(m)})${m.damage.state === "intact" ? "" : ` <strong class="debug-warn">⚠ ${m.damage.state === "broken" ? "BROKEN" : "NEAR FAILURE"}</strong>`}</li>`).join("")}</ul>
+      <p class="play-note">Wheel-mount strength is a placeholder, not a measured value; the field robot is one rigid body, so nothing breaks.</p>`;
   };
 
   const frame = (time_ms: number) => {
@@ -432,6 +459,11 @@ export async function mountPlay(options: PlayOptions) {
   });
   root.addEventListener("change", (event) => {
     const id = (event.target as HTMLElement).id;
+    if (id === "p-debug-toggle") {
+      $("#p-debug").hidden = !$<HTMLInputElement>("#p-debug-toggle").checked;
+      update();
+      return;
+    }
     if (id === "p-robot" || id === "p-type" || id === "p-opponent") void reset();
   });
 
