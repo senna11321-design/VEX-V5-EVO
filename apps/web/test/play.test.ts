@@ -84,6 +84,13 @@ describe("Override field page", () => {
     expect(handle.match.phase).toBe("ended");
     expect(root.querySelector("#p-status")!.textContent).toMatch(/^Skills Match over\. Score 0 \(RSC3\)/);
     expect(handle.run?.record?.score).toEqual({ red: 0, blue: 0 });
+    // Match statistics: shown at the end, with a labelled chart and the per-robot table.
+    const panel = root.querySelector<HTMLElement>("#p-stats")!;
+    expect(panel.hidden).toBe(false);
+    expect(root.querySelector("#p-stats-summary")!.textContent).toMatch(/^Final field score red 0, blue 0\./);
+    expect(root.querySelector(".stats-chart")!.getAttribute("aria-labelledby")).toBe("p-stats-summary");
+    expect([...root.querySelectorAll(".stats-table tbody th")].map((th) => th.textContent)).toEqual(["red1"]);
+    expect((await axe.run(panel, { resultTypes: ["violations"] })).violations.map((v) => v.id)).toEqual([]);
     handle.dispose();
   }, 120_000);
 

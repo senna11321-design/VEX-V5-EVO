@@ -7,6 +7,7 @@ import {
   loadRobotAssembly,
   OverrideFieldSim,
   ScriptedOpponent,
+  MatchStatsRecorder,
   SIM_START_POSES,
   RunRecorder,
   runTime_ms,
@@ -29,6 +30,7 @@ import type { PlatformServices } from "@evo/platform";
 import { BUILDER_AUTOSAVE_KEY } from "../builder/autosave.js";
 import { applyCalibration } from "../calibration/store.js";
 import { saveRun } from "../runs/store.js";
+import { statsHtml } from "./stats-view.js";
 import type { FieldView, ViewRobot } from "./field-view.js";
 import { installTour, tourSteps } from "../help/tour.js";
 
@@ -120,6 +122,7 @@ export async function mountPlay(options: PlayOptions) {
         </ul>
       </details>
       <details class="play-help"><summary>Why each point scored</summary><ol id="p-explain" class="explain-list"></ol></details>
+      <section id="p-stats" class="play-stats" hidden aria-labelledby="p-stats-title"><h2 id="p-stats-title">Match statistics</h2><div id="p-stats-body"></div></section>
     </aside>
   </div>`;
   const $ = <T extends HTMLElement>(selector: string) => root.querySelector<T>(selector)!;
@@ -201,6 +204,12 @@ export async function mountPlay(options: PlayOptions) {
   let autoState: FieldState | null = null;
   let final: MatchScore | null = null;
   let opponents: { readonly id: string; readonly driver: ScriptedOpponent }[] = [];
+  let stats: MatchStatsRecorder | null = null;
+  const showStats = () => {
+    if (stats === null || field === null) return;
+    $("#p-stats-body").innerHTML = statsHtml(stats.statistics(field));
+    $("#p-stats").hidden = false;
+  };
   /** Robot Skills Matches score by RSC3 (one Team, colour limits by Quadrant); Head-to-Head by SC2–SC6. */
   const rules = (): "headToHead" | "skills" => (match.type === "headToHead" ? "headToHead" : "skills");
   let last_ms: number | null = null;
@@ -315,6 +324,8 @@ export async function mountPlay(options: PlayOptions) {
     cylinders = (spec.joints ?? []).flatMap((joint) => (joint.cylinder === undefined ? [] : [joint.cylinder]));
     pneumaticsExtended = false;
     pneumaticCommand = null;
+    stats = null;
+    $("#p-stats").hidden = true;
     if (spec.wheels.filter((w) => w.powered).length === 0) status("This robot has no motor-driven wheels, so it cannot drive. Link a wheel to a motor with a shaft in the builder.");
     // Skills Matches use the Skills field: every Goal starts empty (RSC4), and only one Robot plays (RSC2).
     const skillsType = $<HTMLSelectElement>("#p-type").value !== "headToHead";
@@ -415,6 +426,7 @@ export async function mountPlay(options: PlayOptions) {
           const scriptedPlay = match.phase === "autonomous" || match.phase === "driver";
           const current = field;
           field.step({ red1: input, ...(scriptedPlay ? Object.fromEntries(opponents.map((o) => [o.id, o.driver.input(current)])) : {}) });
+          if (scriptedPlay) stats?.step(field, rules());
           if (input.pneumatics !== undefined) pneumaticCommand = null;
           if (recording()) recorder!.fieldActions(field.actions, runStartTick, field.step_s);
           const before = match.phase;
@@ -435,10 +447,12 @@ export async function mountPlay(options: PlayOptions) {
               const skillsScore = scoreSkills(field.fieldState()).score;
               if (!saved) finishRun(true, { red: skillsScore, blue: 0 });
               status(`Skills Match over. Score ${skillsScore} (RSC3).${saved ? "" : " Press Save run to keep this run."}`);
+              showStats();
             } else if (event.kind === "phase" && event.phase === "ended") {
               final = scoreMatch(autoState ?? field.fieldState(), field.fieldState());
               if (!saved) finishRun(true, { red: final.red, blue: final.blue });
               status(`Match over. Red ${final.red}, blue ${final.blue}.${saved ? "" : " Press Save run to keep this run."}`);
+              showStats();
             }
           }
           accumulator -= STEP_S;
@@ -468,6 +482,8 @@ export async function mountPlay(options: PlayOptions) {
       autoState = null;
       final = null;
       startRecording(RUN_KIND[match.type], match.phase);
+      stats = field === null ? null : new MatchStatsRecorder(field);
+      $("#p-stats").hidden = true;
       status(`${PHASE_NAMES[match.phase]} started.`);
       update();
     }

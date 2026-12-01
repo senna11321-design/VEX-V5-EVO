@@ -341,6 +341,9 @@
     scripted robots (the sample drive base) on example start poses
     (`startPoses.red2` / `blue2`, not from SG1 drawings). Partners do not
     coordinate: each picks the nearest object and Goal on its own.
+  - Match statistics (after a Match on the play page): the live field score
+    sampled every 0.5 s (no Autonomous Bonus) and each robot's grabs, stacks,
+    releases and Toggles. No damage report yet.
   - One driver robot (red1); opponents are not available in Skills Matches,
     which have one Robot. Match Loads and Preloads are not handed
     in yet.
