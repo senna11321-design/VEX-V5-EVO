@@ -62,6 +62,8 @@ export const CONTROLLER_BUTTONS = ["L1", "L2", "R1", "R2", "A", "B", "X", "Y", "
 export interface BridgeHost {
   /** Latest controller state (from the page, a gamepad or a recording). */
   controller(): ControllerState;
+  /** Called before each simulated step with the number of steps done so far (for recording). */
+  beforeStep?(steps: number): void;
   /** Called after each simulated step so the host can pace to real time and draw. */
   afterStep?(time_s: number): void;
   /** Throws to interrupt the program (Stop, or the end of a match period). */
@@ -119,6 +121,9 @@ interface InertialState {
 
 export class V5Bridge {
   private time_s = 0;
+  private stepCount = 0;
+  /** Ideal end time of the last `wait`, seconds (see stepsFor). */
+  private waitClock_s = 0;
   private readonly modes = new Map<number, MotorMode>();
   private readonly velocitySetting = new Map<number, number>();
   private readonly screen: ScreenOp[] = [];
@@ -167,10 +172,43 @@ export class V5Bridge {
     this.waitSteps(this.stepsFor(ms));
   }
 
-  /** Whole simulation steps in `ms` milliseconds (rounded). */
+  /**
+   * Whole simulation steps for a `wait` of `ms` milliseconds. Consecutive
+   * waits keep an exact clock (the rounding of one wait is carried into the
+   * next), so `wait(20, MSEC)` repeated 50 times is exactly 1 s, and a 50 Hz
+   * recording replays on the same steps. The clock restarts at the current
+   * time when other commands moved time on by more than half a step.
+   */
   stepsFor(ms: number): number {
     if (!Number.isFinite(ms) || ms < 0) throw new RangeError("wait time must be a non-negative number");
-    return Math.round(ms / 1000 / STEP_S);
+    const start = this.time_s - this.waitClock_s > STEP_S / 2 ? this.time_s : this.waitClock_s;
+    this.waitClock_s = start + ms / 1000;
+    return Math.max(0, Math.round((this.waitClock_s - this.time_s) / STEP_S));
+  }
+
+  /** Simulation steps done so far. */
+  steps(): number {
+    return this.stepCount;
+  }
+
+  /**
+   * Each motor's current command in the program's own terms: a percent for
+   * velocity control (a position move reports its measured velocity), or a
+   * stop. Used to record driving as code.
+   */
+  motorCommands(): Readonly<Record<number, { readonly reverse: boolean; readonly command: number | "brake" | "coast" }>> {
+    const out: Record<number, { reverse: boolean; command: number | "brake" | "coast" }> = {};
+    for (const [key, device] of Object.entries(this.ports)) {
+      if (device.kind !== "motor") continue;
+      const port = Number(key);
+      const mode = this.modes.get(port) ?? { kind: "stopped", hold: false, holdAngle_rad: 0 };
+      const reading = this.field.motorReading(this.robotId, device.instance);
+      const command = mode.kind === "velocity" ? (mode.target_rad_s / FREE_SPEED) * 100
+        : mode.kind === "position" ? ((this.reversed(port) ? -1 : 1) * reading.speed_rad_s / FREE_SPEED) * 100
+        : mode.hold ? "brake" : "coast";
+      out[port] = { reverse: this.programReversed.get(port) ?? false, command };
+    }
+    return out;
   }
 
   /** Advances `steps` fixed steps. */
@@ -202,6 +240,7 @@ export class V5Bridge {
 
   private step(): void {
     this.host.checkInterrupt?.();
+    this.host.beforeStep?.(this.stepCount);
     this.callsSinceStep = 0;
     const motors: Record<string, number> = {};
     for (const [port, device] of Object.entries(this.ports)) {
@@ -230,6 +269,7 @@ export class V5Bridge {
     const input: RobotInput = { left: 0, right: 0, grab: false, release: false, motors };
     this.field.step({ [this.robotId]: input });
     this.time_s += STEP_S;
+    this.stepCount += 1;
     this.updateInertial();
     this.recordEvents();
     this.host.afterStep?.(this.time_s);
@@ -452,6 +492,12 @@ export class V5Bridge {
   /** Motor angle in degrees, after reversal. */
   motorPositionDeg(port: number): number {
     this.poll();
+    const device = this.device(port);
+    return ((this.reversed(port) ? -1 : 1) * this.field.motorReading(this.robotId, device.instance).angle_rad * 180) / Math.PI;
+  }
+
+  /** Motor angle in degrees in the program's terms, without advancing time (for recording). */
+  motorAngleDeg(port: number): number {
     const device = this.device(port);
     return ((this.reversed(port) ? -1 : 1) * this.field.motorReading(this.robotId, device.instance).angle_rad * 180) / Math.PI;
   }

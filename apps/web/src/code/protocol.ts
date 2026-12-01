@@ -1,4 +1,4 @@
-import type { ControllerScreen, FieldSnapshot, PortMap, RobotAssembly, ScreenOp, ThreeWireMap } from "@evo/core";
+import type { ControllerScreen, FieldSnapshot, PortMap, Recording, RobotAssembly, ScreenOp, ThreeWireMap } from "@evo/core";
 import type { ProgramResult } from "./runtime.js";
 
 /**
@@ -19,6 +19,8 @@ export const CONTROL = {
   touchPressing: 7,
   touchX: 8,
   touchY: 9,
+  /** 1 while the Record button is on (the worker samples the program's motor commands). */
+  record: 10,
   length: 12,
 } as const;
 
@@ -41,6 +43,10 @@ export interface Frame {
 
 export type FromWorker =
   | { readonly type: "ready" }
+  /** The field before any program runs, so the robot is drawn at its start pose. */
+  | { readonly type: "pose"; readonly snapshot: FieldSnapshot }
   | Frame
   | { readonly type: "done"; readonly result: ProgramResult; readonly final?: { readonly red: number; readonly blue: number; readonly summary: string } }
-  | { readonly type: "failed"; readonly message: string };
+  | { readonly type: "failed"; readonly message: string }
+  /** A finished recording (Record turned off, or the program ended while recording). */
+  | { readonly type: "recording"; readonly recording: Recording };

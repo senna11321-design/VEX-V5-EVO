@@ -215,8 +215,6 @@ const WALL_T = 0.05;
 /** Half-size of a Loader's collision box (as built in `build`). */
 const LOADER_HALF = 0.05;
 const LOADER_HALF_HEIGHT = 0.15;
-/** Half-thickness of the floor slab (its top face is z = 0). */
-const FLOOR_HALF_THICKNESS = 1;
 const PIN_END_RADIUS = el.pin.endDiameter_m / 2;
 /**
  * A Pin is two cones joined at the centre flange (Appendix A), so lying on the tiles it rests on the flange
@@ -323,9 +321,9 @@ export class OverrideFieldSim {
   private build(layout: "headToHead" | "empty"): void {
     const w = this.world;
     const fixed = (id: string, position_m: Vector3, halfExtents_m: Vector3) => w.createBody({ id, motion: "fixed", position_m, mass_kg: 0, shape: { type: "box", halfExtents_m }, frictionCoefficient: sim.friction.objectOnTile, restitutionCoefficient: 0 });
-    // A thick floor slab: with a thin, wide box (7 m × 7 m × 0.1 m) Rapier's cylinder–box contact returned a
-    // bogus 3.4 m-deep contact for one starting Cup, which launched it and scattered the Pins around it.
-    fixed("field.floor", { x: FIELD / 2, y: FIELD / 2, z: -FLOOR_HALF_THICKNESS }, { x: FIELD / 2 + 0.5, y: FIELD / 2 + 0.5, z: FLOOR_HALF_THICKNESS });
+    // The floor is a flat surface at z = 0 (a heightfield). A thin, wide floor box (7 m × 7 m × 0.1 m) gave one
+    // starting Cup a bogus 3.4 m-deep cylinder–box contact that launched it into its Pins.
+    w.createBody({ id: "field.floor", motion: "fixed", position_m: { x: FIELD / 2, y: FIELD / 2, z: 0 }, mass_kg: 0, shape: { type: "ground", size_m: 2 * FIELD }, frictionCoefficient: sim.friction.objectOnTile, restitutionCoefficient: 0 });
     const h = game.field.wallHeight_m / 2;
     fixed("field.wall.left", { x: -WALL_T / 2, y: FIELD / 2, z: h }, { x: WALL_T / 2, y: FIELD / 2 + WALL_T, z: h });
     fixed("field.wall.right", { x: FIELD + WALL_T / 2, y: FIELD / 2, z: h }, { x: WALL_T / 2, y: FIELD / 2 + WALL_T, z: h });

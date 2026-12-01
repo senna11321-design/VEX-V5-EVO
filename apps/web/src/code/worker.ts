@@ -5,6 +5,7 @@ import {
   driveSpecFromAssembly,
   evaluateField,
   OverrideFieldSim,
+  Recorder,
   scoreMatch,
   startMatch,
   stepMatch,
@@ -46,6 +47,10 @@ async function init(message: Extract<ToWorker, { type: "init" }>): Promise<void>
     assembly = message.assembly;
     ports = message.ports;
     threeWire = message.threeWire;
+    // Show the robot at its start pose right away (Python takes a while to load).
+    const field = await OverrideFieldSim.create([{ id: "red1", alliance: "red", spec: driveSpecFromAssembly(assembly) }]);
+    post({ type: "pose", snapshot: field.snapshot() });
+    field.dispose();
     const { loadPyodide } = (await import(/* @vite-ignore */ `${message.indexURL}pyodide.mjs`)) as typeof import("pyodide");
     runtime ??= await PythonRuntime.create(() => loadPyodide({ indexURL: message.indexURL }), new Uint8Array(message.interrupt));
     post({ type: "ready" });
@@ -58,7 +63,16 @@ async function run(code: string, mode: "free" | "match"): Promise<void> {
   if (runtime === null || control === null || assembly === null) return;
   const c = control;
   const py = runtime;
-  const field = await OverrideFieldSim.create([{ id: "red1", alliance: "red", spec: driveSpecFromAssembly(assembly) }]);
+  const spec = driveSpecFromAssembly(assembly);
+  const field = await OverrideFieldSim.create([{ id: "red1", alliance: "red", spec }]);
+  const driveMotors = new Set(spec.wheels.map((w) => w.motor).filter((m) => m !== undefined));
+  const drivePorts = new Set(Object.entries(ports).filter(([, d]) => d.kind === "motor" && driveMotors.has(d.instance)).map(([p]) => Number(p)));
+  let recorder: Recorder | null = null;
+  const finishRecording = () => {
+    if (recorder === null) return;
+    post({ type: "recording", recording: recorder.recording() });
+    recorder = null;
+  };
   let match: MatchState | null = mode === "match" ? startMatch(createMatch("headToHead")) : null;
   let autoState: FieldState | null = null;
   let final: { red: number; blue: number; summary: string } | undefined;
@@ -66,11 +80,19 @@ async function run(code: string, mode: "free" | "match"): Promise<void> {
   let lastFrame = -Infinity;
   Atomics.store(c, CONTROL.reason, REASON.none);
 
-  const bridge = new V5Bridge(field, "red1", ports, {
-    controller: () => ({
-      axes: [Atomics.load(c, CONTROL.axis1), Atomics.load(c, CONTROL.axis1 + 1), Atomics.load(c, CONTROL.axis1 + 2), Atomics.load(c, CONTROL.axis1 + 3)],
-      buttons: new Set(CONTROLLER_BUTTONS.filter((_, i) => (Atomics.load(c, CONTROL.buttons) >> i) & 1)),
-    }),
+  const controller = () => ({
+    axes: [Atomics.load(c, CONTROL.axis1), Atomics.load(c, CONTROL.axis1 + 1), Atomics.load(c, CONTROL.axis1 + 2), Atomics.load(c, CONTROL.axis1 + 3)] as [number, number, number, number],
+    buttons: new Set<string>(CONTROLLER_BUTTONS.filter((_, i) => (Atomics.load(c, CONTROL.buttons) >> i) & 1)),
+  });
+  const bridge: V5Bridge = new V5Bridge(field, "red1", ports, {
+    controller,
+    // Record button (shared memory, since Python blocks this worker's message loop).
+    beforeStep: (steps) => {
+      const on = Atomics.load(c, CONTROL.record) === 1;
+      if (on && recorder === null) recorder = new Recorder(bridge, field, "red1", drivePorts, controller);
+      if (!on) finishRecording();
+      recorder?.onStep(steps);
+    },
     afterStep: (time_s) => {
       if (match !== null) {
         const before = match.phase;
@@ -105,6 +127,7 @@ async function run(code: string, mode: "free" | "match"): Promise<void> {
     return reason === REASON.stop ? "stop" : reason === REASON.periodEnd ? "period-end" : null;
   };
   const result = await py.run(code, bridge, { mode, takeInterrupt });
+  finishRecording();
   if (match !== null && match.phase !== "autonomous") {
     const score = scoreMatch(autoState ?? field.fieldState(), field.fieldState());
     final = { red: score.red, blue: score.blue, summary: score.bonus.reason };

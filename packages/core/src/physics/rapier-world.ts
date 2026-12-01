@@ -20,6 +20,8 @@ export type ColliderShape =
   | { readonly type: "sphere"; readonly radius_m: number }
   /** Cylinder whose axis is the body's local +Z (Rapier's own axis is Y; the adapter rotates it). */
   | { readonly type: "cylinder"; readonly radius_m: number; readonly halfHeight_m: number }
+  /** Flat ground: a square of side size_m through the body origin, outward normal local +Z (a flat heightfield). */
+  | { readonly type: "ground"; readonly size_m: number }
   /** Convex hull of points in the body frame (for shapes such as a Pin's two cones). */
   | { readonly type: "convexHull"; readonly points_m: readonly Vector3[] };
 
@@ -428,6 +430,13 @@ export class RapierPhysicsWorld {
       // Rapier cylinders run along local Y; a quarter turn about X puts the axis on +Z.
       return RAPIER.ColliderDesc.cylinder(spec.shape.halfHeight_m, spec.shape.radius_m).setRotation({ x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 });
     }
+    if (spec.shape.type === "ground") {
+      if (spec.motion !== "fixed") throw new RangeError("ground must be a fixed body");
+      assertPositive(spec.shape.size_m, "size_m");
+      // Rapier heightfields lie in local x–z with heights along +y; a quarter turn about x puts +y on +z.
+      return RAPIER.ColliderDesc.heightfield(1, 1, new Float32Array([0, 0, 0, 0]), { x: spec.shape.size_m, y: 1, z: spec.shape.size_m }, RAPIER.HeightFieldFlags.FIX_INTERNAL_EDGES)
+        .setRotation({ x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 });
+    }
     if (spec.shape.type === "convexHull") {
       if (spec.shape.points_m.length < 4) throw new RangeError("convexHull needs at least four points");
       spec.shape.points_m.forEach((p, i) => validateVector(p, `points_m[${i}]`));
@@ -460,6 +469,7 @@ export class RapierPhysicsWorld {
 const identityRotation = { x: 0, y: 0, z: 0, w: 1 };
 
 function boxInertia(mass_kg: number, shape: ColliderShape): Vector3 {
+  if (shape.type === "ground") throw new RangeError("ground has no inertia (it must be fixed)");
   if (shape.type === "convexHull") {
     const span = (axis: "x" | "y" | "z") => Math.max(...shape.points_m.map((p) => p[axis])) - Math.min(...shape.points_m.map((p) => p[axis]));
     const [x, y, z] = [span("x"), span("y"), span("z")];
