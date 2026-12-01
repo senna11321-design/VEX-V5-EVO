@@ -276,9 +276,15 @@
     together; the gamepad and the V5 Python Pneumatics API do not drive
     mechanisms yet.
   - One red robot only; no opponents or partner yet. Match Loads and Preloads
-    are not handed in yet. Skills scoring uses Head-to-Head rules.
-- **Robot Skills scoring** (RSC rules) is not implemented yet; Skills
-  matches run with the correct timing only.
+    are not handed in yet.
+- **Robot Skills** (RSC rules). Skills Matches score by RSC3 (all points to
+  the one Team; red and blue halves only in their own colour's Quadrant or
+  the Midfield; yellow Ownership by matching Toggle or a Robot in the
+  Midfield) and start with every Goal empty (RSC4). The floor objects are
+  the Head-to-Head layout without the Goal Pins, an approximation of
+  Figure RSC4-1, which is a drawing without coordinates. Skills Match Loads
+  (RSC4), the red/yellow Preload (RSC2), the GPS strip and Skills Stop Time
+  (RSC5) are not simulated yet.
 - **Q&A.** No official Q&A rulings are applied.
 
 ## Delta System (run comparison)

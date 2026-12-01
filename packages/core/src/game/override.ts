@@ -106,7 +106,8 @@ const containerKey = (c: Container) => ("goal" in c ? `goal:${c.goal}` : `cup:${
  * positioning (Robots in the Midfield and Midfield yellow Ownership) does not
  * count.
  */
-export function evaluateField(state: FieldState, period: "autonomous" | "final"): Evaluation {
+export function evaluateField(state: FieldState, period: "autonomous" | "final", rules: "headToHead" | "skills" = "headToHead"): Evaluation {
+  const skills = rules === "skills";
   const nestingsByPin = new Map<string, Nesting[]>();
   const halvesIn = new Map<string, number>();
   for (const n of state.nestings) {
@@ -178,6 +179,33 @@ export function evaluateField(state: FieldState, period: "autonomous" | "final")
       let owner: Alliance | null = colour === "yellow" ? null : colour;
       let ruleId = "SC3";
       let reason = `Visible ${colour} half of a Placed Pin.`;
+      // Quadrant ids start with the Quadrant's colour (red1, blue2); a null quadrant is the Midfield Goal.
+      const quadrantColour = quadrant === null ? null : (game.field.quadrants[quadrant].alliance as Alliance);
+      if (skills) {
+        // RSC3: one Team, every point to it (reported as red, the Skills Alliance Station).
+        ruleId = "RSC3";
+        if (colour !== "yellow") {
+          const allowed = quadrantColour === null || quadrantColour === colour;
+          owner = allowed ? "red" : null;
+          reason = allowed ? `Visible ${colour} half in ${quadrant === null ? "the Midfield Goal" : `a ${colour} Quadrant`}.` : `A ${colour} half scores only in a ${colour} Quadrant or the Midfield; this Goal is in Quadrant ${quadrant}.`;
+        } else if (quadrant !== null) {
+          const setting = state.toggles[quadrant];
+          owner = setting === quadrantColour ? "red" : null;
+          reason = owner === null ? `Quadrant ${quadrant} Toggle is ${setting}, not ${quadrantColour}, so the yellow half is not Owned.` : `Quadrant ${quadrant} Toggle matches its colour (${quadrantColour}).`;
+        } else {
+          owner = state.robots.some((robot) => robot.inMidfield) ? "red" : null;
+          reason = owner === null ? "No Robot ends in the Midfield, so Midfield yellow halves are not Owned." : "A Robot ends in the Midfield, so Midfield yellow halves are Owned.";
+        }
+        if (owner === null) {
+          explanations.push({ objectId: pin.id, half, status: "not-owned", points: 0, ruleId, reason });
+          continue;
+        }
+        const value = colour === "yellow" ? game.skills.yellowHalf : game.skills.allianceHalf;
+        total.red += value;
+        scoredHalves.push({ pin: pin.id, half, alliance: "red", goal: goal ?? "", quadrant });
+        explanations.push({ objectId: pin.id, half, status: "scored", alliance: "red", points: value, ruleId, reason });
+        continue;
+      }
       if (colour === "yellow") {
         ruleId = "SC5";
         if (quadrant !== null) {
@@ -204,8 +232,10 @@ export function evaluateField(state: FieldState, period: "autonomous" | "final")
   if (period === "final") {
     for (const robot of state.robots) {
       if (!robot.inMidfield) continue;
-      total[robot.alliance] += points.robotInMidfield;
-      explanations.push({ objectId: robot.id, status: "in-midfield", alliance: robot.alliance, points: points.robotInMidfield, ruleId: "SC6", reason: "Part of the Robot is inside the Midfield volume at the end of the Match." });
+      const alliance: Alliance = skills ? "red" : robot.alliance;
+      const value = skills ? game.skills.robotInMidfield : points.robotInMidfield;
+      total[alliance] += value;
+      explanations.push({ objectId: robot.id, status: "in-midfield", alliance, points: value, ruleId: skills ? "RSC3" : "SC6", reason: "Part of the Robot is inside the Midfield volume at the end of the Match." });
     }
   }
   return { red: total.red, blue: total.blue, scoredHalves, placedPins: [...placed], placedCups, explanations };
@@ -255,6 +285,17 @@ export interface MatchScore {
   readonly bonus: AutonomousResult;
   readonly awp: Readonly<Record<Alliance, boolean>>;
   readonly winner: Alliance | "tie";
+}
+
+/** A Robot Skills Match score (RSC3): the end-of-Match field only, all points to the one Team. */
+export interface SkillsScore {
+  readonly score: number;
+  readonly final: Evaluation;
+}
+
+export function scoreSkills(finalState: FieldState): SkillsScore {
+  const final = evaluateField(finalState, "final", "skills");
+  return { score: final.red, final };
 }
 
 /** Full Head-to-Head score: final field evaluation plus the Autonomous Bonus, and each Alliance's AWP. */

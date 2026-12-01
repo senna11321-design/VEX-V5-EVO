@@ -1054,5 +1054,19 @@
    "yellowPins": 1
   },
   "preloadsPerAlliance": 2
+ },
+ "skills": {
+  "source": "https://manuals.vex.com/v5/override/v2.1/skills/ (RSC2–RSC4)",
+  "allianceHalf": 5,
+  "yellowHalf": 10,
+  "robotInMidfield": 8,
+  "goalsStartEmpty": true,
+  "preload": "One red/yellow Pin (RSC2, SG5)",
+  "matchLoads": {
+   "redYellowPins": 3,
+   "blueYellowPins": 4,
+   "cups": 7
+  },
+  "note": "RSC3: every point goes to the one Team. A red half scores only in a red Quadrant Goal or the Midfield Goal, a blue half only in a blue Quadrant Goal or the Midfield Goal; a yellow half in a Quadrant Goal is Owned when that Quadrant's Toggle matches the Quadrant's colour, and in the Midfield Goal when a Robot ends in the Midfield. RSC4: all Goals start empty; the floor objects follow Figure RSC4-1, approximated here by the Head-to-Head floor layout (Appendix A) without the Goal Pins."
  }
 }

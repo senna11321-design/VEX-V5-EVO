@@ -210,3 +210,16 @@ describe("mechanisms move on the field", () => {
     field.dispose();
   }, 120_000);
 });
+
+describe("Robot Skills field (RSC4)", () => {
+  it("starts with every Goal empty: the Head-to-Head layout without its Goal Pins", async () => {
+    const skills = await OverrideFieldSim.create([{ id: "r", alliance: "red", spec }], { layout: "skills" });
+    const h2h = await OverrideFieldSim.create([{ id: "r", alliance: "red", spec }]);
+    const goalPins = overrideGame.startingLayout.objects.filter((o) => (o as { in?: string }).in?.startsWith("goal.")).length;
+    expect(goalPins).toBeGreaterThan(0);
+    expect(skills.snapshot().objects.length).toBe(h2h.snapshot().objects.length - goalPins);
+    expect(skills.snapshot().objects.some((o) => o.goal !== null)).toBe(false);
+    skills.dispose();
+    h2h.dispose();
+  });
+});
