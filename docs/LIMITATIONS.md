@@ -355,6 +355,23 @@
   Figure RSC4-1, which is a drawing without coordinates. Skills Match Loads
   (RSC4), the red/yellow Preload (RSC2), the GPS strip and Skills Stop Time
   (RSC5) are not simulated yet.
+- **Automatic referee** (play page, `FaultDetector`).
+  - Applied at once (certain from the simulation): SG7 crossing the
+    Autonomous Line in Autonomous (Major), SG9 stacking in an opposing
+    Alliance Goal (Major, each stack).
+  - Flagged for the referee to confirm or dismiss: SG2 and SG3 size (with
+    mechanisms as they are, checked every 0.25 s), SG6 Possession, SG9
+    contact with an opposing Alliance Goal, SG13 staying in an opposing Load
+    Zone past a moment (3 s), GG17 Holding past a 3-count (contact without
+    2 ft of separation or movement).
+  - Counted faults (applied or confirmed) feed SC7 and SC8. Disqualification
+    stays the Head Referee's call: Major faults are listed, not enforced.
+  - Not detected: SG10 (Placed objects cannot be removed in the simulation),
+    SG11 (Match Loads are not simulated), SG13's protected-robot contact and
+    Load Zone accumulation, intent ("Defensive" autonomous play, strategic
+    covering). Thresholds are stated interpretations in `override-sim.json`
+    "referee", not VEX values. Contact uses the robot's body box, not its
+    mechanisms.
 - **Q&A.** No official Q&A rulings are applied.
 
 ## Delta System (run comparison)

@@ -699,6 +699,12 @@ export class OverrideFieldSim {
     this.jointPositions.set(robot.id, positions);
   }
 
+  /** Object ids a robot is holding (the members of its held unit), for possession checks (SG6). */
+  heldObjects(robotId: string): readonly string[] {
+    const held = this.holding.get(robotId);
+    return held === undefined ? [] : [...(this.units.get(held)?.members ?? [])];
+  }
+
   /** Mechanism joint positions for a robot (rad or m from the stored pose). */
   jointState(robotId: string): Readonly<Record<string, number>> {
     return { ...(this.jointPositions.get(robotId) ?? {}) };
