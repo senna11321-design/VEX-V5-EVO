@@ -231,8 +231,10 @@
 - **Field positions.** Goal, Toggle, Loader and starting-object positions
   were transcribed by hand from the Appendix A drawings
   (`data/games/override-v2.1.json` records each source). The Midfield tape
-  width (0.76 in) is derived from the 34.05 in dimension. Load Zone size is
-  an APPROXIMATION measured from drawing pixels (about ±0.3 in).
+  width (0.76 in) is an APPROXIMATION in `game/layout.ts`, derived from the
+  34.05 in dimension. Load Zone size is an APPROXIMATION recorded in the
+  game data (measured from drawing pixels, about ±0.3 in); no code uses it
+  yet.
 - **Scoring input.** APPROXIMATION in `game/override.ts`: scoring works on
   nesting relations (which Pin Half is inside which Goal or Cup half) and
   Toggle settings already judged against SC4. Turning 3D poses into those
@@ -245,9 +247,18 @@
   `data/games/override-sim.json`:
   - A robot is one rigid box (its assembly bounds) that slides without
     friction; each wheel adds motor torque traction and sideways grip at its
-    contact point. Omni wheels grip sideways at 10 % (a stated guess).
+    contact point. Omni wheels resist sideways motion at 10 % of the friction
+    limit (a stated guess), separately from drive grip, because their rollers
+    turn. A solid tyre shares one friction limit between drive and sideways
+    grip (friction circle); when it slides, the force points against the
+    contact's slip. That is what lets a traction-wheel robot turn in place.
   - Motors use a straight-line torque–speed curve for the 18:1 (200 rpm)
     cartridge, derived from VEX's published 100 rpm stall torque.
+  - A loose Pin has its real double-cone shape (convex hull of the flange and
+    end circles), so a lying Pin rests tilted on its flange and one end and
+    rolls in a circle. Cups and stacked units are cylinders; a lying Cup rolls
+    straight, as its symmetric shape does. Rapier has no rolling resistance:
+    objects get angular damping (1/s, placeholder) instead.
   - Pins and Cups that sit together move as one rigid cylinder. A robot holds
     one at a hold point in front of it (no intake mechanism is simulated);
     releasing it over a Goal adds it to that Goal's stack and records the
@@ -260,6 +271,77 @@
 - **Robot Skills scoring** (RSC rules) is not implemented yet; Skills
   matches run with the correct timing only.
 - **Q&A.** No official Q&A rulings are applied.
+
+## Delta System (run comparison)
+
+- **Segments are defined by splits.** Phase boundaries become segments
+  through automatic `phase-*` splits. A run that skipped a split has no time for the segment after it,
+  so its time between the two neighbouring splits is not counted towards the
+  best segments; the frankensplit can then miss a faster combined segment.
+- **Incomplete runs** get no time Δ; they are compared by score at equal time
+  only.
+- **Capture on the play page.** Practice runs have no end condition, so they
+  are always saved incomplete and never ranked. Use a Driving Skills or
+  Head-to-Head match for ranked times. Only grab, release, stack and Toggle
+  actions come from the field, because there is no intake or flipper
+  mechanism in the field simulation yet. Drive start/stop and turn actions
+  are derived from the drive commands with fixed thresholds (APPROXIMATION in
+  `runs/recorder.ts`), so an analog stick held right at a threshold can log
+  repeated actions.
+  The code page does not capture runs yet. **Start match does not reset the
+  field**, so a run started without pressing Reset field first begins where
+  the last one ended; reset first for comparable runs. Run ids come from the browser
+  (`crypto.randomUUID`).
+- **Runs page.** The timeline shows two runs at a time (the baseline and one
+  chosen run). Export writes the comparison only; there is no import of runs
+  or comparisons yet. Runs are kept in this browser's storage only.
+- **Action matching** pairs the k-th occurrence of each `(action, target)`
+  pair; it does not detect reordered routines (a different first target
+  shifts every later match).
+
+## Coding (V5 Python, Step 5 parts C1–C2)
+
+- **Interpreter.** Programs run on CPython 3.14 (Pyodide); the V5 Brain runs
+  MicroPython. Code that works here may use features the Brain lacks.
+- **Timing.** APPROXIMATION in `code/v5-bridge.ts`: simulated time advances
+  only inside API calls (`wait`, motor, controller and screen calls). A loop
+  that never calls the API pauses the simulation; one that calls it without
+  `wait` advances one step every 200 calls. A real Brain time-slices threads.
+- **Motor control.** APPROXIMATION: velocity and position loops are a
+  feed-forward plus proportional controller with stated gains
+  (`override-sim.json` "program"), not VEX firmware. Drive motors use a
+  linear DC model (torque = stall × (command − speed/free speed)).
+  Mechanism motors have no simulated load (first-order lag).
+- **Not simulated yet.** AI Vision, Vision, Distance, Optical, Rotation,
+  GPS, Gyro, Pneumatics, SD card, VEXlink, partner controller; they raise a
+  clear `NotImplementedError`.
+- **Callbacks are cooperative.** APPROXIMATION in `apps/web/src/code/vex.py`:
+  Pyodide has one thread and no portable stack switching, so callbacks and
+  Event functions run to completion inside `wait()` and blocking commands
+  (every 10 ms of simulated time) instead of in their own threads. Edges are
+  recorded every 1/240 s step, so presses are not missed. A callback that never
+  returns blocks the program. `Thread` raises an error explaining this.
+- **Drivetrain.** `DriveTrain.turn_for` uses the encoders and the configured
+  track width (turning in place); `SmartDrive` turns use a proportional
+  heading loop with stated tuning (`override-sim.json` "program.smartTurn"),
+  not VEX firmware. `externalGearRatio` is taken as motor turns per wheel turn.
+- **Inertial Sensor.** APPROXIMATION in `code/v5-bridge.ts`: integrates the
+  robot's yaw rate with seeded placeholder bias, drift and noise
+  (`override-sim.json` "sensors.inertial"; `physics/sensors.ts`). The field is
+  flat, so pitch and roll read 0; acceleration and collision are not simulated.
+  Calibration waits 2 s and restarts heading and rotation at 0.
+- **Range Finder and Bumper.** APPROXIMATION in `game/field-sim.ts`
+  (`distanceAhead`): both sit on the robot's front; a flat 2D ray sees walls,
+  Goals and Loaders as their square collision boxes and loose Pins/Cups as
+  circles, all as if tall enough; other robots are not seen. Range (0.03–3.0 m)
+  and noise are placeholders. Out of range, `distance()` returns `None`.
+- **Potentiometer.** APPROXIMATION: reads the shaft angle of the motor chosen in
+  the Ports table, clamped to 0–250° (V2: 0–330°, from the reference page).
+- **Battery** reads a fixed 12.8 V and 100 %.
+- **Isolation.** Python needs a cross-origin-isolated page; on static
+  hosting a service worker provides it after one reload (ADR 0005). If the
+  browser blocks it, Python is unavailable on that browser.
+- **Hardware.** Exported programs are not verified on a real robot.
 
 ## Remaining platform and product work
 
