@@ -171,6 +171,10 @@ How reliable is `autonomous()`?
   4. drive with the controller;
   5. print on the Brain.
   - **Load this lesson's code** keeps your own program; **Restore my program** brings it back.
+  - While a lesson is loaded, runs use clear floor (the Goals stay) and start in
+    open floor at (1.5 m, 1.1 m) (`startPoses.lesson`). From the red start, a robot
+    turning in place after a short drive swings into the red Alliance Goal and
+    stalls, so lesson programs could not finish.
   - After each run the page checks the lesson's goal and says what happened.
   - Finished lessons get a ✓.
 - **Expert:** the **Physics** tab lists every editable simulation value with its unit, default and provenance ("placeholder" means not published by VEX). The values cover:

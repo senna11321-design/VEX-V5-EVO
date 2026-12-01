@@ -51,8 +51,12 @@ export interface BodySpec {
    * averages by default; "min" lets a frictionless chassis slide on any floor.
    */
   readonly frictionCombine?: "average" | "min" | "max" | "multiply";
-  /** Angular velocity damping, 1/s (Rapier: ω ← ω / (1 + dt·d)). Used as a rolling-resistance stand-in. */
+  /** Velocity damping in 1/s (Rapier's linear damping); 0 when omitted. */
+  readonly linearDamping_per_s?: number;
+  /** Angular velocity damping in 1/s; 0 when omitted. */
   readonly angularDamping_per_s?: number;
+  /** Continuous collision detection, for fast or thin bodies; off when omitted. */
+  readonly ccd?: boolean;
 }
 
 export interface JointSpec {
@@ -178,10 +182,15 @@ export class RapierPhysicsWorld {
       spec.position_m.z,
     );
     if (spec.rotation !== undefined) bodyDescription.setRotation(normalizeQuaternion(spec.rotation));
+    if (spec.linearDamping_per_s !== undefined) {
+      assertNonNegative(spec.linearDamping_per_s, "linearDamping_per_s");
+      bodyDescription.setLinearDamping(spec.linearDamping_per_s);
+    }
     if (spec.angularDamping_per_s !== undefined) {
       assertNonNegative(spec.angularDamping_per_s, "angularDamping_per_s");
       bodyDescription.setAngularDamping(spec.angularDamping_per_s);
     }
+    if (spec.ccd === true) bodyDescription.setCcdEnabled(true);
     const body = this.world.createRigidBody(bodyDescription);
     const collider = this.colliderDescription(spec);
     if (spec.motion === "dynamic") {

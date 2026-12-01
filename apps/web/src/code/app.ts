@@ -1,4 +1,4 @@
-import { CONTROLLER_BUTTONS, driveSpecFromAssembly, KEYBOARD_DEVICE, NOMINAL_START, tutorialProgram, type RunOutcome, mergeControls, readControls, type ControllerState, loadRobotAssembly, sampleRobot, THREE_WIRE_NAMES, THREE_WIRE_PORTS, type FieldSnapshot, type PortMap, type RobotAssembly, type RobotDriveSpec, type ScreenOp, type ThreeWireDevice, type ThreeWireMap, type ThreeWirePort, type RunRecord } from "@evo/core";
+import { CONTROLLER_BUTTONS, driveSpecFromAssembly, KEYBOARD_DEVICE, LESSON_START, NOMINAL_START, tutorialProgram, type RunOutcome, mergeControls, readControls, type ControllerState, loadRobotAssembly, sampleRobot, THREE_WIRE_NAMES, THREE_WIRE_PORTS, type FieldSnapshot, type PortMap, type RobotAssembly, type RobotDriveSpec, type ScreenOp, type ThreeWireDevice, type ThreeWireMap, type ThreeWirePort, type RunRecord } from "@evo/core";
 import type { PlatformServices } from "@evo/platform";
 import { BUILDER_AUTOSAVE_KEY } from "../builder/app.js";
 import { saveRun } from "../runs/store.js";
@@ -604,7 +604,7 @@ export async function mountCode(options: CodeOptions) {
         const state = $("#c-match-state");
         state.textContent = (state.textContent ?? "").replace(/^Running/, "Ended");
         const end = lastSnapshot?.robots[0];
-        if (end !== undefined) learn.runDone({ status: m.result.status, start: NOMINAL_START, end: { x_m: end.position_m.x, y_m: end.position_m.y, heading_rad: end.heading_rad }, maxTravel_mm: runTrack.maxTravel_mm, source: runTrack.source, screenText: runTrack.screenText } satisfies RunOutcome);
+        if (end !== undefined) learn.runDone({ status: m.result.status, start: runStart(), end: { x_m: end.position_m.x, y_m: end.position_m.y, heading_rad: end.heading_rad }, maxTravel_mm: runTrack.maxTravel_mm, source: runTrack.source, screenText: runTrack.screenText } satisfies RunOutcome);
         setRecording(false);
         $<HTMLButtonElement>("#c-stop").disabled = true;
         const r = m.result;
@@ -629,7 +629,7 @@ export async function mountCode(options: CodeOptions) {
     setStatus(mode === "match" ? "Match running: autonomous first." : "Running.");
     running = true;
     runTrack = { maxTravel_mm: 0, source: editor.get(), screenText: [] };
-    worker.postMessage({ type: "run", code: editor.get(), mode } satisfies ToWorker);
+    worker.postMessage({ type: "run", code: editor.get(), mode, ...(lessonLoaded ? { layout: "empty" as const, start: LESSON_START } : {}) } satisfies ToWorker);
   };
 
   let testing = false;
@@ -714,9 +714,12 @@ export async function mountCode(options: CodeOptions) {
   let runTrack: { maxTravel_mm: number; source: string; screenText: readonly string[] } = { maxTravel_mm: 0, source: "", screenText: [] };
   function trackRun(snapshot: FieldSnapshot, screen: readonly ScreenOp[]): void {
     const r = snapshot.robots[0];
-    if (r !== undefined) runTrack.maxTravel_mm = Math.max(runTrack.maxTravel_mm, Math.hypot(r.position_m.x - NOMINAL_START.x_m, r.position_m.y - NOMINAL_START.y_m) * 1000);
+    if (r !== undefined) runTrack.maxTravel_mm = Math.max(runTrack.maxTravel_mm, Math.hypot(r.position_m.x - runStart().x_m, r.position_m.y - runStart().y_m) * 1000);
     runTrack.screenText = screen.filter((o) => o.op === "text").map((o) => (o as { text: string }).text);
   }
+  /** While a lesson is loaded, runs use clear floor (Goals kept) and start in open floor: lessons are about code, not dodging. */
+  let lessonLoaded = false;
+  const runStart = () => (lessonLoaded ? LESSON_START : NOMINAL_START);
   const learn = await mountLearnPanel($("#c-learn"), platform, {
     load: (tutorial) => {
       void platform.storage.read(PROGRAM_BACKUP_KEY).then(async (backup) => {
@@ -724,6 +727,7 @@ export async function mountCode(options: CodeOptions) {
         if (backup === null) await platform.storage.write(PROGRAM_BACKUP_KEY, editor.get());
         setProgram(tutorialProgram(starterProgram(spec, assignment, sensors), tutorial));
         learn.setBackup(true);
+        lessonLoaded = true;
       });
     },
     restore: () => {
@@ -732,10 +736,12 @@ export async function mountCode(options: CodeOptions) {
         setProgram(backup);
         await platform.storage.remove(PROGRAM_BACKUP_KEY);
         learn.setBackup(false);
+        lessonLoaded = false;
       });
     },
   });
   learn.setBackup((await platform.storage.read(PROGRAM_BACKUP_KEY)) !== null);
+  lessonLoaded = (await platform.storage.read(PROGRAM_BACKUP_KEY)) !== null;
   const showPhysicsBadge = (overrides: Readonly<Record<string, number>>) => {
     const n = Object.keys(overrides).length;
     $("#c-physics-badge").hidden = n === 0;

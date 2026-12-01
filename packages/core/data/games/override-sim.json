@@ -20,7 +20,7 @@
       "status": "placeholder",
       "note": "Same synthetic values as data/physics-demo.json"
     },
-    "objectOnTile": 0.5,
+    "objectOnTile": 0.6,
     "objectStatus": "placeholder",
     "omniLateralScale": 0.1,
     "omniNote": "Roller wheels resist sideways slip far less than solid tyres (APPROXIMATION)."
@@ -46,11 +46,25 @@
       "status": "placeholder",
       "note": "Not published; measure"
     },
-    "restitution": 0.1,
-    "rollingDamping_per_s": 1.0,
-    "rollingNote": "APPROXIMATION: Rapier has no rolling resistance, so Pins and Cups get angular damping (1/s) as a stand-in for the foam tile's rolling resistance. Placeholder until a rolled Pin's stopping distance is measured.",
+    "restitution": 0.02,
     "startClearance_m": 0.002,
     "startClearanceNote": "Gap left between starting objects that the layout places touching (cross Pins around a Cup), so the solver does not start them in contact."
+  },
+  "damping": {
+    "object": {
+      "linear_per_s": 0.6,
+      "angular_per_s": 1.5
+    },
+    "robot": {
+      "linear_per_s": 0,
+      "angular_per_s": 0
+    },
+    "ccd": {
+      "objects": true,
+      "robots": true
+    },
+    "status": "tuned",
+    "note": "APPROXIMATION: damping stands in for rolling resistance, foam-tile compliance and air drag, which are not modelled. Values are tuned for a grounded feel (audit P3), not measured; tests in game-physics-feel.test.ts guard the behaviour. Robots get no damping: the wheel and motor model already brakes them, and robot damping (0.3 / 2.0 s⁻¹) made drive_for stop 54 mm short of 600 mm. Solver iterations stay at 8: 12 changed the chassis–floor contact enough that drive_for travelled 9 % short."
   },
   "manipulator": {
     "reach_m": 0.1,
@@ -73,7 +87,12 @@
       "y_m": 2.666,
       "heading_rad": 3.141592653589793
     },
-    "note": "Example poses touching nothing, on each Alliance's side of the Autonomous Line; not taken from SG1 drawings."
+    "note": "Example poses touching nothing, on each Alliance's side of the Autonomous Line; not taken from SG1 drawings. lesson: open floor for beginner lessons (runs on clear floor with the Goals kept). From the red pose a robot turning in place 0.3 m ahead sweeps into the red Alliance Goal at near (0.587 m, 1.185 m); from the lesson pose a 300 mm square clears every Goal while turning in place.",
+    "lesson": {
+      "x_m": 1.5,
+      "y_m": 1.1,
+      "heading_rad": 0
+    }
   },
   "program": {
     "velocityGain_per_rad_s": 0.05,
