@@ -260,7 +260,8 @@
       "type": "object",
       "required": [
         "red",
-        "blue"
+        "blue",
+        "lesson"
       ],
       "properties": {
         "red": {
@@ -286,6 +287,28 @@
           "additionalProperties": false
         },
         "blue": {
+          "type": "object",
+          "required": [
+            "x_m",
+            "y_m",
+            "heading_rad"
+          ],
+          "properties": {
+            "x_m": {
+              "type": "number",
+              "minimum": 0
+            },
+            "y_m": {
+              "type": "number",
+              "minimum": 0
+            },
+            "heading_rad": {
+              "type": "number"
+            }
+          },
+          "additionalProperties": false
+        },
+        "lesson": {
           "type": "object",
           "required": [
             "x_m",

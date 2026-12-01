@@ -339,6 +339,39 @@ describe("Code page", () => {
     handle.dispose();
   });
 
+  it("a run while a lesson is loaded uses clear floor and the lesson start; other runs use the match field", async () => {
+    const posted: { type: string; layout?: string; start?: unknown }[] = [];
+    const listeners: ((event: MessageEvent) => void)[] = [];
+    const fake = {
+      addEventListener: (_: string, listener: (event: MessageEvent) => void) => { listeners.push(listener); },
+      postMessage: (message: { type: string }) => { posted.push(message); if (message.type === "init") queueMicrotask(() => listeners.forEach((l) => l({ data: { type: "ready" } } as MessageEvent))); },
+      terminate: () => undefined,
+    } as unknown as Worker;
+    const isolated = Object.getOwnPropertyDescriptor(globalThis, "crossOriginIsolated");
+    Object.defineProperty(globalThis, "crossOriginIsolated", { value: true, configurable: true });
+    try {
+      const { LESSON_START } = await import("@evo/core");
+      document.body.innerHTML = `<main id="app"></main>`;
+      const root = document.querySelector<HTMLElement>("#app")!;
+      const handle = await mountCode({ root, platform: platform(new Map()), createWorker: () => fake });
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      root.querySelector<HTMLButtonElement>("#c-run")!.click();
+      expect(posted.filter((m) => m.type === "run").at(-1)).not.toHaveProperty("start");
+      listeners.forEach((l) => l({ data: { type: "done", result: { status: "finished" } } } as MessageEvent));
+      root.querySelector<HTMLButtonElement>("#c-tab-learn")!.click();
+      root.querySelector<HTMLButtonElement>('[data-lesson="square"]')!.click();
+      root.querySelector<HTMLButtonElement>("#c-lesson-load")!.click();
+      await new Promise((r) => setTimeout(r, 0));
+      await new Promise((r) => setTimeout(r, 0));
+      root.querySelector<HTMLButtonElement>("#c-run")!.click();
+      expect(posted.filter((m) => m.type === "run").at(-1)).toMatchObject({ layout: "empty", start: LESSON_START });
+      handle.dispose();
+    } finally {
+      if (isolated === undefined) delete (globalThis as { crossOriginIsolated?: boolean }).crossOriginIsolated;
+      else Object.defineProperty(globalThis, "crossOriginIsolated", isolated);
+    }
+  });
+
   it("saves the finished run through the StoragePort when Save run is pressed", async () => {
     const { RunRecorder } = await import("@evo/core");
     const { listRuns } = await import("../src/runs/store.js");

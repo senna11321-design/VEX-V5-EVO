@@ -11,6 +11,8 @@ import { nextRandom } from "../physics/sensors.js";
 export const MONTE_CARLO = sim.monteCarlo;
 /** The red robot's standard start pose: the unvaried trial starts here. */
 export const NOMINAL_START: Pose2 = sim.startPoses.red;
+/** Where beginner lessons start: open floor, so a lesson's square never turns into a Goal. */
+export const LESSON_START: Pose2 = sim.startPoses.lesson;
 
 export interface Pose2 {
   readonly x_m: number;
