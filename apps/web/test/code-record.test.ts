@@ -149,7 +149,7 @@ wait(0.5, SECONDS)
     const rec = recording();
     field.dispose();
     const steps = segmentSteps(rec, geometry.trackWidth_mm);
-    expect(steps.map((s) => s.kind)).toEqual(["drive", "turn", "drive"]);
+    expect(steps.map((s) => s.kind), JSON.stringify(steps)).toEqual(["drive", "turn", "drive"]);
     const [a, b, c] = steps as unknown as [{ distance_mm: number }, { angle_deg: number }, { distance_mm: number }];
     expect(Math.abs(a.distance_mm - 600)).toBeLessThanOrEqual(15);
     // The recorded turn includes the few degrees the robot coasts after turn_for stops its motors.
