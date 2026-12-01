@@ -15,13 +15,13 @@ function platform(): PlatformServices {
 }
 
 /** Mounts the field with a manual frame clock (no WebGL view in jsdom). */
-async function mount() {
+async function mount(createView?: Parameters<typeof mountPlay>[0]["createView"]) {
   document.body.innerHTML = `<main id="app"></main>`;
   const root = document.querySelector<HTMLElement>("#app")!;
   const frames: ((t: number) => void)[] = [];
   const services = platform();
   let runCount = 0;
-  const handle = await mountPlay({ root, platform: services, schedule: (cb) => frames.push(cb), newRunId: () => `run-${++runCount}`, now: () => "2026-11-30T12:00:00.000Z" });
+  const handle = await mountPlay({ root, platform: services, schedule: (cb) => frames.push(cb), createView, newRunId: () => `run-${++runCount}`, now: () => "2026-11-30T12:00:00.000Z" });
   let now = 0;
   /** Advances simulated wall time in 1/60 s frames. */
   const run = (seconds: number) => {
@@ -30,12 +30,49 @@ async function mount() {
       frames.shift()?.(now);
     }
   };
-  return { root, handle, run, services };
+  return { root, handle, run, services, frames };
 }
 
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 describe("Override field page", () => {
+  it("Reset field keeps the loop running and draws the full starting layout with the robot at its start pose", async () => {
+    const renders: { objects: number; robot: { x: number; y: number } }[] = [];
+    // The 3D view loads slowly (as WebGL setup does), so frames arrive while a reset is half done.
+    let views = 0;
+    const createView = async () => {
+      if (views++ > 0) for (let i = 0; i < 5; i += 1) await new Promise((resolve) => setTimeout(resolve, 0));
+      return view();
+    };
+    const view = () => ({
+      render: (snapshot: { objects: readonly unknown[]; robots: readonly { position_m: { x: number; y: number } }[] }) => renders.push({ objects: snapshot.objects.length, robot: snapshot.robots[0]!.position_m }),
+      dispose: () => undefined,
+    });
+    const { root, handle, run, frames } = await mount(createView as never);
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "w" }));
+    run(1);
+    window.dispatchEvent(new KeyboardEvent("keyup", { key: "w" }));
+    const errors: unknown[] = [];
+    const original = console.error;
+    console.error = (...args: unknown[]) => errors.push(args);
+    // Frames keep arriving while the new field loads (this used to throw in the run recorder and stop the loop).
+    root.querySelector<HTMLButtonElement>("#p-reset")!.click();
+    for (let i = 0; i < 40; i += 1) {
+      run(0.02);
+      await flush();
+    }
+    console.error = original;
+    expect(errors).toEqual([]);
+    expect(frames.length).toBeGreaterThan(0);
+    const last = renders.at(-1)!;
+    expect(last.objects).toBe(73);
+    // Red start pose (override-sim.json startPoses.red), not the field corner.
+    expect(last.robot.x).toBeCloseTo(0.35, 2);
+    expect(last.robot.y).toBeCloseTo(0.9, 2);
+    expect(root.querySelector("#p-status, [role=status]")?.textContent ?? "").not.toMatch(/Simulation error/);
+    handle.dispose();
+  });
+
   it("drives the robot forward while W is held", async () => {
     const { handle, run } = await mount();
     run(0.1);

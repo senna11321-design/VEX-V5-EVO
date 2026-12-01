@@ -192,6 +192,25 @@ const WALL_T = 0.05;
 /** Half-size of a Loader's collision box (as built in `build`). */
 const LOADER_HALF = 0.05;
 const LOADER_HALF_HEIGHT = 0.15;
+/** Half-thickness of the floor slab (its top face is z = 0). */
+const FLOOR_HALF_THICKNESS = 1;
+const PIN_END_RADIUS = el.pin.endDiameter_m / 2;
+/**
+ * A Pin is two cones joined at the centre flange (Appendix A), so lying on the tiles it rests on the flange
+ * and one end, tilted by this angle; that tilt is why a rolled Pin runs in a circle round its end.
+ */
+const PIN_REST_TILT = Math.atan((PIN_RADIUS - PIN_END_RADIUS) / (PIN_LENGTH / 2));
+/** Pin collision shape: the hull of the flange circle and the two end circles (axis +Z). */
+const PIN_HULL: readonly Vector3[] = (() => {
+  const points: Vector3[] = [];
+  const segments = 16;
+  for (let i = 0; i < segments; i++) {
+    const a = (2 * Math.PI * i) / segments;
+    const [c, s] = [Math.cos(a), Math.sin(a)];
+    points.push({ x: PIN_RADIUS * c, y: PIN_RADIUS * s, z: 0 }, { x: PIN_END_RADIUS * c, y: PIN_END_RADIUS * s, z: PIN_LENGTH / 2 }, { x: PIN_END_RADIUS * c, y: PIN_END_RADIUS * s, z: -PIN_LENGTH / 2 });
+  }
+  return points;
+})();
 
 /** Distance along a unit ray (dx, dy) from (ox, oy) to an axis-aligned square; 0 inside it, Infinity on a miss. */
 function rayBox(ox: number, oy: number, dx: number, dy: number, cx: number, cy: number, half: number): number {
@@ -246,6 +265,13 @@ const lyingRotation: Record<NonNullable<Unit["lying"]>, Quaternion> = {
 };
 const lyingOffset: Record<NonNullable<Unit["lying"]>, [number, number]> = { north: [0, 1], south: [0, -1], east: [1, 0], west: [-1, 0] };
 
+const multiply = (a: Quaternion, b: Quaternion): Quaternion => ({
+  w: a.w * b.w - a.x * b.x - a.y * b.y - a.z * b.z,
+  x: a.w * b.x + a.x * b.w + a.y * b.z - a.z * b.y,
+  y: a.w * b.y - a.x * b.z + a.y * b.w + a.z * b.x,
+  z: a.w * b.z + a.x * b.y - a.y * b.x + a.z * b.w,
+});
+
 export class OverrideFieldSim {
   private readonly objects = new Map<string, FieldObject>();
   private readonly units = new Map<string, Unit>();
@@ -274,7 +300,9 @@ export class OverrideFieldSim {
   private build(layout: "headToHead" | "empty"): void {
     const w = this.world;
     const fixed = (id: string, position_m: Vector3, halfExtents_m: Vector3) => w.createBody({ id, motion: "fixed", position_m, mass_kg: 0, shape: { type: "box", halfExtents_m }, frictionCoefficient: sim.friction.objectOnTile, restitutionCoefficient: 0 });
-    fixed("field.floor", { x: FIELD / 2, y: FIELD / 2, z: -0.05 }, { x: FIELD, y: FIELD, z: 0.05 });
+    // A thick floor slab: with a thin, wide box (7 m × 7 m × 0.1 m) Rapier's cylinder–box contact returned a
+    // bogus 3.4 m-deep contact for one starting Cup, which launched it and scattered the Pins around it.
+    fixed("field.floor", { x: FIELD / 2, y: FIELD / 2, z: -FLOOR_HALF_THICKNESS }, { x: FIELD / 2 + 0.5, y: FIELD / 2 + 0.5, z: FLOOR_HALF_THICKNESS });
     const h = game.field.wallHeight_m / 2;
     fixed("field.wall.left", { x: -WALL_T / 2, y: FIELD / 2, z: h }, { x: WALL_T / 2, y: FIELD / 2 + WALL_T, z: h });
     fixed("field.wall.right", { x: FIELD + WALL_T / 2, y: FIELD / 2, z: h }, { x: WALL_T / 2, y: FIELD / 2 + WALL_T, z: h });
@@ -354,18 +382,38 @@ export class OverrideFieldSim {
     this.units.set(unit.id, unit);
     const height = this.unitHeight(unit);
     const lying = unit.lying;
-    const offset = lying === null ? [0, 0] : lyingOffset[lying].map((v) => v * (CUP_RADIUS + PIN_LENGTH / 2));
-    const radius = Math.max(...unit.members.map((id) => (this.objects.get(id)!.kind === "pin" ? PIN_RADIUS : CUP_RADIUS)));
     const mass = unit.members.reduce((sum, id) => sum + (this.objects.get(id)!.kind === "pin" ? sim.objects.pin.mass_kg : sim.objects.cup.mass_kg), 0);
+    const loosePin = unit.members.length === 1 && this.objects.get(unit.members[0]!)!.kind === "pin";
+    let position: Vector3;
+    let rotation: Quaternion;
+    if (lying !== null) {
+      // Resting tilted on its flange and its outer end (the end the half-1 axis points to), so it starts
+      // at rest instead of tipping over; it reaches toward the Cup with the raised inner end.
+      const [dx, dy] = lyingOffset[lying];
+      const reach = (PIN_LENGTH / 2) * Math.cos(PIN_REST_TILT) + PIN_END_RADIUS * Math.sin(PIN_REST_TILT);
+      const offset = CUP_RADIUS + reach + sim.objects.startClearance_m;
+      // Tilt the lying axis down about the horizontal axis z × d.
+      const half = PIN_REST_TILT / 2;
+      const tilt: Quaternion = { x: -dy * Math.sin(half), y: dx * Math.sin(half), z: 0, w: Math.cos(half) };
+      position = { x: x + dx * offset, y: y + dy * offset, z: PIN_RADIUS * Math.cos(PIN_REST_TILT) };
+      rotation = multiply(tilt, lyingRotation[lying]);
+    } else {
+      position = { x, y, z: height / 2 };
+      rotation = UPRIGHT;
+    }
+    const radius = Math.max(...unit.members.map((id) => (this.objects.get(id)!.kind === "pin" ? PIN_RADIUS : CUP_RADIUS)));
     this.world.createBody({
       id: unit.id,
       motion: "dynamic",
-      position_m: { x: x + offset[0]!, y: y + offset[1]!, z: lying === null ? height / 2 : PIN_RADIUS },
-      rotation: lying === null ? UPRIGHT : lyingRotation[lying],
+      position_m: position,
+      rotation,
       mass_kg: mass,
-      shape: { type: "cylinder", radius_m: radius, halfHeight_m: lying === null ? height / 2 : PIN_LENGTH / 2 },
+      // A loose Pin has its real double-cone shape; Cups and stacked units stay cylinders (a lying Cup is
+      // symmetric about its waist, so it rolls straight like a cylinder).
+      shape: loosePin ? { type: "convexHull", points_m: PIN_HULL } : { type: "cylinder", radius_m: radius, halfHeight_m: height / 2 },
       frictionCoefficient: sim.friction.objectOnTile,
       restitutionCoefficient: sim.objects.restitution,
+      angularDamping_per_s: sim.objects.rollingDamping_per_s,
     });
   }
 
@@ -411,6 +459,9 @@ export class OverrideFieldSim {
         const vLat = vx * left.x + vy * left.y;
         const point = { x: state.position_m.x + rx, y: state.position_m.y + ry, z: state.position_m.z };
         let traction = 0;
+        // Surface speed the wheel's tread would have with no load: command × free speed for a powered wheel,
+        // the ground speed for a free-rolling one. Used for the slip direction once the tyre slides.
+        let treadSpeed = vLong;
         if (wheel.powered) {
           // Program motor commands are in motor terms (mounting decides robot direction); tank input is robot-forward.
           const own = wheel.motor === undefined ? undefined : input.motors?.[wheel.motor];
@@ -424,11 +475,35 @@ export class OverrideFieldSim {
           const torque = motor.stallTorque_Nm * (command - omegaWheel / motor.freeSpeed_rad_s);
           const model: WheelModel = { id: wheel.id, type: wheel.omni ? "omni" : "standard", radius_m: wheel.radius_m, tractionDirection: { x: 1, y: 0, z: 0 }, lateralFrictionScale: 1 };
           traction = computeWheelContact(model, { wheelAngularSpeed_rad_s: omegaWheel, groundSpeedAlongTraction_m_s: vLong, normalLoad_N: normal, requestedTraction_N: torque / wheel.radius_m, friction: sim.friction.wheelOnTile }).traction_N;
+          treadSpeed = command * motor.freeSpeed_rad_s * wheel.radius_m;
         }
         // Unpowered wheels roll freely (no traction force).
-        // Sideways grip: stop the contact's sideways slip within one step, up to the friction limit.
-        const lateralLimit = sim.friction.wheelOnTile.kineticCoefficient * normal * (wheel.omni ? sim.friction.omniLateralScale : 1);
-        const lateral = Math.max(-lateralLimit, Math.min(lateralLimit, (-shareMass * vLat) / dt));
+        // Sideways grip: stop the contact's sideways slip within one step, within the friction limit.
+        const limit = sim.friction.wheelOnTile.kineticCoefficient * normal;
+        let lateral = (-shareMass * vLat) / dt;
+        if (wheel.omni) {
+          // Omni rollers turn to let the wheel move sideways, so sideways resistance is a separate small drag,
+          // not a share of the tyre's grip (APPROXIMATION: a fixed fraction of the friction limit).
+          const rollerLimit = limit * sim.friction.omniLateralScale;
+          lateral = Math.max(-rollerLimit, Math.min(rollerLimit, lateral));
+        } else {
+          // A solid tyre has one friction budget (friction circle): drive and sideways grip share μ·N. Past it
+          // the tyre slides, and kinetic friction points against the contact's slip (tread speed minus ground
+          // speed along the wheel, ground speed across it). This is what lets a skid-steer robot on traction
+          // wheels turn in place: the spinning tyres scrub sideways instead of locking the chassis.
+          const usage = Math.hypot(traction, lateral) / limit;
+          if (usage > 1) {
+            const slipLong = treadSpeed - vLong;
+            const slip = Math.hypot(slipLong, vLat);
+            if (slip > 1e-6) {
+              traction = Math.sign(slipLong) * Math.min(Math.abs(traction), (limit * Math.abs(slipLong)) / slip);
+              lateral = (-limit * vLat) / slip;
+            } else {
+              traction /= usage;
+              lateral /= usage;
+            }
+          }
+        }
         this.world.applyBodyForceAtPoint(bodyId, { x: fwd.x * traction + left.x * lateral, y: fwd.y * traction + left.y * lateral, z: 0 }, point);
       }
       this.updateMotors(robot, input, dt);

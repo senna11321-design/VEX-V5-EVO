@@ -214,9 +214,18 @@
   `data/games/override-sim.json`:
   - A robot is one rigid box (its assembly bounds) that slides without
     friction; each wheel adds motor torque traction and sideways grip at its
-    contact point. Omni wheels grip sideways at 10 % (a stated guess).
+    contact point. Omni wheels resist sideways motion at 10 % of the friction
+    limit (a stated guess), separately from drive grip, because their rollers
+    turn. A solid tyre shares one friction limit between drive and sideways
+    grip (friction circle); when it slides, the force points against the
+    contact's slip. That is what lets a traction-wheel robot turn in place.
   - Motors use a straight-line torque–speed curve for the 18:1 (200 rpm)
     cartridge, derived from VEX's published 100 rpm stall torque.
+  - A loose Pin has its real double-cone shape (convex hull of the flange and
+    end circles), so a lying Pin rests tilted on its flange and one end and
+    rolls in a circle. Cups and stacked units are cylinders; a lying Cup rolls
+    straight, as its symmetric shape does. Rapier has no rolling resistance:
+    objects get angular damping (1/s, placeholder) instead.
   - Pins and Cups that sit together move as one rigid cylinder. A robot holds
     one at a hold point in front of it (no intake mechanism is simulated);
     releasing it over a Goal adds it to that Goal's stack and records the
