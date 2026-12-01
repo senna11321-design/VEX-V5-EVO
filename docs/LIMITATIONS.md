@@ -226,6 +226,20 @@
 - **3D view.** The view needs WebGL; without it, every action still works from
   the lists and inspector. Outline thickness may render as one pixel on some
   GPUs, so selection is also shown in the placed-parts list and the inspector.
+- **Drag-and-drop (audit P2).** Parts can be dragged from the library onto
+  the 3D view; pressing the part in the list (keyboard or a single tap) still
+  adds it above the robot. A dropped part is unrotated, and its hole nearest
+  its own origin snaps to the 0.5 in lattice through the robot's nearest
+  vertical hole. It rests on the highest box under its footprint (or on the
+  floor), so it can land on a tall part such as a motor or the license plate;
+  move it with the inspector or keys, then attach. The drag uses the browser's
+  HTML drag-and-drop, which mobile Safari and Chrome on touch screens do not
+  start from a list, so touch users add parts by tapping. Placed parts are not
+  dragged within the view yet; they move with the inspector or keys.
+- **Help tour (audit P2).** The builder, play and code pages each have a
+  short first-run tour, reopened with Help or the `?` key. It is dismissed
+  for good the first time it is closed, by any route, and the "seen" flag is
+  kept per browser through the storage port. There is no Part Lab tour yet.
 
 ## Step 4 game engine (Override)
 

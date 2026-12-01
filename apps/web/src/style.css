@@ -152,3 +152,15 @@ kbd{background:#2b313a;border:1px solid #47505c;border-radius:3px;padding:0 4px;
 .phys-row{display:grid;grid-template-columns:minmax(10em,1fr) 7.5em minmax(8em,auto);gap:8px;align-items:center;font-size:13px;margin:3px 0}.phys-row input{font:inherit;padding:3px 6px;border:1px solid var(--vr-line,#ccc);border-radius:4px}.phys-row input.phys-changed{border:2px solid #c98a00;background:#fff6dc}.phys-row input[aria-invalid=true]{border:2px solid #b3261e}.phys-note{color:var(--vr-muted,#555);font-size:12px}
 .vr-badge{font-size:12px;background:#fff6dc;border:1px solid #c98a00;color:#5a4200;border-radius:999px;padding:2px 8px}
 .vr-toolbar .vr-link{font-size:13px;border-radius:6px;padding:6px 12px;border:1px solid #7d7ac4;background:var(--vr-bar-2);color:#fff;text-decoration:none;display:inline-flex;align-items:center}.vr-toolbar .vr-link:hover{background:#4c49a8}
+/* Help tour (help/tour.ts): fixed colours so it reads the same on the dark builder/play pages and the light code page. */
+.tour-layer{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:16px;background:rgba(8,11,16,.6)}.tour-layer[hidden]{display:none}
+.tour{max-width:440px;width:100%;background:#1b222c;color:#e9edf3;border:1px solid #47505c;border-radius:10px;padding:18px 20px;box-shadow:0 12px 40px rgba(0,0,0,.45)}
+.tour-title{font-size:17px;margin:0 0 8px}.tour-title:focus{outline:none}.tour-title:focus-visible{outline:2px solid #ffd27a;outline-offset:3px}
+.tour-body{font-size:14px;line-height:1.55;margin:0 0 14px;color:#d5dce6}
+.tour-actions{display:flex;gap:8px;flex-wrap:wrap}.tour-actions button{font:inherit;font-size:13px;padding:6px 12px;border-radius:6px;border:1px solid #5b6675;background:#232b36;color:#e9edf3;cursor:pointer}.tour-actions button.primary{background:#97b5e7;border-color:#97b5e7;color:#101721;font-weight:600}.tour-actions button:disabled{opacity:.55;cursor:default}
+.tour :focus-visible{outline:2px solid #ffd27a;outline-offset:2px}
+.tour-note{font-size:12px;color:#b8c2cf;margin:12px 0 0}.tour kbd{background:#2b313a;border:1px solid #47505c;color:#e9edf3}
+.part-row[draggable=true]{cursor:grab}.part-row[draggable=true]:active{cursor:grabbing}
+/* Three-column builder (wider than 1100px): the long part lists scroll inside their columns so the 3D view keeps the window height and stays a usable drop target. */
+@media (min-width:1101px){.builder-layout{grid-template-rows:minmax(0,1fr)}.builder-layout>*{min-height:0}.builder-library,.builder-inspector{overflow:auto}}
+.help-button{margin-left:auto}

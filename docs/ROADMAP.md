@@ -322,6 +322,29 @@ See [`LIMITATIONS.md`](./LIMITATIONS.md):
    the Bumper and Range Finder sit where they are mounted, replacing the Ports
    table defaults.
 
+## Audit P2 record (UI)
+
+- **Builder drag-and-drop:** drag a part from the library onto the 3D view.
+  A green ring shows the hole it will land on. It drops unrotated, with one
+  of its holes on the robot's 0.5 in hole lattice, resting on the part below
+  it. It is one undoable edit, and the part is then selected so the keys act
+  on it. Pressing the part still adds it above the robot (the keyboard path,
+  WCAG 2.2 §2.5.7).
+- **First-run help tour** on the builder, play and code pages: a modal
+  dialog that keeps focus inside, closes with Escape, and is reopened with
+  Help or `?`. It is remembered through `StoragePort`
+  (`evo.help.tour.<page>.v1`).
+- **Builder modules:** `app.ts` (701 lines) is split into `layout.ts`,
+  `panels.ts`, `commands.ts` (pure edits), `drop.ts`, `keyboard.ts`,
+  `autosave.ts` and `html.ts`, with no behaviour change. `app.ts` now holds
+  view state and event wiring.
+- **Layout fix:** on windows wider than 1100 px, the long part lists scroll
+  inside their columns, so the 3D view fits the window instead of growing to
+  the lists' height.
+- **Not done:** the audit's Part Lab drag, Part Lab tour, Help panel of
+  shortcuts, hole-pair rings and interference tint while dragging, and
+  dragging placed parts within the view.
+
 ## Step 4 progress record
 
 ### Summary
