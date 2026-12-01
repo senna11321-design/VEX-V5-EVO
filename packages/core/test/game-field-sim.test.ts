@@ -77,3 +77,90 @@ describe("playable field (Step 4b)", () => {
     inside.dispose();
   });
 });
+
+describe("field physics realism", () => {
+  const turn = (field: OverrideFieldSim, id: string, steps: number, input: RobotInput) => {
+    let prev = field.snapshot().robots[0]!.heading_rad;
+    let total = 0;
+    const start = field.snapshot().robots[0]!.position_m;
+    for (let i = 0; i < steps; i += 1) {
+      field.step({ [id]: input });
+      const h = field.snapshot().robots[0]!.heading_rad;
+      let d = h - prev;
+      if (d > Math.PI) d -= 2 * Math.PI;
+      if (d < -Math.PI) d += 2 * Math.PI;
+      total += d;
+      prev = h;
+    }
+    const end = field.snapshot().robots[0]!.position_m;
+    return { turned: total, moved: Math.hypot(end.x - start.x, end.y - start.y) };
+  };
+  const clear = { x_m: 1.5, y_m: 1.1, heading_rad: 0 };
+
+  it("the starting layout is at rest: no Pin or Cup is launched by the solver (thin-floor contact bug)", async () => {
+    const field = await OverrideFieldSim.create([{ id: "r", alliance: "red", spec }]);
+    const start = new Map(field.snapshot().objects.map((o) => [o.id, o.position_m]));
+    for (let i = 0; i < 480; i += 1) field.step({});
+    for (const o of field.snapshot().objects) {
+      const p = start.get(o.id)!;
+      // Lying cross Pins settle by at most a few millimetres onto their flange polygon; before the fix one flew 0.39 m.
+      expect(Math.hypot(o.position_m.x - p.x, o.position_m.y - p.y, o.position_m.z - p.z), o.id).toBeLessThan(0.02);
+    }
+    expect(field.atRest()).toBe(true);
+    field.dispose();
+  });
+
+  it("a lying Pin rests tilted on its flange and one end, and rolls in a circle round that end", async () => {
+    const field = await OverrideFieldSim.create([{ id: "r", alliance: "red", spec }]);
+    const id = "pin.cross.46.66.93.75.east";
+    const pose = () => field.snapshot().objects.find((o) => o.id === id)!;
+    const q = pose().rotation;
+    // Pin axis (+Z) in world: its downward slope is atan((flange r − end r) / half length).
+    const axisZ = 1 - 2 * (q.x * q.x + q.y * q.y);
+    const tilt = Math.asin(-axisZ);
+    const expected = Math.atan((overrideGame.elements.pin.flangeDiameter_m - overrideGame.elements.pin.endDiameter_m) / overrideGame.elements.pin.length_m);
+    expect(tilt).toBeCloseTo(expected, 2);
+    expect(expected * (180 / Math.PI)).toBeCloseTo(15.1, 0);
+    // Spin it about its own axis: a cylinder would roll straight; the double cone turns.
+    const world = (field as unknown as { world: { bodies: Map<string, { setAngvel(v: object, wake: boolean): void }> } }).world;
+    const ax = { x: 2 * (q.x * q.z + q.w * q.y), y: 2 * (q.y * q.z - q.w * q.x), z: axisZ };
+    world.bodies.get(`unit.${id}`)!.setAngvel({ x: ax.x * 25, y: ax.y * 25, z: ax.z * 25 }, true);
+    const path: { x: number; y: number }[] = [];
+    for (let i = 0; i < 720; i += 1) {
+      field.step({});
+      if (i % 30 === 0) path.push(pose().position_m);
+    }
+    const heading = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.atan2(b.y - a.y, b.x - a.x);
+    const first = heading(path[0]!, path[2]!);
+    const later = heading(path[3]!, path[6]!);
+    let change = Math.abs(later - first);
+    if (change > Math.PI) change = 2 * Math.PI - change;
+    // A cylinder keeps its direction (change ≈ 0); the double cone curves by tens of degrees.
+    expect(change).toBeGreaterThan(0.5);
+    // Rolling resistance stops it: it is at rest well within 3 s.
+    expect(field.atRest()).toBe(true);
+    field.dispose();
+  });
+
+  it("a skid-steer robot on traction wheels turns in place (shared tyre friction), and stops when released", async () => {
+    const traction = { ...spec, wheels: spec.wheels.map((w) => ({ ...w, omni: false })) };
+    const field = await OverrideFieldSim.create([{ id: "r", alliance: "red", spec: traction, start: clear }], { layout: "empty" });
+    const spin = turn(field, "r", 480, { ...idle, left: -1, right: 1 });
+    // Before: lateral grip on top of full drive grip locked the chassis (0.37 rad in 2 s).
+    expect(spin.turned).toBeGreaterThan(5);
+    expect(spin.moved).toBeLessThan(0.03);
+    const coast = turn(field, "r", 240, idle);
+    expect(Math.abs(coast.turned)).toBeLessThan(0.5);
+    field.dispose();
+  });
+
+  it("omni wheels still turn in place near their free speed without sliding", async () => {
+    const field = await OverrideFieldSim.create([{ id: "r", alliance: "red", spec, start: clear }], { layout: "empty" });
+    const spin = turn(field, "r", 480, { ...idle, left: -1, right: 1 });
+    // Free spin: ω = v_free / (track / 2) = 1.064 m/s / 0.111 m ≈ 9.6 rad/s; 2 s gives up to ~19 rad.
+    expect(spin.turned).toBeGreaterThan(12);
+    // The centre of mass is not over the wheel centre, so it wobbles a few centimetres.
+    expect(spin.moved).toBeLessThan(0.05);
+    field.dispose();
+  });
+});
