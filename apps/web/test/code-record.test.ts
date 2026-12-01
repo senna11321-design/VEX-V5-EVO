@@ -35,7 +35,9 @@ beforeAll(async () => {
 const idle: ControllerState = { axes: [0, 0, 0, 0], buttons: new Set() };
 
 async function setup(options: { controller?: (t: number) => ControllerState; record?: boolean; stopAt_s?: number } = {}) {
-  const field = await OverrideFieldSim.create([{ id: "r", alliance: "red", spec }], { layout: "empty" });
+  // Clear floor: from the default red start, turning in place after 0.6 m sweeps the chassis corner into the
+  // red Alliance Goal at (1.185, 0.587) m, and whether it touches depends on millimetres of drift.
+  const field = await OverrideFieldSim.create([{ id: "r", alliance: "red", spec, start: { x_m: 1.5, y_m: 1.1, heading_rad: 0 } }], { layout: "empty" });
   let pending: InterruptReason | null = null;
   let now = 0;
   const controller = () => options.controller?.(now) ?? idle;
@@ -150,7 +152,8 @@ wait(0.5, SECONDS)
     expect(steps.map((s) => s.kind)).toEqual(["drive", "turn", "drive"]);
     const [a, b, c] = steps as unknown as [{ distance_mm: number }, { angle_deg: number }, { distance_mm: number }];
     expect(Math.abs(a.distance_mm - 600)).toBeLessThanOrEqual(15);
-    expect(Math.abs(b.angle_deg - 90)).toBeLessThanOrEqual(3);
+    // The recorded turn includes the few degrees the robot coasts after turn_for stops its motors.
+    expect(Math.abs(b.angle_deg - 90)).toBeLessThanOrEqual(6);
     expect(Math.abs(c.distance_mm - 300)).toBeLessThanOrEqual(15);
     const code = readableSteps(rec, { trackWidth_mm: geometry.trackWidth_mm });
     expect(code.split("\n").filter((l) => /drivetrain\./.test(l)).map((l) => l.trim().replace(/\d+/g, "N"))).toEqual([

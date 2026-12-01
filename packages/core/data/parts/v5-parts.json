@@ -284,6 +284,223 @@
       }
     },
     {
+      "id": "kit.1x2x1x15-aluminum-c-channels",
+      "name": "1x2x1x15 Aluminum C-Channel",
+      "family": "channel",
+      "material": "aluminum",
+      "v5Legal": true,
+      "electronic": false,
+      "cuttable": true,
+      "profileHoles": [
+        1,
+        2,
+        1
+      ],
+      "lengthHoles": 15,
+      "thickness_m": {
+        "value": 0.0016256,
+        "status": "published",
+        "source": "https://www.vexrobotics.com/v5-structure.html",
+        "note": "Aluminum products 0.064 in (1.6 mm), 5052-H32"
+      },
+      "mass_kg": {
+        "value": 0.030520286610000003,
+        "status": "derived",
+        "source": "https://www.vexrobotics.com/v5-structure.html",
+        "note": "Scaled by length from 1x2x1x35 Aluminum C-Channel (276-2289) 0.157 lb"
+      },
+      "geometryNote": "Outer profile is nominal: hole count x 0.5 in pitch (VEX size naming); sheet thickness published."
+    },
+    {
+      "id": "kit.1x2x1x25-aluminum-c-channels",
+      "name": "1x2x1x25 Aluminum C-Channel",
+      "family": "channel",
+      "material": "aluminum",
+      "v5Legal": true,
+      "electronic": false,
+      "cuttable": true,
+      "profileHoles": [
+        1,
+        2,
+        1
+      ],
+      "lengthHoles": 25,
+      "thickness_m": {
+        "value": 0.0016256,
+        "status": "published",
+        "source": "https://www.vexrobotics.com/v5-structure.html",
+        "note": "Aluminum products 0.064 in (1.6 mm), 5052-H32"
+      },
+      "mass_kg": {
+        "value": 0.05261671492000001,
+        "status": "published",
+        "source": "https://www.vexrobotics.com/v5-structure.html",
+        "note": "1x2x1x25 Aluminum C-Channel (276-2288): 0.116 lb"
+      },
+      "geometryNote": "Outer profile is nominal: hole count x 0.5 in pitch (VEX size naming); sheet thickness published."
+    },
+    {
+      "id": "kit.1x2x1x35-aluminum-c-channels",
+      "name": "1x2x1x35 Aluminum C-Channel",
+      "family": "channel",
+      "material": "aluminum",
+      "v5Legal": true,
+      "electronic": false,
+      "cuttable": true,
+      "profileHoles": [
+        1,
+        2,
+        1
+      ],
+      "lengthHoles": 35,
+      "thickness_m": {
+        "value": 0.0016256,
+        "status": "published",
+        "source": "https://www.vexrobotics.com/v5-structure.html",
+        "note": "Aluminum products 0.064 in (1.6 mm), 5052-H32"
+      },
+      "mass_kg": {
+        "value": 0.07121400209,
+        "status": "published",
+        "source": "https://www.vexrobotics.com/v5-structure.html",
+        "note": "1x2x1x35 Aluminum C-Channel (276-2289): 0.157 lb"
+      },
+      "geometryNote": "Outer profile is nominal: hole count x 0.5 in pitch (VEX size naming); sheet thickness published."
+    },
+    {
+      "id": "kit.1x3x1x35-aluminum-c-channels",
+      "name": "1x3x1x35 Aluminum C-Channel",
+      "family": "channel",
+      "material": "aluminum",
+      "v5Legal": true,
+      "electronic": false,
+      "cuttable": true,
+      "profileHoles": [
+        1,
+        3,
+        1
+      ],
+      "lengthHoles": 35,
+      "thickness_m": {
+        "value": 0.0016256,
+        "status": "published",
+        "source": "https://www.vexrobotics.com/v5-structure.html",
+        "note": "Aluminum products 0.064 in (1.6 mm), 5052-H32"
+      },
+      "mass_kg": {
+        "value": 0.10659420695,
+        "status": "published",
+        "source": "https://www.vexrobotics.com/v5-structure.html",
+        "note": "1x3x1x35 Aluminum C-Channel (276-4359): 0.235 lb"
+      },
+      "geometryNote": "Outer profile is nominal: hole count x 0.5 in pitch (VEX size naming); sheet thickness published."
+    },
+    {
+      "id": "kit.2x2x2x20-aluminum-u-channels",
+      "name": "2x2x2x20 Aluminum U-Channel",
+      "family": "channel",
+      "material": "aluminum",
+      "v5Legal": true,
+      "electronic": false,
+      "cuttable": true,
+      "profileHoles": [
+        2,
+        2,
+        2
+      ],
+      "lengthHoles": 20,
+      "thickness_m": {
+        "value": 0.0016256,
+        "status": "published",
+        "source": "https://www.vexrobotics.com/v5-structure.html",
+        "note": "Aluminum products 0.064 in (1.6 mm), 5052-H32"
+      },
+      "mass_kg": {
+        "value": 0.0680388555,
+        "status": "published",
+        "source": "https://www.vexrobotics.com/v5-structure.html",
+        "note": "2x2x2x20 Aluminum U-Channel (276-7285): 0.15 lb"
+      },
+      "geometryNote": "Outer profile is nominal: hole count x 0.5 in pitch (VEX size naming); sheet thickness published."
+    },
+    {
+      "id": "kit.2x2x25-aluminum-angles",
+      "name": "2x2x25 Aluminum Angle",
+      "family": "angle",
+      "material": "aluminum",
+      "v5Legal": true,
+      "electronic": false,
+      "cuttable": true,
+      "profileHoles": [
+        2,
+        2
+      ],
+      "lengthHoles": 25,
+      "thickness_m": {
+        "value": 0.0016256,
+        "status": "published",
+        "source": "https://www.vexrobotics.com/v5-structure.html",
+        "note": "Aluminum products 0.064 in (1.6 mm), 5052-H32"
+      },
+      "mass_kg": {
+        "value": 0.0498951607,
+        "status": "derived",
+        "source": "https://www.vexrobotics.com/v5-structure.html",
+        "note": "Scaled by length from 2x2x35 Aluminum Angle (276-2304) 0.154 lb"
+      },
+      "geometryNote": "Nominal legs: hole count x 0.5 in pitch."
+    },
+    {
+      "id": "kit.1x1x35-aluminum-angles",
+      "name": "1x1x35 Aluminum Angle",
+      "family": "angle",
+      "material": "aluminum",
+      "v5Legal": true,
+      "electronic": false,
+      "cuttable": true,
+      "profileHoles": [
+        1,
+        1
+      ],
+      "lengthHoles": 35,
+      "thickness_m": {
+        "value": 0.0016256,
+        "status": "published",
+        "source": "https://www.vexrobotics.com/v5-structure.html",
+        "note": "Aluminum products 0.064 in (1.6 mm), 5052-H32"
+      },
+      "mass_kg": {
+        "value": 0.045359237000000004,
+        "status": "published",
+        "source": "https://www.vexrobotics.com/v5-structure.html",
+        "note": "1x1x35 Aluminum Angle (276-6484): 0.1 lb"
+      },
+      "geometryNote": "Nominal legs: hole count x 0.5 in pitch."
+    },
+    {
+      "id": "kit.5x25-aluminum-plates",
+      "name": "5x25 Aluminum Plate",
+      "family": "plate",
+      "material": "aluminum",
+      "v5Legal": true,
+      "electronic": false,
+      "cuttable": true,
+      "widthHoles": 5,
+      "lengthHoles": 25,
+      "thickness_m": {
+        "value": 0.0016256,
+        "status": "published",
+        "source": "https://www.vexrobotics.com/v5-structure.html",
+        "note": "Aluminum products 0.064 in (1.6 mm), 5052-H32"
+      },
+      "mass_kg": {
+        "value": 0.06622448602,
+        "status": "published",
+        "source": "https://www.vexrobotics.com/v5-structure.html",
+        "note": "5x25 Aluminum Plate (276-2311): 0.146 lb"
+      }
+    },
+    {
       "id": "kit.1-2in-standoffs",
       "name": "0.5 in #8-32 Standoff",
       "family": "standoff",
@@ -379,6 +596,31 @@
       },
       "mass_kg": {
         "value": 0.006,
+        "status": "placeholder",
+        "note": "Not published; placeholder 2 g per inch, replace with a scale measurement"
+      }
+    },
+    {
+      "id": "kit.3-4in-standoffs",
+      "name": "3/4 in #8-32 Standoff",
+      "family": "standoff",
+      "material": "steel",
+      "v5Legal": true,
+      "electronic": false,
+      "cuttable": false,
+      "length_m": {
+        "value": 0.01905,
+        "status": "derived",
+        "note": "Nominal length from the kit contents part name",
+        "source": "https://www.vexrobotics.com/v5-competition-super-kit.html#attr-vex_kit_contents"
+      },
+      "width_m": {
+        "value": 0.00635,
+        "status": "placeholder",
+        "note": "Standoff across-flats width not published on the product pages checked; replace with a caliper measurement"
+      },
+      "mass_kg": {
+        "value": 0.0015,
         "status": "placeholder",
         "note": "Not published; placeholder 2 g per inch, replace with a scale measurement"
       }
@@ -1355,6 +1597,25 @@
       }
     },
     {
+      "id": "kit.no8-32-nylock-nuts",
+      "name": "#8-32 Nylock Nut",
+      "family": "nut",
+      "material": "steel",
+      "v5Legal": true,
+      "electronic": false,
+      "cuttable": false,
+      "thickness_m": {
+        "value": 0.0048,
+        "status": "placeholder",
+        "note": "Nylock nut height not published; measure"
+      },
+      "mass_kg": {
+        "value": 0.0009,
+        "status": "placeholder",
+        "note": "Not published; measure"
+      }
+    },
+    {
       "id": "kit.v5-claw-assembly",
       "name": "V5 Claw Assembly",
       "family": "claw",
@@ -1411,6 +1672,223 @@
         "value": 0.02,
         "status": "placeholder",
         "note": "Not published; placeholder 20 g, measure"
+      }
+    },
+    {
+      "id": "pneu.cylinder-25mm",
+      "name": "25mm Stroke Pneumatic Cylinder",
+      "family": "pneumatic",
+      "material": "mixed",
+      "v5Legal": true,
+      "electronic": false,
+      "cuttable": false,
+      "size_m": [
+        {
+          "value": 0.112,
+          "status": "published",
+          "source": "https://www.vexrobotics.com/276-8750.html#attr-vex_product_specs",
+          "note": "112 mm compressed (137 mm extended)"
+        },
+        {
+          "value": 0.016,
+          "status": "placeholder",
+          "note": "Cylinder body diameter not published; placeholder 16 mm, measure"
+        },
+        {
+          "value": 0.016,
+          "status": "placeholder",
+          "note": "Cylinder body diameter not published; placeholder 16 mm, measure"
+        }
+      ],
+      "mass_kg": {
+        "value": 0.033,
+        "status": "published",
+        "source": "https://www.vexrobotics.com/276-8750.html#attr-vex_product_specs",
+        "note": "33 g"
+      },
+      "mountHoles": {
+        "status": "placeholder",
+        "note": "Mount positions not published; one threaded mount on the bottom face at the first 0.5 in grid point. Replace with measured positions."
+      }
+    },
+    {
+      "id": "pneu.cylinder-50mm",
+      "name": "50mm Stroke Pneumatic Cylinder",
+      "family": "pneumatic",
+      "material": "mixed",
+      "v5Legal": true,
+      "electronic": false,
+      "cuttable": false,
+      "size_m": [
+        {
+          "value": 0.137,
+          "status": "published",
+          "source": "https://www.vexrobotics.com/276-8750.html#attr-vex_product_specs",
+          "note": "137 mm compressed (187 mm extended)"
+        },
+        {
+          "value": 0.016,
+          "status": "placeholder",
+          "note": "Cylinder body diameter not published; placeholder 16 mm, measure"
+        },
+        {
+          "value": 0.016,
+          "status": "placeholder",
+          "note": "Cylinder body diameter not published; placeholder 16 mm, measure"
+        }
+      ],
+      "mass_kg": {
+        "value": 0.039,
+        "status": "published",
+        "source": "https://www.vexrobotics.com/276-8750.html#attr-vex_product_specs",
+        "note": "39 g"
+      },
+      "mountHoles": {
+        "status": "placeholder",
+        "note": "Mount positions not published; one threaded mount on the bottom face at the first 0.5 in grid point. Replace with measured positions."
+      }
+    },
+    {
+      "id": "pneu.cylinder-75mm",
+      "name": "75mm Stroke Pneumatic Cylinder",
+      "family": "pneumatic",
+      "material": "mixed",
+      "v5Legal": true,
+      "electronic": false,
+      "cuttable": false,
+      "size_m": [
+        {
+          "value": 0.162,
+          "status": "published",
+          "source": "https://www.vexrobotics.com/276-8750.html#attr-vex_product_specs",
+          "note": "162 mm compressed (237 mm extended)"
+        },
+        {
+          "value": 0.016,
+          "status": "placeholder",
+          "note": "Cylinder body diameter not published; placeholder 16 mm, measure"
+        },
+        {
+          "value": 0.016,
+          "status": "placeholder",
+          "note": "Cylinder body diameter not published; placeholder 16 mm, measure"
+        }
+      ],
+      "mass_kg": {
+        "value": 0.045,
+        "status": "published",
+        "source": "https://www.vexrobotics.com/276-8750.html#attr-vex_product_specs",
+        "note": "45 g"
+      },
+      "mountHoles": {
+        "status": "placeholder",
+        "note": "Mount positions not published; one threaded mount on the bottom face at the first 0.5 in grid point. Replace with measured positions."
+      }
+    },
+    {
+      "id": "pneu.air-tank-200ml",
+      "name": "Air Tank 200mL",
+      "family": "pneumatic",
+      "material": "mixed",
+      "v5Legal": true,
+      "electronic": false,
+      "cuttable": false,
+      "size_m": [
+        {
+          "value": 0.14,
+          "status": "placeholder",
+          "note": "Tank envelope not published; placeholder 140 mm long, measure"
+        },
+        {
+          "value": 0.045,
+          "status": "placeholder",
+          "note": "placeholder 45 mm, measure"
+        },
+        {
+          "value": 0.045,
+          "status": "placeholder",
+          "note": "placeholder 45 mm, measure"
+        }
+      ],
+      "mass_kg": {
+        "value": 0.315,
+        "status": "published",
+        "source": "https://www.vexrobotics.com/276-8750.html#attr-vex_product_specs",
+        "note": "Air Tank: 315 g (0.694 lb)"
+      },
+      "mountHoles": {
+        "status": "placeholder",
+        "note": "One threaded mount on the bottom face; replace with measured positions."
+      }
+    },
+    {
+      "id": "pneu.pressure-gauge",
+      "name": "Air Pressure Gauge",
+      "family": "pneumatic",
+      "material": "mixed",
+      "v5Legal": true,
+      "electronic": false,
+      "cuttable": false,
+      "size_m": [
+        {
+          "value": 0.04,
+          "status": "placeholder",
+          "note": "Gauge size not published; placeholder, measure"
+        },
+        {
+          "value": 0.04,
+          "status": "placeholder",
+          "note": "placeholder, measure"
+        },
+        {
+          "value": 0.02,
+          "status": "placeholder",
+          "note": "placeholder, measure"
+        }
+      ],
+      "mass_kg": {
+        "value": 0.02,
+        "status": "placeholder",
+        "note": "Not published; placeholder 20 g, measure"
+      },
+      "mountHoles": {
+        "status": "placeholder",
+        "note": "One threaded mount on the bottom face; replace with measured positions."
+      }
+    },
+    {
+      "id": "pneu.double-acting-solenoid",
+      "name": "Double Acting Solenoid",
+      "family": "pneumatic",
+      "material": "mixed",
+      "v5Legal": true,
+      "electronic": true,
+      "cuttable": false,
+      "size_m": [
+        {
+          "value": 0.04,
+          "status": "placeholder",
+          "note": "Solenoid size not published; placeholder, measure"
+        },
+        {
+          "value": 0.02,
+          "status": "placeholder",
+          "note": "placeholder, measure"
+        },
+        {
+          "value": 0.03,
+          "status": "placeholder",
+          "note": "placeholder, measure"
+        }
+      ],
+      "mass_kg": {
+        "value": 0.02,
+        "status": "placeholder",
+        "note": "Not published; placeholder 20 g, measure"
+      },
+      "mountHoles": {
+        "status": "placeholder",
+        "note": "One threaded mount on the bottom face; replace with measured positions."
       }
     }
   ]

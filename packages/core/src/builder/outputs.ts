@@ -2,7 +2,7 @@ import defaults from "../../data/builder-defaults.json";
 import type { PartGeometryBackend, TriangleMesh } from "../modeler/types.js";
 import type { Vector3 } from "../physics/types.js";
 import { placeAssembly, type PlacedInstance, type RobotAssembly } from "./assembly.js";
-import { boundsOf, findPart, kitContents, type Box } from "./library.js";
+import { boundsOf, findPart, kitFor, kitQuantity, type Box } from "./library.js";
 
 export interface BomRow {
   readonly partId: string;
@@ -40,9 +40,9 @@ export function billOfMaterials(assembly: RobotAssembly, backend?: PartGeometryB
   for (const [key, row] of rows) kitUse.set(key.split("@")[0]!, (kitUse.get(key.split("@")[0]!) ?? 0) + row.quantity);
   return [...rows].map(([partId, row]) => {
     const base = partId.split("@")[0]!;
-    const kit = kitContents.items.find((item) => item.partId === base);
-    const status: BomRow["status"] = row.custom ? "custom" : kit === undefined ? "not-in-kit" : kitUse.get(base)! > kit.quantity ? "over-kit" : "ok";
-    return { partId, name: row.name, quantity: row.quantity, kitQuantity: kit?.quantity ?? null, status, unitMass_kg: row.unitMass_kg, massStatus: row.massStatus };
+    const inKit = kitQuantity(kitFor(assembly), base);
+    const status: BomRow["status"] = row.custom ? "custom" : inKit === 0 ? "not-in-kit" : kitUse.get(base)! > inKit ? "over-kit" : "ok";
+    return { partId, name: row.name, quantity: row.quantity, kitQuantity: inKit === 0 ? null : inKit, status, unitMass_kg: row.unitMass_kg, massStatus: row.massStatus };
   }).sort((a, b) => a.name.localeCompare(b.name));
 }
 

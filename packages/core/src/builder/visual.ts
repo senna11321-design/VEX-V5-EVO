@@ -247,7 +247,7 @@ function electronics(part: PartDefinition): VisualExtrusion[] {
   // A thin detail just proud of the top face (+Z).
   const topDetail = (shape: VisualPoint[], material: VisualMaterial): VisualExtrusion => ({ shape, holes: [], depth: d, origin: v3(0, 0, sz - d / 2), u: X, v: Y, material });
   // The claw has no label: its placeholder envelope is drawn as a plain block until it is measured and modelled.
-  if (part.family === "claw") return out;
+  if (part.family === "claw" || part.family === "pneumatic") return out;
   if (part.family === "brain") {
     const m = e.screenMarginFraction * Math.min(sx, sy);
     out.push(topDetail(roundedRect(m, m, sx - m, sy - m, e.cornerRadius_m / 2), "screen"));
@@ -296,6 +296,7 @@ export function visualPart(part: PartDefinition, cutToHoles?: number): VisualMod
     case "radio":
     case "motor":
     case "claw":
+    case "pneumatic":
     case "licensePlate":
       return { key, extrusions: electronics(part) };
     case "screw":

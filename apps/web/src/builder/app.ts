@@ -1,4 +1,7 @@
 import {
+  addArmPreset,
+  addOnKits,
+  armPresets,
   assemblyMass,
   builderDefaults,
   assemblyMesh,
@@ -13,23 +16,32 @@ import {
   findPart,
   findShaftCandidates,
   holePitch_m,
-  kitContents,
+  instantiateMechanism,
+  kitFor,
+  kitQuantity,
+  kits,
   loadPartDocument,
   loadRobotAssembly,
   partLibrary,
   placeAssembly,
+  quickBuild,
+  quickBuildPresets,
+  removeMechanism,
   sampleRobot,
   stepExportSupport,
   tippingEstimate,
   type AssemblyInstance,
   type AttachCandidate,
   type CheckReport,
+  type MechanismKind,
+  type QuickBuildConfig,
   type PartGeometryBackend,
   type QuarterTurns,
   type RobotAssembly,
 } from "@evo/core";
 import { fileText, textBytes, type PlatformServices } from "@evo/platform";
 import { History } from "./history.js";
+import { mechanismPanelHtml, quickBuildHtml, readMechanismForm, readQuickBuildForm } from "./mechanism-ui.js";
 import type { BuilderViewport, ViewportFactory } from "./viewport.js";
 
 export const BUILDER_AUTOSAVE_KEY = "evo.builder.autosave.v1";
@@ -50,7 +62,8 @@ export interface BuilderHandle {
   flushAutosave(): Promise<void>;
 }
 
-type Panel = "check" | "bom" | "outputs";
+type Panel = "check" | "bom" | "outputs" | "mechanisms";
+const PANELS: readonly Panel[] = ["check", "bom", "outputs", "mechanisms"];
 
 export async function mountBuilder(options: BuilderOptions): Promise<BuilderHandle> {
   const { root, platform, backend } = options;
@@ -63,6 +76,7 @@ export async function mountBuilder(options: BuilderOptions): Promise<BuilderHand
   let saveTimer: ReturnType<typeof setTimeout> | undefined;
   let pendingSave: Promise<void> = Promise.resolve();
   let viewport: BuilderViewport | null = null;
+  let mechanismKind: MechanismKind = "basic-arm";
   /** Joint positions shown in the 3D view only; not part of the robot file or undo history. */
   let jointPreview: Record<string, number> = {};
 
@@ -77,13 +91,16 @@ export async function mountBuilder(options: BuilderOptions): Promise<BuilderHand
       <button type="button" id="b-redo" aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z">Redo</button>
       <button type="button" id="b-new">New</button>
       <button type="button" id="b-sample">Load sample</button>
+      <button type="button" id="b-quickbuild" aria-expanded="false" aria-controls="b-qb">Quick Build</button>
       <button type="button" id="b-open">Open</button>
       <button type="button" id="b-save">Save</button>
       <button type="button" id="b-detail" aria-pressed="true" title="Switch between detailed part models and the simple boxes the checks use">Detailed parts</button>
+      <label class="mode-label">Kit <select id="b-kit">${kits.map((kit) => `<option value="${esc(kit.sku)}">${esc(kit.name.replace(/^VEX /, ""))} (${esc(kit.sku)})</option>`).join("")}</select></label>
       <label class="mode-label">Rules <select id="b-mode"><option value="competition">V5RC competition</option><option value="practice">Practice (rules as warnings)</option></select></label>
     </div>
     <span id="b-save-status" role="status">Saved locally</span>
   </header>
+  <section id="b-qb" class="quickbuild" hidden aria-labelledby="b-qb-title">${quickBuildHtml()}</section>
   <div class="builder-layout">
     <nav class="builder-library" aria-label="Part library">
       <h2>Parts</h2>
@@ -98,6 +115,7 @@ export async function mountBuilder(options: BuilderOptions): Promise<BuilderHand
         <button type="button" role="tab" id="tab-check" data-panel="check">Checks</button>
         <button type="button" role="tab" id="tab-bom" data-panel="bom">Bill of materials</button>
         <button type="button" role="tab" id="tab-outputs" data-panel="outputs">Mass, tipping, outputs</button>
+        <button type="button" role="tab" id="tab-mechanisms" data-panel="mechanisms">Mechanisms</button>
       </div>
       <section id="b-panel" role="tabpanel" class="builder-panel"></section>
     </section>
@@ -180,6 +198,7 @@ export async function mountBuilder(options: BuilderOptions): Promise<BuilderHand
     const current = design();
     $<HTMLInputElement>("#robot-name").value = current.name;
     $<HTMLSelectElement>("#b-mode").value = current.mode;
+    $<HTMLSelectElement>("#b-kit").value = current.kit;
     $<HTMLButtonElement>("#b-undo").disabled = !history.canUndo;
     $<HTMLButtonElement>("#b-redo").disabled = !history.canRedo;
     renderLibrary();
@@ -220,10 +239,13 @@ export async function mountBuilder(options: BuilderOptions): Promise<BuilderHand
     const counts = new Map<string, number>();
     design().instances.forEach((instance) => counts.set(instance.partId, (counts.get(instance.partId) ?? 0) + 1));
     const rows = partLibrary.filter((part) => part.family !== "screw" && part.family !== "nut" && part.name.toLowerCase().includes(filter.toLowerCase()));
+    const robotKit = kitFor(design());
     $<HTMLElement>("#b-parts").innerHTML = rows.map((part) => {
-      const kit = kitContents.items.find((item) => item.partId === part.id)?.quantity;
+      const inKit = kitQuantity(robotKit, part.id);
+      const kit = inKit === 0 ? undefined : inKit;
       const used = counts.get(part.id) ?? 0;
-      const left = kit === undefined ? "not in kit" : `${Math.max(kit - used, 0)} of ${kit} left`;
+      const addOn = kit === undefined ? addOnKits.find((entry) => kitQuantity(entry, part.id) > 0) : undefined;
+      const left = kit !== undefined ? `${Math.max(kit - used, 0)} of ${kit} left` : addOn !== undefined ? `add-on kit ${addOn.sku}: ${Math.max(kitQuantity(addOn, part.id) - used, 0)} of ${kitQuantity(addOn, part.id)} left` : "not in kit";
       return `<li><button type="button" class="part-row" data-action="add-part" data-part="${esc(part.id)}"><span>${esc(part.name)}</span><small>${left}</small></button></li>`;
     }).join("");
   }
@@ -266,7 +288,7 @@ export async function mountBuilder(options: BuilderOptions): Promise<BuilderHand
   }
 
   function renderPanel(): void {
-    for (const name of ["check", "bom", "outputs"] as const) {
+    for (const name of PANELS) {
       const tab = $<HTMLButtonElement>(`#tab-${name}`);
       tab.setAttribute("aria-selected", String(panel === name));
       tab.tabIndex = panel === name ? 0 : -1;
@@ -274,7 +296,9 @@ export async function mountBuilder(options: BuilderOptions): Promise<BuilderHand
     }
     const el = $<HTMLElement>("#b-panel");
     el.setAttribute("aria-labelledby", `tab-${panel}`);
-    if (panel === "check") {
+    if (panel === "mechanisms") {
+      el.innerHTML = mechanismPanelHtml(design(), selected, mechanismKind);
+    } else if (panel === "check") {
       const label = { error: "✕ Error", warning: "! Warning", info: "ℹ Note" } as const;
       el.innerHTML = `<p class="summary-line"><b>${report.buildable ? "✓ Buildable" : "✕ Not buildable"}</b> · <b>${report.legal ? "✓ Rule checks pass" : "✕ Breaks rules"}</b> · ${esc(report.manual)}</p>
         <ol class="issue-list" aria-label="Check results">${report.issues.map((issue, index) => `<li class="issue ${issue.severity}"><button type="button" data-action="focus-issue" data-index="${index}"><b>${label[issue.severity]} · ${esc(issue.source)}</b> ${esc(issue.message)}<br/><span class="fix">Fix: ${esc(issue.fix)}</span></button>${issue.url === undefined ? "" : ` <a href="${esc(issue.url)}" target="_blank" rel="noreferrer">Rule ${esc(issue.source)} in the manual</a>`}</li>`).join("") || "<li>No issues.</li>"}</ol>`;
@@ -285,7 +309,7 @@ export async function mountBuilder(options: BuilderOptions): Promise<BuilderHand
       } catch (error) {
         rows = `<tr><td colspan="5">${esc(error instanceof Error ? error.message : "BOM unavailable")}</td></tr>`;
       }
-      el.innerHTML = `<table class="bom"><caption>Bill of materials against ${esc(kitContents.name)} (${esc(kitContents.sku)})</caption><thead><tr><th scope="col">Part</th><th scope="col">Used</th><th scope="col">In kit</th><th scope="col">Status</th><th scope="col">Unit mass</th></tr></thead><tbody>${rows}</tbody></table><button type="button" class="button secondary" data-action="export-bom">Export BOM (CSV)</button>`;
+      el.innerHTML = `<table class="bom"><caption>Bill of materials against ${esc(kitFor(design()).name)} (${esc(kitFor(design()).sku)})</caption><thead><tr><th scope="col">Part</th><th scope="col">Used</th><th scope="col">In kit</th><th scope="col">Status</th><th scope="col">Unit mass</th></tr></thead><tbody>${rows}</tbody></table><button type="button" class="button secondary" data-action="export-bom">Export BOM (CSV)</button>`;
     } else {
       let summary: string;
       try {
@@ -405,6 +429,29 @@ export async function mountBuilder(options: BuilderOptions): Promise<BuilderHand
         }
         return;
       }
+      case "remove-mechanism": {
+        const id = data.id!;
+        const label = design().mechanisms.find((mechanism) => mechanism.id === id)?.label ?? id;
+        apply(removeMechanism(design(), id), `Removed ${label} and its parts.`);
+        return;
+      }
+      case "arm-preset": {
+        const preset = armPresets.find((entry) => entry.id === data.id);
+        if (preset === undefined) return;
+        const result = addArmPreset(design(), preset.id);
+        const skipped = result.skipped.map((entry) => `${entry.label} left out: ${entry.why}`).join(" ");
+        if (result.added.length === 0) {
+          announce(`${preset.name} could not be added. ${skipped}`);
+          return;
+        }
+        apply(result.assembly, `Added ${result.added.join(", ")}.${skipped === "" ? "" : ` ${skipped}`}`);
+        return;
+      }
+      case "qb-preset": {
+        const preset = quickBuildPresets.find((entry) => entry.id === data.id);
+        if (preset !== undefined) runQuickBuild(preset.config, preset.name);
+        return;
+      }
       case "export-bom": void save(`${slug(design().name)}-bom.csv`, "text/csv", textBytes(bomCsv(billOfMaterials(design(), backend))), "BOM exported."); return;
       case "export-drawing": void save(`${slug(design().name)}-drawing.svg`, "image/svg+xml", textBytes(dimensionedDrawingSvg(design(), undefined, backend)), "Drawing exported."); return;
       case "export-stl": void save(`${slug(design().name)}.stl`, "model/stl", exportBinaryStl(assemblyMesh(design(), undefined, backend)), "Assembly STL exported (millimetres)."); return;
@@ -414,6 +461,13 @@ export async function mountBuilder(options: BuilderOptions): Promise<BuilderHand
       case "b-redo": if (history.redo()) afterChange("Redone."); return;
       case "b-new": apply(emptyAssembly(), "Started a new robot."); return;
       case "b-sample": apply(sampleRobot(), "Loaded the sample drive base."); return;
+      case "b-quickbuild": {
+        const section = $<HTMLElement>("#b-qb");
+        section.hidden = !section.hidden;
+        target.setAttribute("aria-expanded", String(!section.hidden));
+        if (!section.hidden) section.querySelector<HTMLElement>("button")?.focus();
+        return;
+      }
       case "b-save": void save(`${slug(design().name)}.evorobot.json`, "application/vnd.evo.robot+json", textBytes(JSON.stringify(design(), null, 2)), "Robot file saved."); return;
       case "b-open": void openRobot(); return;
       case "b-add-custom": void addCustom(); return;
@@ -430,7 +484,18 @@ export async function mountBuilder(options: BuilderOptions): Promise<BuilderHand
   root.addEventListener("change", (event) => {
     const input = event.target as HTMLInputElement | HTMLSelectElement;
     if (input.id === "robot-name" && input.value.trim()) apply({ ...design(), name: input.value.trim() }, "Robot renamed.");
+    if (input.id === "b-kit") {
+      const kit = kits.find((entry) => entry.sku === input.value)!;
+      apply({ ...design(), kit: kit.sku as RobotAssembly["kit"] }, `Kit: ${kit.name} (${kit.sku}). Part counts and kit checks now use this kit.`);
+      return;
+    }
     if (input.id === "b-mode") apply({ ...design(), mode: input.value as RobotAssembly["mode"] }, `Rules mode: ${input.value}.`);
+    if (input.id === "b-mech-kind") {
+      mechanismKind = input.value as MechanismKind;
+      renderPanel();
+      $<HTMLElement>("#b-mech-kind").focus();
+      return;
+    }
     if (selected === null) return;
     switch (input.dataset.edit) {
       case "position": {
@@ -447,6 +512,44 @@ export async function mountBuilder(options: BuilderOptions): Promise<BuilderHand
         const full = findPart(design().instances.find((instance) => instance.id === selected)!.partId)?.lengthHoles;
         updateInstance(selected, (instance) => ({ ...instance, cutToHoles: holes === full ? undefined : holes }), `Cut to ${holes} holes.`);
         return;
+      }
+    }
+  });
+
+  /** Builds a Quick Build robot as one undoable edit, and says what it adjusted or why it could not build. */
+  function runQuickBuild(config: QuickBuildConfig, name: string): void {
+    const status = $<HTMLElement>("#b-qb-status");
+    const result = quickBuild(config);
+    if (result.status === "unsupported") {
+      status.textContent = `${name} cannot be built yet: ${result.reasons.join(" ")}`;
+      return;
+    }
+    selected = null;
+    const notes = result.adjustments.map((adjustment) => `${adjustment.what} ${adjustment.why}`).join(" ");
+    if (apply({ ...result.assembly, name }, `Built ${name}.${notes === "" ? "" : ` ${notes}`}`)) {
+      status.textContent = `Built ${name}. ${result.report.buildable && result.report.legal ? "It passes the build and rule checks." : "See the Checks tab for what still needs fixing."}${notes === "" ? "" : ` ${notes}`}`;
+    }
+  }
+
+  root.addEventListener("submit", (event) => {
+    const form = event.target as HTMLFormElement;
+    event.preventDefault();
+    if (form.id === "b-qb-form") {
+      runQuickBuild(readQuickBuildForm(form, design().kit), "Quick Build robot");
+      return;
+    }
+    if (form.id === "b-mech-form" && selected !== null) {
+      const mount = form.querySelector<HTMLSelectElement>("#b-mech-mount");
+      if (mount === null) return;
+      const prefix = mechanismKind.split("-")[0]!;
+      let index = 1;
+      const used = new Set([...design().mechanisms.map((mechanism) => mechanism.id), ...design().instances.map((instance) => instance.id)]);
+      while (used.has(`${prefix}-${index}`)) index += 1;
+      try {
+        const next = instantiateMechanism(design(), { id: `${prefix}-${index}`, kind: mechanismKind, params: readMechanismForm(form), mount: { instance: selected, hole: mount.value } });
+        apply(next, `Added ${prefix}-${index} on ${selected}:${mount.value}.`);
+      } catch (error) {
+        alertError(error instanceof Error ? error.message : "That mechanism could not be added.");
       }
     }
   });
@@ -479,8 +582,7 @@ export async function mountBuilder(options: BuilderOptions): Promise<BuilderHand
       return;
     }
     if (target.getAttribute("role") === "tab" && (event.key === "ArrowRight" || event.key === "ArrowLeft")) {
-      const order: Panel[] = ["check", "bom", "outputs"];
-      panel = order[(order.indexOf(panel) + (event.key === "ArrowRight" ? 1 : 2)) % 3]!;
+      panel = PANELS[(PANELS.indexOf(panel) + (event.key === "ArrowRight" ? 1 : PANELS.length - 1)) % PANELS.length]!;
       renderPanel();
       $<HTMLElement>(`#tab-${panel}`).focus();
       return;

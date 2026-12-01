@@ -165,9 +165,43 @@
   - lead screw, turntables, sensors
   - the 2x2x14x20 angle
   - cables
+  - in the competition kits: high-strength shafts, bearings and spacers,
+    7/8 in and longer screws, setscrews, shaft collars and the 36:1 cartridge
+- **Competition kits (276-7130, 276-7140).**
+  - Line items are mapped to the 276-7120 part ids when the page names the
+    same part differently: "v2" high-strength gears, "anti-static" wheels,
+    shafts named by pitch, nylon spacers. If VEX changed the part as well as
+    the name, the geometry here is the older part's.
+  - The 276-7140 page lists the battery as "11 00mAh"; it is read as 1100 mAh.
+  - The Super Kit has #64 rubber bands and no #32 bands. Elastic mechanisms
+    are modelled with #32 bands only, so they show a kit error on that kit.
+  - Quick Build only builds with the 276-7120 kit: its chassis needs the
+    15x30 base plate, which the competition kits do not include. An
+    aluminum C-channel chassis is not built yet.
+  - Nylock nut height is a placeholder (4.8 mm) until it is measured.
+- **Pneumatics (276-8750).**
+  - Cylinder lengths, bore, pressure, force, masses of the cylinders and tank,
+    and cycles per tank are published. Cylinder body diameter, tank, gauge and
+    solenoid sizes, gauge and solenoid masses, and mount positions are
+    placeholders until measured.
+  - Parts can be placed and are checked against R25 (at most two tanks, at
+    least one tank) and R26 (gauge present). R25's 100 psi limit and "air only
+    drives pneumatic devices" are not geometric, so the builder does not check
+    them; R26's "readable without moving parts" is not checked.
+  - Tubing, fittings and the regulator are not placed or routed.
+  - The pneumatic arm is a cylinder lying on a plate that pushes a paddle
+    (a 1x25 bar cut to 5 holes, screwed to the rod end) out by its stroke: a
+    linear joint, checked over its travel like other joints. The tank, gauge
+    and solenoid go on the first free plate holes. The rod-end position is a
+    placeholder. On the field the cylinder extends over a placeholder stroke
+    time (0.2 s, not published).
+- **Arm presets.** Each preset adds its mechanisms at the first mount spot
+  that fits. On the Quick Build 15x30 chassis the front only has room for the
+  arm and one more tower, so "Basic arm with flippers" adds the arm and the
+  rear flipper and reports the front flipper as left out.
 - **Rule coverage.**
   - Rules checked automatically: R3, SG2, SG3, R4, R6, R10, R11 (power and
-    subsystem tags), R12, R16, R18, R22, R24, R28.
+    subsystem tags), R12, R16, R18, R22, R24, R25 (air tank count), R26, R28.
   - R7 and the R11 rule that drive motors only power the base are manual
     inspection items.
   - R16 relies on the library's `v5Legal` flag; the official V5 Legal Parts
@@ -214,9 +248,18 @@
   `data/games/override-sim.json`:
   - A robot is one rigid box (its assembly bounds) that slides without
     friction; each wheel adds motor torque traction and sideways grip at its
-    contact point. Omni wheels grip sideways at 10 % (a stated guess).
+    contact point. Omni wheels resist sideways motion at 10 % of the friction
+    limit (a stated guess), separately from drive grip, because their rollers
+    turn. A solid tyre shares one friction limit between drive and sideways
+    grip (friction circle); when it slides, the force points against the
+    contact's slip. That is what lets a traction-wheel robot turn in place.
   - Motors use a straight-line torque–speed curve for the 18:1 (200 rpm)
     cartridge, derived from VEX's published 100 rpm stall torque.
+  - A loose Pin has its real double-cone shape (convex hull of the flange and
+    end circles), so a lying Pin rests tilted on its flange and one end and
+    rolls in a circle. Cups and stacked units are cylinders; a lying Cup rolls
+    straight, as its symmetric shape does. Rapier has no rolling resistance:
+    objects get angular damping (1/s, placeholder) instead.
   - Pins and Cups that sit together move as one rigid cylinder. A robot holds
     one at a hold point in front of it (no intake mechanism is simulated);
     releasing it over a Goal adds it to that Goal's stack and records the
@@ -224,6 +267,14 @@
   - Toggles flip to the Alliance of a robot that runs its mechanism next to
     them; there is no Toggle hinge physics.
   - Pin and Cup masses, wheel–tile and object–tile friction are placeholders.
+  - Mechanisms move on the field: a motor-driven joint (arm, lift, flipper)
+    turns at the motor's unloaded speed and stops hard at its limits; a
+    pneumatic arm extends or retracts over its stroke time. APPROXIMATION:
+    arms carry no load (no gravity or inertia on the arm), and moving parts
+    do not touch Pins, Cups or Goals yet (the robot collides as one box; grab
+    and release still use the hold point). R/F drive every arm motor
+    together; the gamepad and the V5 Python Pneumatics API do not drive
+    mechanisms yet.
   - One red robot only; no opponents or partner yet. Match Loads and Preloads
     are not handed in yet. Skills scoring uses Head-to-Head rules.
 - **Robot Skills scoring** (RSC rules) is not implemented yet; Skills

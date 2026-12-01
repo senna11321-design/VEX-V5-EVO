@@ -1,0 +1,569 @@
+{
+  "schemaVersion": 1,
+  "id": "vex.vex-v5-competition-super-kit.276-7140",
+  "name": "VEX V5 Competition Super Kit",
+  "sku": "276-7140",
+  "source": "https://www.vexrobotics.com/v5-competition-super-kit.html#attr-vex_kit_contents",
+  "retrieved": "2026-12-01",
+  "note": "Line items transcribed from the official Kit Contents list. Part ids are EVO identifiers; a line maps to a 276-7120 part id when it is the same part (renamed lines such as 'v2' gears, anti-static wheels and pitch-named shafts are listed under the same id). Geometry and mass live in data/parts.",
+  "items": [
+    {
+      "partId": "kit.v5-robot-brain",
+      "name": "V5 Robot Brain",
+      "quantity": 1,
+      "category": "Electronics"
+    },
+    {
+      "partId": "kit.v5-controller",
+      "name": "V5 Controller",
+      "quantity": 1,
+      "category": "Electronics"
+    },
+    {
+      "partId": "kit.v5-robot-radio",
+      "name": "V5 Robot Radio",
+      "quantity": 1,
+      "category": "Electronics"
+    },
+    {
+      "partId": "kit.v5-robot-battery-li-ion-1100mah",
+      "name": "V5 Robot Battery Li-Ion 1100mAh",
+      "quantity": 1,
+      "category": "Electronics"
+    },
+    {
+      "partId": "kit.v5-robot-battery-cable",
+      "name": "V5 Robot Battery Cable",
+      "quantity": 1,
+      "category": "Electronics"
+    },
+    {
+      "partId": "kit.v5-robot-battery-charger",
+      "name": "V5 Robot Battery Charger",
+      "quantity": 1,
+      "category": "Electronics"
+    },
+    {
+      "partId": "kit.v5-smart-motors",
+      "name": "V5 Smart Motor",
+      "quantity": 8,
+      "category": "Electronics"
+    },
+    {
+      "partId": "kit.36-1-smart-motor-cartridge",
+      "name": "36:1 Smart Motor Cartridge",
+      "quantity": 2,
+      "category": "Electronics"
+    },
+    {
+      "partId": "kit.ai-vision-sensor",
+      "name": "AI Vision Sensor",
+      "quantity": 1,
+      "category": "Electronics"
+    },
+    {
+      "partId": "kit.bumper-switch-v2",
+      "name": "Bumper Switch v2",
+      "quantity": 4,
+      "category": "Electronics"
+    },
+    {
+      "partId": "kit.300mm-smart-cables",
+      "name": "300mm Smart Cables",
+      "quantity": 3,
+      "category": "Electronics"
+    },
+    {
+      "partId": "kit.600mm-smart-cables",
+      "name": "600mm Smart Cable",
+      "quantity": 3,
+      "category": "Electronics"
+    },
+    {
+      "partId": "kit.900mm-smart-cables",
+      "name": "900mm Smart Cable",
+      "quantity": 2,
+      "category": "Electronics"
+    },
+    {
+      "partId": "kit.1200mm-smart-cable",
+      "name": "1200mm Smart Cable",
+      "quantity": 1,
+      "category": "Electronics"
+    },
+    {
+      "partId": "kit.1500mm-smart-cable",
+      "name": "1500mm Smart Cable",
+      "quantity": 2,
+      "category": "Electronics"
+    },
+    {
+      "partId": "kit.usb-a-to-micro-cable",
+      "name": "USB A to Micro Cable",
+      "quantity": 1,
+      "category": "Electronics"
+    },
+    {
+      "partId": "kit.4in-omni-directional-wheels",
+      "name": "4\" Omni-Directional Wheel",
+      "quantity": 4,
+      "category": "Motion"
+    },
+    {
+      "partId": "kit.4in-wheels",
+      "name": "4\" Wheels",
+      "quantity": 4,
+      "category": "Motion"
+    },
+    {
+      "partId": "kit.12t-metal-pinion",
+      "name": "12T Metal Pinion",
+      "quantity": 8,
+      "category": "Motion"
+    },
+    {
+      "partId": "kit.36t-high-strength-gears",
+      "name": "36T High Strength Gears",
+      "quantity": 8,
+      "category": "Motion"
+    },
+    {
+      "partId": "kit.60t-high-strength-gears",
+      "name": "60T High Strength Gears",
+      "quantity": 8,
+      "category": "Motion"
+    },
+    {
+      "partId": "kit.84t-high-strength-spur-gears",
+      "name": "84T High Strength Gears",
+      "quantity": 8,
+      "category": "Motion"
+    },
+    {
+      "partId": "kit.high-strength-square-gear-insert",
+      "name": "High Strength Square Gear Inserts",
+      "quantity": 32,
+      "category": "Motion"
+    },
+    {
+      "partId": "kit.free-spinning-gear-insert",
+      "name": "Free Spinning Gear Inserts",
+      "quantity": 32,
+      "category": "Motion"
+    },
+    {
+      "partId": "kit.6t-high-strength-sprockets",
+      "name": "6T High Strength Sprockets",
+      "quantity": 4,
+      "category": "Motion"
+    },
+    {
+      "partId": "kit.12t-high-strength-sprockets",
+      "name": "12T High Strength Sprockets",
+      "quantity": 6,
+      "category": "Motion"
+    },
+    {
+      "partId": "kit.18t-high-strength-sprockets",
+      "name": "18T High Strength Sprockets",
+      "quantity": 6,
+      "category": "Motion"
+    },
+    {
+      "partId": "kit.24t-high-strength-sprockets",
+      "name": "24T High Strength Sprockets",
+      "quantity": 2,
+      "category": "Motion"
+    },
+    {
+      "partId": "kit.30t-high-strength-sprockets",
+      "name": "30T High Strength Sprockets",
+      "quantity": 2,
+      "category": "Motion"
+    },
+    {
+      "partId": "kit.high-strength-chain-links",
+      "name": "High Strength Chain Links",
+      "quantity": 700,
+      "category": "Motion"
+    },
+    {
+      "partId": "kit.chain-attachment-links",
+      "name": "Chain Attachment Links",
+      "quantity": 100,
+      "category": "Motion"
+    },
+    {
+      "partId": "kit.tank-tread-traction-links",
+      "name": "Tank Tread Traction Links",
+      "quantity": 50,
+      "category": "Motion"
+    },
+    {
+      "partId": "kit.conveyor-belt-base-links",
+      "name": "Conveyor-belt Base Links",
+      "quantity": 60,
+      "category": "Motion"
+    },
+    {
+      "partId": "kit.short-conveyor-belt-inserts",
+      "name": "Short Conveyor-belt Inserts",
+      "quantity": 20,
+      "category": "Motion"
+    },
+    {
+      "partId": "kit.medium-conveyor-belt-inserts",
+      "name": "Medium Conveyor-belt Inserts",
+      "quantity": 20,
+      "category": "Motion"
+    },
+    {
+      "partId": "kit.tall-conveyor-belt-inserts",
+      "name": "Tall Conveyor-belt Inserts",
+      "quantity": 20,
+      "category": "Motion"
+    },
+    {
+      "partId": "kit.2in-shafts",
+      "name": "2\" Shafts",
+      "quantity": 2,
+      "category": "Motion"
+    },
+    {
+      "partId": "kit.3in-shafts",
+      "name": "3\" Shafts",
+      "quantity": 4,
+      "category": "Motion"
+    },
+    {
+      "partId": "kit.4in-shafts",
+      "name": "4\" Shafts",
+      "quantity": 2,
+      "category": "Motion"
+    },
+    {
+      "partId": "kit.12in-drive-shafts",
+      "name": "12\" Shafts",
+      "quantity": 16,
+      "category": "Motion"
+    },
+    {
+      "partId": "kit.12in-high-strength-shafts",
+      "name": "12\" High Strength Shafts",
+      "quantity": 4,
+      "category": "Motion"
+    },
+    {
+      "partId": "kit.high-strength-shaft-bearings",
+      "name": "High Strength Shaft Bearings",
+      "quantity": 20,
+      "category": "Motion"
+    },
+    {
+      "partId": "kit.high-strength-clamping-shaft-collars",
+      "name": "High Strength Clamping Shaft Collars",
+      "quantity": 20,
+      "category": "Motion"
+    },
+    {
+      "partId": "kit.shaft-collars",
+      "name": "Shaft Collars",
+      "quantity": 96,
+      "category": "Motion"
+    },
+    {
+      "partId": "kit.no8-32-setscrews",
+      "name": "#8-32 Setscrews",
+      "quantity": 32,
+      "category": "Motion"
+    },
+    {
+      "partId": "kit.rubber-shaft-collars",
+      "name": "Rubber Shaft Collars",
+      "quantity": 30,
+      "category": "Motion"
+    },
+    {
+      "partId": "kit.intake-rollers",
+      "name": "Intake Rollers",
+      "quantity": 8,
+      "category": "Motion"
+    },
+    {
+      "partId": "kit.1-16in-high-strength-shaft-spacers",
+      "name": "1/16\" High Strength Shaft Spacers",
+      "quantity": 60,
+      "category": "Motion"
+    },
+    {
+      "partId": "kit.1-8in-high-strength-shaft-spacers",
+      "name": "1/8\" High Strength Shaft Spacers",
+      "quantity": 40,
+      "category": "Motion"
+    },
+    {
+      "partId": "kit.1-4in-high-strength-shaft-spacers",
+      "name": "1/4\" High Strength Shaft Spacers",
+      "quantity": 20,
+      "category": "Motion"
+    },
+    {
+      "partId": "kit.1-2in-high-strength-shaft-spacers",
+      "name": "1/2\" High Strength Shaft Spacers",
+      "quantity": 20,
+      "category": "Motion"
+    },
+    {
+      "partId": "kit.1-8in-spacers",
+      "name": "1/8\" Nylon Spacers",
+      "quantity": 80,
+      "category": "Motion"
+    },
+    {
+      "partId": "kit.1-4in-spacers",
+      "name": "1/4\" Nylon Spacers",
+      "quantity": 80,
+      "category": "Motion"
+    },
+    {
+      "partId": "kit.3-8in-spacers",
+      "name": "3/8\" Nylon Spacers",
+      "quantity": 70,
+      "category": "Motion"
+    },
+    {
+      "partId": "kit.1-2in-spacers",
+      "name": "1/2\" Nylon Spacers",
+      "quantity": 70,
+      "category": "Motion"
+    },
+    {
+      "partId": "kit.1x2x1x25-aluminum-c-channels",
+      "name": "1x2x1x25 Aluminum C-Channels",
+      "quantity": 2,
+      "category": "Structure"
+    },
+    {
+      "partId": "kit.1x2x1x35-aluminum-c-channels",
+      "name": "1x2x1x35 Aluminum C-Channels",
+      "quantity": 24,
+      "category": "Structure"
+    },
+    {
+      "partId": "kit.1x3x1x35-aluminum-c-channels",
+      "name": "1x3x1x35 Aluminum C-Channels",
+      "quantity": 12,
+      "category": "Structure"
+    },
+    {
+      "partId": "kit.5x25-aluminum-plates",
+      "name": "5x25 Aluminum Plates",
+      "quantity": 6,
+      "category": "Structure"
+    },
+    {
+      "partId": "kit.2x2x25-aluminum-angles",
+      "name": "2x2x25 Aluminum Angles",
+      "quantity": 4,
+      "category": "Structure"
+    },
+    {
+      "partId": "kit.1x1x35-aluminum-angles",
+      "name": "1x1x35 Aluminum Angles",
+      "quantity": 4,
+      "category": "Structure"
+    },
+    {
+      "partId": "kit.90-degree-gussets",
+      "name": "90-Degree Gussets",
+      "quantity": 4,
+      "category": "Structure"
+    },
+    {
+      "partId": "kit.no8-32-x-1-4in-locking-star-drive-screws",
+      "name": "#8-32 x 1/4\" Locking Star Drive Screws",
+      "quantity": 175,
+      "category": "Structure"
+    },
+    {
+      "partId": "kit.no8-32-x-1-2in-locking-star-drive-screws",
+      "name": "#8-32 x 1/2\" Locking Star Drive Screws",
+      "quantity": 125,
+      "category": "Structure"
+    },
+    {
+      "partId": "kit.no8-32-x-3-8in-star-drive-screws",
+      "name": "#8-32 x 3/8\" Star Drive Screws",
+      "quantity": 250,
+      "category": "Structure"
+    },
+    {
+      "partId": "kit.no8-32-x-1-2in-star-drive-screws",
+      "name": "#8-32 x 1/2\" Star Drive Screws",
+      "quantity": 225,
+      "category": "Structure"
+    },
+    {
+      "partId": "kit.no8-32-x-7-8in-star-drive-screws",
+      "name": "#8-32 x 7/8\" Star Drive Screws",
+      "quantity": 100,
+      "category": "Structure"
+    },
+    {
+      "partId": "kit.no8-32-x-1-000in-star-drive-screws",
+      "name": "#8-32 x 1.000\" Star Drive Screws",
+      "quantity": 75,
+      "category": "Structure"
+    },
+    {
+      "partId": "kit.no8-32-x-1-250in-star-drive-screws",
+      "name": "#8-32 x 1.250\" Star Drive Screws",
+      "quantity": 50,
+      "category": "Structure"
+    },
+    {
+      "partId": "kit.no8-32-x-1-500in-star-drive-screws",
+      "name": "#8-32 x 1.500\" Star Drive Screws",
+      "quantity": 50,
+      "category": "Structure"
+    },
+    {
+      "partId": "kit.no8-32-x-1-750in-star-drive-screws",
+      "name": "#8-32 x 1.750\" Star Drive Screws",
+      "quantity": 25,
+      "category": "Structure"
+    },
+    {
+      "partId": "kit.no8-32-x-2-000in-star-drive-screws",
+      "name": "#8-32 x 2.000\" Star Drive Screws",
+      "quantity": 10,
+      "category": "Structure"
+    },
+    {
+      "partId": "kit.1-post-hex-nut-retainer-w-flat-bearing",
+      "name": "1-Post Hex Nut Retainers w/ Bearing Flat",
+      "quantity": 20,
+      "category": "Structure"
+    },
+    {
+      "partId": "kit.1-post-hex-nut-retainers",
+      "name": "1-Post Hex Nut Retainers",
+      "quantity": 20,
+      "category": "Structure"
+    },
+    {
+      "partId": "kit.4-post-hex-nut-retainers",
+      "name": "4-Post Hex Nut Retainers",
+      "quantity": 20,
+      "category": "Structure"
+    },
+    {
+      "partId": "kit.no8-32-nylock-nuts",
+      "name": "#8-32 Nylock Nuts",
+      "quantity": 700,
+      "category": "Structure"
+    },
+    {
+      "partId": "kit.no8-32-hex-nuts",
+      "name": "#8-32 Hex Nuts",
+      "quantity": 100,
+      "category": "Structure"
+    },
+    {
+      "partId": "kit.bearing-blocks",
+      "name": "Pillow Block Bearing",
+      "quantity": 1,
+      "category": "Structure"
+    },
+    {
+      "partId": "kit.flat-bearings",
+      "name": "Bearing Flats",
+      "quantity": 40,
+      "category": "Structure"
+    },
+    {
+      "partId": "kit.lock-bars",
+      "name": "Drive Shaft Bar Locks",
+      "quantity": 8,
+      "category": "Structure"
+    },
+    {
+      "partId": "kit.1-2in-standoffs",
+      "name": "1/2\" Standoffs",
+      "quantity": 20,
+      "category": "Structure"
+    },
+    {
+      "partId": "kit.3-4in-standoffs",
+      "name": "3/4\" Standoffs",
+      "quantity": 30,
+      "category": "Structure"
+    },
+    {
+      "partId": "kit.1in-standoffs",
+      "name": "1\" Standoffs",
+      "quantity": 20,
+      "category": "Structure"
+    },
+    {
+      "partId": "kit.2in-standoffs",
+      "name": "2\" Standoffs",
+      "quantity": 40,
+      "category": "Structure"
+    },
+    {
+      "partId": "kit.3in-standoffs",
+      "name": "3\" Standoffs",
+      "quantity": 4,
+      "category": "Structure"
+    },
+    {
+      "partId": "kit.no64-rubber-bands",
+      "name": "#64 Rubber Bands",
+      "quantity": 20,
+      "category": "Tools & Accessories"
+    },
+    {
+      "partId": "kit.4in-zip-ties",
+      "name": "4\" Zip Ties",
+      "quantity": 600,
+      "category": "Tools & Accessories"
+    },
+    {
+      "partId": "kit.11in-zip-ties",
+      "name": "11\" Zip Ties",
+      "quantity": 50,
+      "category": "Tools & Accessories"
+    },
+    {
+      "partId": "kit.12in-x-15in-anti-slip-mat-thick",
+      "name": "12\" X 15\" Anti Slip Mat (Thick)",
+      "quantity": 1,
+      "category": "Tools & Accessories"
+    },
+    {
+      "partId": "kit.t15-star-screwdrivers",
+      "name": "T15 Star Screwdrivers",
+      "quantity": 4,
+      "category": "Tools & Accessories"
+    },
+    {
+      "partId": "kit.t15-star-drive-keys",
+      "name": "T15 Star Keys",
+      "quantity": 2,
+      "category": "Tools & Accessories"
+    },
+    {
+      "partId": "kit.t8-star-drive-key",
+      "name": "T8 Star Keys",
+      "quantity": 2,
+      "category": "Tools & Accessories"
+    },
+    {
+      "partId": "kit.open-end-wrench",
+      "name": "Open End Wrenches",
+      "quantity": 6,
+      "category": "Tools & Accessories"
+    }
+  ]
+}

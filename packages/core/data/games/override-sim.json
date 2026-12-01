@@ -1,129 +1,138 @@
 {
- "schemaVersion": 1,
- "id": "evo.override-field-sim",
- "calibrationStatus": "synthetic-example",
- "note": "Simulation parameters for the playable Override field. Values marked placeholder are not published by VEX and must be measured; they let the field run, not predict a real robot.",
- "simulation": {
-  "fixedTimestep_s": 0.004166666666666667,
-  "gravity_m_s2": {
-   "x": 0,
-   "y": 0,
-   "z": -9.80665
+  "schemaVersion": 1,
+  "id": "evo.override-field-sim",
+  "calibrationStatus": "synthetic-example",
+  "note": "Simulation parameters for the playable Override field. Values marked placeholder are not published by VEX and must be measured; they let the field run, not predict a real robot.",
+  "simulation": {
+    "fixedTimestep_s": 0.004166666666666667,
+    "gravity_m_s2": {
+      "x": 0,
+      "y": 0,
+      "z": -9.80665
+    },
+    "solverIterations": 8,
+    "maxCcdSubsteps": 1
   },
-  "solverIterations": 8,
-  "maxCcdSubsteps": 1
- },
- "friction": {
-  "wheelOnTile": {
-   "staticCoefficient": 0.8,
-   "kineticCoefficient": 0.6,
-   "status": "placeholder",
-   "note": "Same synthetic values as data/physics-demo.json"
+  "friction": {
+    "wheelOnTile": {
+      "staticCoefficient": 0.8,
+      "kineticCoefficient": 0.6,
+      "status": "placeholder",
+      "note": "Same synthetic values as data/physics-demo.json"
+    },
+    "objectOnTile": 0.5,
+    "objectStatus": "placeholder",
+    "omniLateralScale": 0.1,
+    "omniNote": "Roller wheels resist sideways slip far less than solid tyres (APPROXIMATION)."
   },
-  "objectOnTile": 0.5,
-  "objectStatus": "placeholder",
-  "omniLateralScale": 0.1,
-  "omniNote": "Roller wheels resist sideways slip far less than solid tyres (APPROXIMATION)."
- },
- "motor": {
-  "cartridge": "18:1 (200 rpm)",
-  "freeSpeed_rad_s": 20.943951023931955,
-  "stallTorque_Nm": 1.05,
-  "status": "derived",
-  "source": "https://kb.vex.com/hc/en-us/articles/360044325872-Understanding-V5-Smart-Motor-11W-Performance",
-  "note": "Derived: published 2.1 N m stall torque for the 100 rpm (36:1) cartridge, halved for the 200 rpm (18:1) cartridge by the gear ratio; approximate 200 rpm free speed published. Straight-line torque-speed curve (APPROXIMATION).",
-  "unloadedTimeConstant_s": 0.05,
-  "unloadedNote": "APPROXIMATION: time constant for a mechanism motor with no simulated load (placeholder)."
- },
- "objects": {
-  "pin": {
-   "mass_kg": 0.06,
-   "status": "placeholder",
-   "note": "Not published; measure"
+  "motor": {
+    "cartridge": "18:1 (200 rpm)",
+    "freeSpeed_rad_s": 20.943951023931955,
+    "stallTorque_Nm": 1.05,
+    "status": "derived",
+    "source": "https://kb.vex.com/hc/en-us/articles/360044325872-Understanding-V5-Smart-Motor-11W-Performance",
+    "note": "Derived: published 2.1 N m stall torque for the 100 rpm (36:1) cartridge, halved for the 200 rpm (18:1) cartridge by the gear ratio; approximate 200 rpm free speed published. Straight-line torque-speed curve (APPROXIMATION).",
+    "unloadedTimeConstant_s": 0.05,
+    "unloadedNote": "APPROXIMATION: time constant for a mechanism motor with no simulated load (placeholder)."
   },
-  "cup": {
-   "mass_kg": 0.05,
-   "status": "placeholder",
-   "note": "Not published; measure"
+  "objects": {
+    "pin": {
+      "mass_kg": 0.06,
+      "status": "placeholder",
+      "note": "Not published; measure"
+    },
+    "cup": {
+      "mass_kg": 0.05,
+      "status": "placeholder",
+      "note": "Not published; measure"
+    },
+    "restitution": 0.1,
+    "rollingDamping_per_s": 1.0,
+    "rollingNote": "APPROXIMATION: Rapier has no rolling resistance, so Pins and Cups get angular damping (1/s) as a stand-in for the foam tile's rolling resistance. Placeholder until a rolled Pin's stopping distance is measured.",
+    "startClearance_m": 0.002,
+    "startClearanceNote": "Gap left between starting objects that the layout places touching (cross Pins around a Cup), so the solver does not start them in contact."
   },
-  "restitution": 0.1
- },
- "manipulator": {
-  "reach_m": 0.1,
-  "holdHeight_m": 0.2,
-  "stackSnapRadius_m": 0.03,
-  "note": "APPROXIMATION: a held Pin or Cup follows the robot at a hold point; releasing it over a Goal stack adds it to the stack (docs/LIMITATIONS.md)."
- },
- "toggle": {
-  "activationDistance_m": 0.08,
-  "note": "APPROXIMATION: a Robot running its mechanism with its chassis within this distance of a Toggle's wall sets the Toggle to its Alliance colour."
- },
- "startPoses": {
-  "red": {
-   "x_m": 0.35,
-   "y_m": 0.9,
-   "heading_rad": 0
+  "manipulator": {
+    "reach_m": 0.1,
+    "holdHeight_m": 0.2,
+    "stackSnapRadius_m": 0.03,
+    "note": "APPROXIMATION: a held Pin or Cup follows the robot at a hold point; releasing it over a Goal stack adds it to the stack (docs/LIMITATIONS.md)."
   },
-  "blue": {
-   "x_m": 3.216,
-   "y_m": 2.666,
-   "heading_rad": 3.141592653589793
+  "toggle": {
+    "activationDistance_m": 0.08,
+    "note": "APPROXIMATION: a Robot running its mechanism with its chassis within this distance of a Toggle's wall sets the Toggle to its Alliance colour."
   },
-  "note": "Example poses touching nothing, on each Alliance's side of the Autonomous Line; not taken from SG1 drawings."
- },
- "program": {
-  "velocityGain_per_rad_s": 0.05,
-  "positionTolerance_deg": 1,
-  "callsPerAutoStep": 200,
-  "holdGain_per_rad": 1.0,
-  "note": "Tuning for the simulated V5 motor control loops and for programs that never call wait(). Stated values, not VEX firmware (APPROXIMATION).",
-  "smartTurn": {
-   "gain_pct_per_deg": 1.5,
-   "minimumSpeed_pct": 4,
-   "settleRate_deg_s": 5,
-   "note": "SmartDrive heading loop: speed = gain × error × turn constant, at least the minimum, at most the turn velocity; the turn ends inside the threshold once the turn rate is below settleRate. Stated tuning, not VEX firmware (APPROXIMATION)."
+  "startPoses": {
+    "red": {
+      "x_m": 0.35,
+      "y_m": 0.9,
+      "heading_rad": 0
+    },
+    "blue": {
+      "x_m": 3.216,
+      "y_m": 2.666,
+      "heading_rad": 3.141592653589793
+    },
+    "note": "Example poses touching nothing, on each Alliance's side of the Autonomous Line; not taken from SG1 drawings."
   },
-  "dispatchInterval_ms": 10,
-  "dispatchNote": "Blocking commands (spin_for, drive_for, turns) check for completion and run event callbacks this often, in simulated time."
- },
- "sensors": {
-  "inertial": {
-   "bias_rad_s": 0,
-   "driftRate_rad_s2": 0,
-   "noiseAmplitude_rad_s": 0.002,
-   "calibration_s": 2,
-   "status": "placeholder",
-   "source": "https://api.vex.com/v5/home/python/Drivetrain.html (calibration: 'Keep the robot still for about 2 seconds')",
-   "note": "Noise, bias and drift are not published; placeholders until measured. Seeded uniform noise (physics/sensors.ts)."
+  "program": {
+    "velocityGain_per_rad_s": 0.05,
+    "positionTolerance_deg": 1,
+    "callsPerAutoStep": 200,
+    "holdGain_per_rad": 1.0,
+    "note": "Tuning for the simulated V5 motor control loops and for programs that never call wait(). Stated values, not VEX firmware (APPROXIMATION).",
+    "smartTurn": {
+      "gain_pct_per_deg": 1.5,
+      "minimumSpeed_pct": 4,
+      "settleRate_deg_s": 5,
+      "note": "SmartDrive heading loop: speed = gain × error × turn constant, at least the minimum, at most the turn velocity; the turn ends inside the threshold once the turn rate is below settleRate. Stated tuning, not VEX firmware (APPROXIMATION)."
+    },
+    "dispatchInterval_ms": 10,
+    "dispatchNote": "Blocking commands (spin_for, drive_for, turns) check for completion and run event callbacks this often, in simulated time."
   },
-  "rangeFinder": {
-   "minimumRange_m": 0.03,
-   "maximumRange_m": 3.0,
-   "noiseAmplitude_m": 0.002,
-   "status": "placeholder",
-   "note": "Range and noise not taken from a VEX page read for this feature; placeholders until checked against the product page or measured. Mounted at the robot's front centre, facing forward (APPROXIMATION)."
+  "sensors": {
+    "inertial": {
+      "bias_rad_s": 0,
+      "driftRate_rad_s2": 0,
+      "noiseAmplitude_rad_s": 0.002,
+      "calibration_s": 2,
+      "status": "placeholder",
+      "source": "https://api.vex.com/v5/home/python/Drivetrain.html (calibration: 'Keep the robot still for about 2 seconds')",
+      "note": "Noise, bias and drift are not published; placeholders until measured. Seeded uniform noise (physics/sensors.ts)."
+    },
+    "rangeFinder": {
+      "minimumRange_m": 0.03,
+      "maximumRange_m": 3.0,
+      "noiseAmplitude_m": 0.002,
+      "status": "placeholder",
+      "note": "Range and noise not taken from a VEX page read for this feature; placeholders until checked against the product page or measured. Mounted at the robot's front centre, facing forward (APPROXIMATION)."
+    },
+    "bumper": {
+      "contactDistance_m": 0.006,
+      "status": "placeholder",
+      "note": "A bumper on the robot's front reads pressed when the front face (probed at its centre and at this fraction of the half-width to each side) is within contactDistance of a wall, Goal, Loader or loose Pin/Cup (APPROXIMATION).",
+      "cornerProbeFraction": 0.9
+    },
+    "potentiometer": {
+      "range_deg": 250,
+      "v2Range_deg": 330,
+      "status": "published",
+      "source": "https://api.vex.com/v5/home/python/3-wire/potentiometer.html",
+      "note": "Reads the angle of the motor it is assigned to in the Ports table, clamped to the range (APPROXIMATION: mounted on the motor shaft)."
+    },
+    "seed": 20261130
   },
-  "bumper": {
-   "contactDistance_m": 0.006,
-   "status": "placeholder",
-   "note": "A bumper on the robot's front reads pressed when the front face (probed at its centre and at this fraction of the half-width to each side) is within contactDistance of a wall, Goal, Loader or loose Pin/Cup (APPROXIMATION).",
-   "cornerProbeFraction": 0.9
+  "recording": {
+    "period_ms": 20,
+    "straightSpeed_m_s": 0.05,
+    "turnRate_deg_s": 20,
+    "minSegment_ms": 120,
+    "minPause_ms": 300,
+    "note": "Record → code: controls are sampled every period_ms (50 Hz, a common V5 loop period). Readable steps split the recorded motion into straight, turn and pause segments with these thresholds; shorter segments join their neighbour. Stated values, not from VEX (APPROXIMATION)."
   },
-  "potentiometer": {
-   "range_deg": 250,
-   "v2Range_deg": 330,
-   "status": "published",
-   "source": "https://api.vex.com/v5/home/python/3-wire/potentiometer.html",
-   "note": "Reads the angle of the motor it is assigned to in the Ports table, clamped to the range (APPROXIMATION: mounted on the motor shaft)."
-  },
-  "seed": 20261130
- },
- "recording": {
-  "period_ms": 20,
-  "straightSpeed_m_s": 0.05,
-  "turnRate_deg_s": 20,
-  "minSegment_ms": 120,
-  "minPause_ms": 300,
-  "note": "Record → code: controls are sampled every period_ms (50 Hz, a common V5 loop period). Readable steps split the recorded motion into straight, turn and pause segments with these thresholds; shorter segments join their neighbour. Stated values, not from VEX (APPROXIMATION)."
- }
+  "pneumatics": {
+    "extendTime_s": 0.2,
+    "status": "placeholder",
+    "note": "Time for a cylinder to travel its full stroke at 100 psi; not published (APPROXIMATION: constant speed, the same for all three cylinders). Replace with a measured stroke time."
+  }
 }

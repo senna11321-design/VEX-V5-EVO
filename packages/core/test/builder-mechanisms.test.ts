@@ -42,11 +42,11 @@ describe("mechanism library data", () => {
     }
   });
 
-  it("offers six kit-legal mechanisms and marks pneumatics as an unavailable add-on", () => {
-    expect(available.map((definition) => definition.kind).sort()).toEqual(["basic-arm", "bumper-brace", "elastic-actuator", "flipper", "intake", "lift"]);
+  it("offers seven mechanisms; the pneumatic arm is marked as the 276-8750 add-on", () => {
+    expect(available.map((definition) => definition.kind).sort()).toEqual(["basic-arm", "bumper-brace", "elastic-actuator", "flipper", "intake", "lift", "pneumatic-actuator"]);
     const pneumatic = mechanismDefinitions.find((definition) => definition.kind === "pneumatic-actuator")!;
     expect(pneumatic.kitLegality).toBe("pneumatics-addon");
-    expect(() => instantiateMechanism(chassis, { id: "air", kind: "pneumatic-actuator", mount: mountFor("+x") })).toThrow(/not available.*elastic actuator/);
+    expect(pneumatic.requires.pneumatics).toEqual({ cylinders: 1, tanks: 1 });
   });
 });
 
@@ -164,7 +164,7 @@ describe("instantiateMechanism", () => {
     // The second striker faces −x from the far end, clear of the first.
     const two = instantiateMechanism(one, { id: "s2", kind: "elastic-actuator", params: { rubberBands: 6, direction: "-x" }, mount: { instance: "base", hole: "p24-10" } });
     expect(physical(two)).toEqual([]);
-    expect(checkAssembly(two).issues.filter((issue) => issue.source === "kit" && issue.severity === "error").map((issue) => issue.message)).toContain("Mechanisms use 12 rubber bands, but the kit has 10.");
+    expect(checkAssembly(two).issues.filter((issue) => issue.source === "kit" && issue.severity === "error").map((issue) => issue.message)).toContain("Mechanisms use 12 #32 rubber bands, but the VEX V5 Classroom Super Kit has 10.");
     const pneumatic: RobotAssembly = { ...chassis, mechanisms: [{ id: "air", kind: "pneumatic-actuator", definition: "evo.mech.pneumatic-actuator@1", params: {}, mount: { holes: [{ instance: "base", hole: "p5-3" }] } }] };
     expect(checkAssembly(pneumatic).issues.some((issue) => issue.source === "kit" && /Pneumatics add-on kit/.test(issue.message))).toBe(true);
   });

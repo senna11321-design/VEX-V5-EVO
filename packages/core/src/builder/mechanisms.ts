@@ -15,7 +15,7 @@ import {
   type RobotAssembly,
   type ShaftLink,
 } from "./assembly.js";
-import { findPart, holePitch_m, partGeometry, type Hole } from "./library.js";
+import { builderDefaults, findPart, holePitch_m, partGeometry, type Hole } from "./library.js";
 
 export type ParamValue = number | string | boolean;
 
@@ -168,7 +168,69 @@ export function instantiateMechanism(assembly: RobotAssembly, request: Mechanism
     return { instance: request.mount.instance, hole: hit[0] };
   };
 
-  if (request.kind === "bumper-brace") {
+  if (request.kind === "pneumatic-actuator") {
+    // Cylinder lying on the plate along s·x and a paddle (bar cut to 5 holes, standing up) screwed to the rod
+    // end; the Air Tank, Pressure Gauge and solenoid wherever they fit. APPROXIMATION: tubing and the solenoid
+    // cable are not modelled.
+    const s = params.direction === "-x" ? -1 : 1;
+    const turn: QuarterTurns = [0, 0, s > 0 ? 0 : 2];
+    const cylinderId = params.cylinder as string;
+    const onPlate = (part: string, partId: string, target: HoleRef, label?: string) => {
+      mate(part, partId, "m0", turn, target, up as 1 | -1, label === undefined ? {} : { label });
+      screw(`screw-${part}`, SHORT_SCREW, [target, { instance: id(part), hole: "m0" }]);
+    };
+    onPlate("cylinder", cylinderId, request.mount, `${definition.name} cylinder`);
+    // Stands the bar up (local +x onto +z) at the rod end; z is applied first, so −x arms need the opposite y turn.
+    const paddleTurn: QuarterTurns = s > 0 ? [0, 3, 0] : [0, 1, 2];
+    mate("paddle", BAR, "p0-0", paddleTurn, { instance: id("cylinder"), hole: "rod" }, 1, { cutToHoles: 5 });
+    screw("screw-paddle", SHORT_SCREW, [{ instance: id("paddle"), hole: "p0-0" }, { instance: id("cylinder"), hole: "rod" }]);
+    const stroke = { "pneu.cylinder-25mm": 0.025, "pneu.cylinder-50mm": 0.05, "pneu.cylinder-75mm": 0.075 }[cylinderId]!;
+    // Supply parts go wherever they fit: the first upward hole (nearest the cylinder) on any plate, channel or
+    // angle of the robot where the part's box overlaps nothing.
+    const tolerance = builderDefaults.interferenceTolerance_m;
+    const supply = (part: string, partId: string) => {
+      const placed = placeAssembly(draft());
+      const boxes = placed.flatMap((item) => item.worldBoxes);
+      // Keep the paddle's whole stroke clear.
+      for (const b of placed.find((item) => item.instance.id === id("paddle"))!.worldBoxes) {
+        boxes.push(s > 0 ? { min: b.min, max: { ...b.max, x: b.max.x + stroke } } : { min: { ...b.min, x: b.min.x - stroke }, max: b.max });
+      }
+      const local = geometry(partId);
+      const m = rotationMatrix(turn);
+      const candidates = placed
+        .filter((item) => ["plate", "channel", "angle"].includes(item.definition?.family ?? "") && item.instance.mechanism === undefined)
+        .flatMap((item) => [...item.worldHoles].filter(([, hole]) => hole.axis.z > 0.5).map(([hole, data]) => ({ ref: { instance: item.instance.id, hole }, at: data })))
+        .sort((a, b) => Math.hypot(a.at.center.x - mount.center.x, a.at.center.y - mount.center.y) - Math.hypot(b.at.center.x - mount.center.x, b.at.center.y - mount.center.y) || a.at.center.z - b.at.center.z || a.ref.instance.localeCompare(b.ref.instance) || a.ref.hole.localeCompare(b.ref.hole));
+      for (const candidate of candidates) {
+        const position = positionToMate(local, "m0", turn, candidate.at, 1);
+        const box = local.boxes.map((b) => {
+          const corners = [b.min.x, b.max.x].flatMap((x) => [b.min.y, b.max.y].flatMap((y) => [b.min.z, b.max.z].map((z) => add(rotate(m, { x, y, z }), position))));
+          return { min: { x: Math.min(...corners.map((c) => c.x)), y: Math.min(...corners.map((c) => c.y)), z: Math.min(...corners.map((c) => c.z)) }, max: { x: Math.max(...corners.map((c) => c.x)), y: Math.max(...corners.map((c) => c.y)), z: Math.max(...corners.map((c) => c.z)) } };
+        });
+        const clash = box.some((p) => boxes.some((q) =>
+          Math.min(p.max.x, q.max.x) - Math.max(p.min.x, q.min.x) > tolerance &&
+          Math.min(p.max.y, q.max.y) - Math.max(p.min.y, q.min.y) > tolerance &&
+          Math.min(p.max.z, q.max.z) - Math.max(p.min.z, q.min.z) > tolerance));
+        if (clash) continue;
+        onPlate(part, partId, candidate.ref);
+        return;
+      }
+      throw new RangeError(`${definition.name}: no free spot on the robot's plates for the ${findPart(partId)!.name}; make room or use a bigger base`);
+    };
+    supply("tank", "pneu.air-tank-200ml");
+    supply("gauge", "pneu.pressure-gauge");
+    supply("solenoid", "pneu.double-acting-solenoid");
+    joints.push({
+      id: id("rod"),
+      kind: "linear",
+      moving: [id("paddle")],
+      axis: { x: s, y: 0, z: 0 },
+      on: { track: id("cylinder") },
+      origin_m: holeOf({ instance: id("cylinder"), hole: "rod" }).center,
+      limits: [0, stroke],
+      drive: { cylinder: id("cylinder") },
+    });
+  } else if (request.kind === "bumper-brace") {
     // Channel lying web-down on the plate, along +y (a quarter turn) or +x.
     const n = params.lengthHoles as number;
     const alongX = params.along === "+x";

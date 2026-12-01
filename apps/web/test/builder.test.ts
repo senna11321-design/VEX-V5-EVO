@@ -34,6 +34,78 @@ async function expectNoAxeViolations(root: HTMLElement): Promise<void> {
   expect(result.violations.map((violation) => `${violation.id}: ${violation.nodes.map((node) => node.target.join(" ")).join(", ")}`)).toEqual([]);
 }
 
+describe("Robot builder Quick Build and mechanisms", () => {
+  it("builds a preset in one click as one undoable edit, with no accessibility violations", async () => {
+    const { root, handle } = await mount();
+    const toggle = root.querySelector<HTMLButtonElement>("#b-quickbuild")!;
+    toggle.click();
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    expect(root.querySelector<HTMLElement>("#b-qb")!.hidden).toBe(false);
+    await expectNoAxeViolations(root);
+    click(root, '[data-action="qb-preset"][data-id="tall-lift-scorer"]');
+    expect(handle.history.current.name).toBe("Tall Lift Scorer");
+    expect(handle.history.current.mechanisms.map((mechanism) => mechanism.kind)).toEqual(["lift"]);
+    expect(root.querySelector("#b-qb-status")!.textContent).toMatch(/Built Tall Lift Scorer\. It passes the build and rule checks\./);
+    expect(root.querySelector(".summary-line")!.textContent).toMatch(/✓ Buildable.*✓ Rule checks pass/);
+    key(root.querySelector("#b-instances")!, { key: "z", ctrlKey: true });
+    expect(handle.history.current.id).toBe(sampleRobot().id);
+  }, 60_000);
+
+  it("explains a wizard choice that cannot be built yet instead of building something else", async () => {
+    const { root, handle } = await mount();
+    click(root, "#b-quickbuild");
+    const wheels = root.querySelector<HTMLSelectElement>("#b-qb-wheels")!;
+    wheels.value = "6";
+    root.querySelector<HTMLFormElement>("#b-qb-form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    expect(root.querySelector("#b-qb-status")!.textContent).toMatch(/cannot be built yet: .*sprockets and chain/);
+    expect(handle.history.canUndo).toBe(false);
+  });
+
+  it("adds and removes a mechanism from the Mechanisms tab with the keyboard-reachable form", async () => {
+    const { root, handle } = await mount();
+    click(root, "#tab-mechanisms");
+    expect(root.querySelector("#b-panel")!.textContent).toMatch(/Select a plate, channel or angle/);
+    expect(root.querySelector<HTMLButtonElement>('#b-mech-form button[type="submit"]')!.disabled).toBe(true);
+    handle.select("base");
+    const kind = root.querySelector<HTMLSelectElement>("#b-mech-kind")!;
+    expect(root.querySelector<HTMLOptionElement>('#b-mech-kind option[value="pneumatic-actuator"]')!.disabled).toBe(false);
+    kind.value = "bumper-brace";
+    kind.dispatchEvent(new Event("change", { bubbles: true }));
+    root.querySelector<HTMLSelectElement>("#b-mech-mount")!.value = "p20-1";
+    root.querySelector<HTMLInputElement>("#b-mech-param-lengthHoles")!.value = "5";
+    await expectNoAxeViolations(root);
+    root.querySelector<HTMLFormElement>("#b-mech-form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    expect(handle.history.current.mechanisms).toEqual([expect.objectContaining({ id: "bumper-1", kind: "bumper-brace", params: expect.objectContaining({ lengthHoles: 5 }) })]);
+    expect(root.querySelector(".mechanism-list")!.textContent).toMatch(/bumper-1.*Base kit/);
+    click(root, '[data-action="remove-mechanism"][data-id="bumper-1"]');
+    expect(handle.history.current.mechanisms).toEqual([]);
+    expect(handle.history.current.instances).toEqual(sampleRobot().instances);
+  });
+
+  it("arm presets: one click adds a lift to the robot as one undoable edit, and says what it added", async () => {
+    const { root, handle } = await mount();
+    click(root, "#tab-mechanisms");
+    const buttons = [...root.querySelectorAll<HTMLButtonElement>('[data-action="arm-preset"]')].map((button) => button.textContent);
+    expect(buttons).toEqual(["Add basic arm with flippers", "Add height-changing arm (lift)", "Add pneumatic arm (air tank)"]);
+    await expectNoAxeViolations(root);
+    click(root, '[data-action="arm-preset"][data-id="height-arm"]');
+    expect(handle.history.current.mechanisms.map((mechanism) => mechanism.kind)).toEqual(["lift"]);
+    expect(root.querySelector("#b-status")!.textContent).toMatch(/Added Lift/);
+    click(root, "#b-undo");
+    expect(handle.history.current.mechanisms).toEqual([]);
+  }, 60_000);
+
+  it("shows a bad parameter as an error that says how to fix it", async () => {
+    const { root, handle } = await mount();
+    click(root, "#tab-mechanisms");
+    handle.select("base");
+    root.querySelector<HTMLInputElement>("#b-mech-param-lengthHoles")!.value = "40";
+    root.querySelector<HTMLFormElement>("#b-mech-form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    expect(root.querySelector("#b-alert")!.textContent).toBe("Basic arm: Arm length must be between 5 and 25 holes");
+    expect(handle.history.current.mechanisms).toEqual([]);
+  });
+});
+
 describe("Robot builder joints", () => {
   it("shows a slider per joint that moves the preview without changing the robot or undo history", async () => {
     const robot = { ...sampleRobot(), joints: [{ id: "gear", kind: "revolute", moving: ["gear-lift"], on: { shaft: "axle-gear-lift" }, axis: { x: 0, y: 1, z: 0 }, origin_m: { x: 0.1386, y: 0.128755, z: 0.0508 }, limits: [0, Math.PI / 2] }] };
@@ -137,6 +209,22 @@ describe("Robot builder", () => {
     expect(root.querySelector("#b-panel")!.textContent).toMatch(/7 × V5 Smart Motors used, but the kit has 6/);
     await handle.flushAutosave();
     expect(JSON.parse(values.get(BUILDER_AUTOSAVE_KEY)!).instances).toHaveLength(sampleRobot().instances.length + 2);
+  });
+
+  it("switching the kit is one undoable edit that recounts parts and kit checks", async () => {
+    const { root, handle } = await mount();
+    const kit = root.querySelector<HTMLSelectElement>("#b-kit")!;
+    expect(kit.value).toBe("276-7120");
+    expect(root.querySelector('[data-part="kit.v5-smart-motors"] small')!.textContent).toMatch(/of 6 left/);
+    kit.value = "276-7130";
+    kit.dispatchEvent(new Event("change", { bubbles: true }));
+    expect(handle.history.current.kit).toBe("276-7130");
+    expect(root.querySelector('[data-part="kit.v5-smart-motors"] small')!.textContent).toMatch(/of 4 left/);
+    expect(root.querySelector('[data-part="kit.15x30-base-plates"] small')!.textContent).toBe("not in kit");
+    expect(root.querySelector("#b-panel")!.textContent).toMatch(/15x30 Base Plate is not in the VEX V5 Competition Starter Kit \(276-7130\)/);
+    click(root, "#b-undo");
+    expect(handle.history.current.kit).toBe("276-7120");
+    expect(kit.value).toBe("276-7120");
   });
 
   it("exports BOM CSV, drawing SVG, and STL through the file port; explains STEP", async () => {
