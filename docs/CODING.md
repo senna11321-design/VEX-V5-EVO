@@ -5,8 +5,20 @@ Open `#/code` in the simulator.
 ## Writing and running
 
 - **The program:** written against the VEXcode V5 Python API. EVO implements a `vex` module from the [public reference](https://api.vex.com/v5/home/python/); no VEX code is used.
-- **Ports:** the Ports table chooses which builder motor is in each Smart Port. Two devices on one port is an error.
-- **Run:** runs the program freely.
+- **Layout:**
+  - The program editor is on the left, with a Console below it for errors and the export check.
+  - The Playground on the right has **▶ Start**, **■ Stop** and **Run match**, the field view, and these tabs:
+    - **Learn** (beginner mode only)
+    - **Brain**
+    - **Controller**
+    - **Record**
+    - **Test** (Monte Carlo)
+    - **Devices** (ports)
+    - **Controls** (mapping)
+    - **Physics** (expert mode only)
+- **Mode:** **Beginner** or **Expert**, chosen in the toolbar and saved in the browser.
+- **Ports:** the Ports table (Devices tab) chooses which builder motor is in each Smart Port. Two devices on one port is an error.
+- **▶ Start:** runs the program freely.
 - **Run match:** runs `autonomous()` for 0:15, then `driver_control()` for 1:45, with the Override scoring at the end.
 - **Stop:** interrupts any program.
 
@@ -86,6 +98,37 @@ So EVO runs V5 callbacks **cooperatively**:
 - Until the builder places sensors, the Bumper and Range Finder sit on the robot's front, facing forward.
 - Two devices on one port, or a program using an empty port or the wrong device, is an error that names the port.
 
+## Editor
+
+- **Highlighting:** CodeMirror 6 with Python highlighting (ADR 0006).
+- **Keyboard:** Tab indents. Press **Esc then Tab** to leave the editor with the keyboard.
+- **Errors:** an error selects its line in the editor.
+
+## Record → code
+
+1. Press **▶ Start**, then **● Record** on the Record tab, and drive.
+2. Press **■ Stop recording**, or stop the program.
+
+While recording, the motor commands your driving produces are sampled 50 times a second (every 20 ms), together with the controller and the robot's pose. Two ways to turn a recording into `autonomous()`:
+
+- **Exact replay:** sets each motor's command sample by sample, with identical runs merged into one `wait`. In the simulator it ends within 2 cm and 2° of the recorded run, for the same seed (tested).
+- **Readable steps:** the measured motion becomes `drivetrain.drive_for(...)`, `drivetrain.turn_for(...)` and `wait(...)`, and mechanism moves become `spin_for(...)`.
+  - Uses the `drivetrain` from the starter program.
+  - An arc becomes whichever of driving or turning dominates.
+  - Mechanism moves run one after another.
+
+**Insert** replaces the program's `autonomous()` function.
+
+**Real robots:** replayed commands drift on a real robot (battery level, wheel slip, field differences). Readable steps with a `SmartDrive` drift less. The page shows this warning next to the buttons.
+
+## Export
+
+- **Export .py** downloads the program, and **Copy program** copies it to the clipboard. Paste it into a VEXcode V5 Python project. VEX does not publish its project file format, so EVO does not write one.
+- **MicroPython check:** VEX says the Brain runs MicroPython 1.13, based on Python 3.4 ([MicroPython libraries](https://api.vex.com/v5/home/python/Micropython_libraries.html)). Each export or copy:
+  - flags as an **error** any import outside that list (plus `vex`), and names the MicroPython module to use instead, for example `utime` instead of `time`;
+  - **warns** about syntax newer than Python 3.4: f-strings, `:=`, `match`, and variable annotations.
+- **Not verified on a real robot.** Passing the check does not mean the program runs on a Brain.
+
 ## Controller
 
 **Keyboard**, used when the editor isn't focused (press Esc to leave it):
@@ -98,7 +141,47 @@ So EVO runs V5 callbacks **cooperatively**:
 | A, B, X, Y | 1–4 |
 | Up, Down, Left, Right | arrow keys |
 
-**Gamepad:** uses the standard layout.
+**Gamepad:** a pad with the browser's "standard" layout works without setup.
+
+**Controls tab:** rebind any stick direction or button.
+1. Press **Change**, then press the new key or button, or move the stick. **Esc** cancels.
+2. Profiles save per device; **Reset to defaults** restores the table above.
+3. **Input test** lists what the browser reports for each gamepad.
+
+To check a real V5 Controller, see [`INPUT-DEVICES.md`](./INPUT-DEVICES.md).
+
+## Monte Carlo test (Test tab)
+
+How reliable is `autonomous()`?
+- **What it runs:** `autonomous()` N times (up to 100), on the match field, as fast as the computer allows.
+- **What varies:** run 1 has no changes. Every other run moves the start by up to ±10 mm and ±1°, changes each motor's strength by up to ±3 %, and uses new sensor noise. All of it is seeded, so the same seed repeats exactly.
+- **A run succeeds when** either:
+  - it ends within a distance and angle of run 1 (consistency), or
+  - red scores at least N autonomous points.
+  You can change the rule after the runs.
+- **Result:** the success rate and a 95 % confidence interval (Wilson score), plus a table of runs.
+- **Example (tested):** a straight `drive_for` passes every run, while adding a turn in place spreads the end positions more.
+
+## Beginner and expert modes
+
+- **Beginner:** the **Learn** tab has five lessons:
+  1. drive forward;
+  2. turn;
+  3. a square with a `for` loop;
+  4. drive with the controller;
+  5. print on the Brain.
+  - **Load this lesson's code** keeps your own program; **Restore my program** brings it back.
+  - After each run the page checks the lesson's goal and says what happened.
+  - Finished lessons get a ✓.
+- **Expert:** the **Physics** tab lists every editable simulation value with its unit, default and provenance ("placeholder" means not published by VEX). The values cover:
+  - world;
+  - friction;
+  - motor;
+  - game objects;
+  - manipulator;
+  - motor control loops;
+  - sensors.
+  Changes apply from the next run. A **Physics changed** badge shows while any value differs from its default.
 
 ## Notes
 
