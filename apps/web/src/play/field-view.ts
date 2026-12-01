@@ -1,5 +1,5 @@
-import { overrideGame, type FieldSnapshot, type RobotAssembly, type RobotDriveSpec } from "@evo/core";
-import type { Group, Mesh, MeshStandardMaterial } from "three";
+import { instanceTransforms, jointOfInstance, overrideGame, type FieldSnapshot, type RobotAssembly, type RobotDriveSpec } from "@evo/core";
+import type { Group, Matrix4, Mesh, MeshStandardMaterial } from "three";
 import { createPartMeshes } from "../three/part-meshes.js";
 
 export interface FieldView {
@@ -194,9 +194,15 @@ export async function createFieldView(container: HTMLElement, robots: readonly V
   // ---------- robots ----------
   const parts = createPartMeshes(THREE, mergeGeometries);
   const robotGroups = new Map<string, Group>();
+  const movingMeshes = new Map<string, Mesh[]>();
+  const lastJoints = new Map<string, string>();
+  const joint = new THREE.Matrix4();
   for (const robot of robots) {
     const outer = new THREE.Group();
     const inner = parts.robotGroup(robot.assembly);
+    // Meshes of parts that move with a joint, to update every frame.
+    const moving = jointOfInstance(robot.assembly);
+    movingMeshes.set(robot.id, inner.children.filter((child): child is Mesh => (child as Mesh).isMesh === true && moving.has((child.userData as { instanceId?: string }).instanceId ?? "")));
     inner.position.set(robot.spec.assemblyOffset_m.x, robot.spec.assemblyOffset_m.y, robot.spec.assemblyOffset_m.z);
     outer.add(inner);
     scene.add(outer);
@@ -229,6 +235,21 @@ export async function createFieldView(container: HTMLElement, robots: readonly V
         // The body sits at the chassis centre; the robot frame origin is on the ground beneath it.
         group.position.set(robot.position_m.x, robot.position_m.y, robot.position_m.z - spec.halfExtents_m.z);
         group.quaternion.set(robot.rotation.x, robot.rotation.y, robot.rotation.z, robot.rotation.w);
+        const meshes = movingMeshes.get(robot.id) ?? [];
+        const key = JSON.stringify(robot.joints);
+        if (meshes.length > 0 && lastJoints.get(robot.id) !== key) {
+          lastJoints.set(robot.id, key);
+          const assembly = robots.find((r) => r.id === robot.id)!.assembly;
+          const transforms = instanceTransforms(assembly, robot.joints);
+          for (const mesh of meshes) {
+            const data = mesh.userData as { instanceId: string; base: Matrix4 };
+            const t = transforms.get(data.instanceId);
+            if (t === undefined) continue;
+            const r = t.r;
+            joint.set(r[0][0], r[0][1], r[0][2], t.t.x, r[1][0], r[1][1], r[1][2], t.t.y, r[2][0], r[2][1], r[2][2], t.t.z, 0, 0, 0, 1);
+            mesh.matrix.multiplyMatrices(joint, data.base);
+          }
+        }
       }
       for (const [quadrant, mesh] of toggleMeshes) {
         const setting = snapshot.toggles[quadrant as keyof typeof snapshot.toggles];

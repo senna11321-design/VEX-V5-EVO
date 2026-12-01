@@ -138,6 +138,8 @@ kbd{background:#2b313a;border:1px solid #47505c;border-radius:3px;padding:0 4px;
 .code-preview{max-height:200px;overflow:auto;background:#f6f7fa;border:1px solid var(--vr-line);font:12px ui-monospace,monospace;padding:6px;border-radius:4px}
 .vr-page details summary{cursor:pointer;font-size:13px}
 @media (max-width:1000px){.code-layout{grid-template-columns:1fr;height:auto}.code-source{min-height:360px}.vr-status{margin-left:0}}
+.quickbuild{padding:10px 14px;background:#12161d;border-bottom:1px solid #39424f;font-size:13px}.quickbuild h2{margin:0 0 4px;font-size:16px}.quickbuild form,.mechanism-form{display:grid;grid-template-columns:repeat(auto-fill,minmax(14em,1fr));gap:6px 12px;align-items:end}.quickbuild form h3,.mechanism-form h3,.mechanism-form>p{grid-column:1/-1;margin:6px 0 0}.preset-list,.mechanism-list{list-style:none;padding:0;margin:4px 0;display:grid;gap:4px}.kit-badge{border:1px solid currentColor;border-radius:4px;padding:0 4px;font-size:12px}.quickbuild button,.mechanism-form button{background:#20262f;border:1px solid #39424f;color:#e9edf3;border-radius:6px;padding:6px 10px;font:inherit;cursor:pointer}
+.quickbuild select,.mechanism-form select,.mechanism-form input{background:#0d1117;border:1px solid #39424f;color:#e9edf3;border-radius:6px;padding:5px 8px;font:inherit;width:100%}.quickbuild button:focus-visible,.mechanism-form :focus-visible{outline:2px solid #ffd27a;outline-offset:2px}
 .ports{font-size:13px;border-collapse:collapse}.ports th,.ports td{padding:3px 8px;text-align:left}
 .check-list{margin:4px 0;padding-left:20px;font-size:13px}
 .map-table td,.map-table th{vertical-align:middle}.map-table tr.capturing{background:#fff6dc}.map-table button{padding:3px 8px;font-size:12px}

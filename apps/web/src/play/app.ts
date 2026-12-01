@@ -96,6 +96,8 @@ export async function mountPlay(options: PlayOptions) {
           <li><kbd>A</kbd>/<kbd>D</kbd> or <kbd>←</kbd>/<kbd>→</kbd>: turn</li>
           <li><kbd>Space</kbd>: grab the Pin or Cup in front, or set a Toggle you're next to</li>
           <li><kbd>E</kbd>: release (over a Goal it stacks there)</li>
+          <li><kbd>R</kbd>/<kbd>F</kbd>: raise / lower the robot's arms, lifts and flippers (Driver Control)</li>
+          <li><kbd>Q</kbd>: fire / retract the pneumatics</li>
           <li><kbd>T</kbd>: mark a split (a numbered checkpoint for comparing runs)</li>
           <li>Every run is recorded. <strong>Save run</strong> keeps it for comparison; a run saved before the match ends is marked incomplete.</li>
           <li>Gamepad: left stick drive, right stick turn, A grab, B release</li>
@@ -118,7 +120,12 @@ export async function mountPlay(options: PlayOptions) {
       if (down && !event.repeat) markSplit();
       return;
     }
-    if (["w", "a", "s", "d", "e", " ", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(key)) {
+    if (key === "q") {
+      event.preventDefault();
+      if (down && !event.repeat) firePneumatics();
+      return;
+    }
+    if (["w", "a", "s", "d", "e", "r", "f", " ", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(key)) {
       event.preventDefault();
       if (down) pressed.add(key);
       else pressed.delete(key);
@@ -138,6 +145,22 @@ export async function mountPlay(options: PlayOptions) {
     }).catch(() => { gamepad = null; });
   };
 
+  // ---------- Mechanisms ----------
+  let mechanismMotors: readonly string[] = [];
+  let cylinders: readonly string[] = [];
+  let pneumaticsExtended = false;
+  /** Sent on the next step only (cylinders keep their state). */
+  let pneumaticCommand: Record<string, boolean> | null = null;
+  const firePneumatics = () => {
+    if (cylinders.length === 0) {
+      status("This robot has no pneumatic cylinder. Add a pneumatic arm in the Robot builder.");
+      return;
+    }
+    pneumaticsExtended = !pneumaticsExtended;
+    pneumaticCommand = Object.fromEntries(cylinders.map((id) => [id, pneumaticsExtended]));
+    status(pneumaticsExtended ? "Pneumatics fired." : "Pneumatics retracted.");
+  };
+
   /** Arcade to tank: left = forward + turn, right = forward − turn. */
   const driverInput = (): RobotInput => {
     const key = (k: string) => (pressed.has(k) ? 1 : 0);
@@ -148,7 +171,10 @@ export async function mountPlay(options: PlayOptions) {
       turn = gamepad.turn;
     }
     const clamp = (v: number) => Math.max(-1, Math.min(1, v));
-    return { left: clamp(forward + turn), right: clamp(forward - turn), grab: pressed.has(" ") || (gamepad?.grab ?? false), release: pressed.has("e") || (gamepad?.release ?? false) };
+    // R / F: every mechanism motor that drives a joint, up / down (positive joint angle raises a tip).
+    const arm = key("r") - key("f");
+    const motors = Object.fromEntries(mechanismMotors.map((id) => [id, arm]));
+    return { left: clamp(forward + turn), right: clamp(forward - turn), grab: pressed.has(" ") || (gamepad?.grab ?? false), release: pressed.has("e") || (gamepad?.release ?? false), ...(mechanismMotors.length > 0 ? { motors } : {}), ...(pneumaticCommand === null ? {} : { pneumatics: pneumaticCommand }) };
   };
 
   let assembly: RobotAssembly = sampleRobot();
@@ -246,21 +272,50 @@ export async function mountPlay(options: PlayOptions) {
     }
   };
 
+  let resetToken = 0;
+  /**
+   * Rebuilds the field and view. Nothing is stepped or drawn while the new
+   * field loads (the old field and recorder are dropped first), and a newer
+   * reset supersedes an older one that is still loading.
+   */
   const reset = async () => {
-    if (!(await loadRobot())) return;
+    const token = ++resetToken;
+    if (!(await loadRobot()) || token !== resetToken) return;
     field?.dispose();
     view?.dispose();
+    field = null;
+    view = null;
+    recorder = null;
+    accumulator = 0;
+    last_ms = null;
     const spec = driveSpecFromAssembly(assembly);
+    mechanismMotors = (spec.joints ?? []).flatMap((joint) => (joint.motor === undefined ? [] : [joint.motor]));
+    cylinders = (spec.joints ?? []).flatMap((joint) => (joint.cylinder === undefined ? [] : [joint.cylinder]));
+    pneumaticsExtended = false;
+    pneumaticCommand = null;
     if (spec.wheels.filter((w) => w.powered).length === 0) status("This robot has no motor-driven wheels, so it cannot drive. Link a wheel to a motor with a shaft in the builder.");
-    field = await OverrideFieldSim.create([{ id: "red1", alliance: "red", spec }]);
+    const nextField = await OverrideFieldSim.create([{ id: "red1", alliance: "red", spec }]);
+    if (token !== resetToken || disposed) {
+      nextField.dispose();
+      return;
+    }
     const container = $("#p-view");
     container.querySelector("canvas")?.remove();
-    view = options.createView === undefined ? null : await options.createView(container, [{ id: "red1", assembly, spec }]).catch(() => null);
-    container.querySelector(".viewport-fallback")!.textContent = view === null && options.createView !== undefined ? "3D view unavailable (WebGL is off). The score panel still updates as you drive." : "";
+    const nextView = options.createView === undefined ? null : await options.createView(container, [{ id: "red1", assembly, spec }]).catch(() => null);
+    if (token !== resetToken || disposed) {
+      nextField.dispose();
+      nextView?.dispose();
+      return;
+    }
+    container.querySelector(".viewport-fallback")!.textContent = nextView === null && options.createView !== undefined ? "3D view unavailable (WebGL is off). The score panel still updates as you drive." : "";
+    field = nextField;
+    view = nextView;
     match = createMatch($<HTMLSelectElement>("#p-type").value as MatchType);
     autoState = null;
     final = null;
     startRecording("free", "pre-match");
+    // Draw the starting layout now, not on the next frame.
+    view?.render(field.snapshot());
     update();
   };
 
@@ -285,51 +340,60 @@ export async function mountPlay(options: PlayOptions) {
 
   const frame = (time_ms: number) => {
     if (disposed) return;
-    if (field !== null) {
-      if (last_ms !== null) accumulator = Math.min(accumulator + (time_ms - last_ms) / 1000, MAX_STEPS_PER_FRAME * STEP_S);
-      last_ms = time_ms;
-      pollGamepad();
-      let steps = 0;
-      while (accumulator >= STEP_S && steps < MAX_STEPS_PER_FRAME) {
-        const drive = match.phase === "pre-match" || match.phase === "driver";
-        const input = drive ? driverInput() : { left: 0, right: 0, grab: false, release: false };
+    try {
+      if (field !== null) {
+        if (last_ms !== null) accumulator = Math.min(accumulator + (time_ms - last_ms) / 1000, MAX_STEPS_PER_FRAME * STEP_S);
+        last_ms = time_ms;
+        pollGamepad();
+        let steps = 0;
+        while (accumulator >= STEP_S && steps < MAX_STEPS_PER_FRAME) {
+          const drive = match.phase === "pre-match" || match.phase === "driver";
+          const input = drive ? driverInput() : { left: 0, right: 0, grab: false, release: false };
+          if (recording()) {
+            recorder!.input(runNow(), { left: input.left, right: input.right, grab: input.grab ? 1 : 0, release: input.release ? 1 : 0 });
+            recorder!.drive(runNow(), input.left, input.right);
+          }
+          field.step({ red1: input });
+        if (input.pneumatics !== undefined) pneumaticCommand = null;
+          if (recording()) recorder!.fieldActions(field.actions, runStartTick, field.step_s);
+          const before = match.phase;
+          const result = stepMatch(match, STEP_S, field.atRest());
+          match = result.state;
+          for (const event of result.events) {
+            if (event.kind === "endgame") status("Endgame: last 10 seconds.");
+            if (event.kind === "phase" && before === "autonomous") autoState = field.fieldState();
+            if (event.kind === "phase") status(`${PHASE_NAMES[event.phase]}.`);
+            if (event.kind === "phase" && recording()) {
+              // The run ends when the match clock runs out; the SC1 settling delay is not part of its time.
+              const ends = event.phase === "scoring" || event.phase === "ended";
+              // A new period (Driver Control after Autonomous) becomes an automatic split.
+              recorder!.phase(runNow(), event.phase, { split: !ends, label: `${PHASE_NAMES[event.phase]} starts` });
+              if (ends) runEnd_ms = runNow();
+            }
+            if (event.kind === "phase" && event.phase === "ended") {
+              final = scoreMatch(autoState ?? field.fieldState(), field.fieldState());
+              if (!saved) finishRun(true, { red: final.red, blue: final.blue });
+              status(`Match over. Red ${final.red}, blue ${final.blue}.${saved ? "" : " Press Save run to keep this run."}`);
+            }
+          }
+          accumulator -= STEP_S;
+          steps += 1;
+        }
         if (recording()) {
-          recorder!.input(runNow(), { left: input.left, right: input.right, grab: input.grab ? 1 : 0, release: input.release ? 1 : 0 });
-          recorder!.drive(runNow(), input.left, input.right);
+          const live = evaluateField(field.fieldState(), "final");
+          recorder!.score(runNow(), live.red, live.blue);
         }
-        field.step({ red1: input });
-        if (recording()) recorder!.fieldActions(field.actions, runStartTick, field.step_s);
-        const before = match.phase;
-        const result = stepMatch(match, STEP_S, field.atRest());
-        match = result.state;
-        for (const event of result.events) {
-          if (event.kind === "endgame") status("Endgame: last 10 seconds.");
-          if (event.kind === "phase" && before === "autonomous") autoState = field.fieldState();
-          if (event.kind === "phase") status(`${PHASE_NAMES[event.phase]}.`);
-          if (event.kind === "phase" && recording()) {
-            // The run ends when the match clock runs out; the SC1 settling delay is not part of its time.
-            const ends = event.phase === "scoring" || event.phase === "ended";
-            // A new period (Driver Control after Autonomous) becomes an automatic split.
-            recorder!.phase(runNow(), event.phase, { split: !ends, label: `${PHASE_NAMES[event.phase]} starts` });
-            if (ends) runEnd_ms = runNow();
-          }
-          if (event.kind === "phase" && event.phase === "ended") {
-            final = scoreMatch(autoState ?? field.fieldState(), field.fieldState());
-            if (!saved) finishRun(true, { red: final.red, blue: final.blue });
-            status(`Match over. Red ${final.red}, blue ${final.blue}.${saved ? "" : " Press Save run to keep this run."}`);
-          }
-        }
-        accumulator -= STEP_S;
-        steps += 1;
+        view?.render(field.snapshot());
+        update();
       }
-      if (recording()) {
-        const live = evaluateField(field.fieldState(), "final");
-        recorder!.score(runNow(), live.red, live.blue);
-      }
-      view?.render(field.snapshot());
-      update();
+    } catch (error) {
+      // One failing frame must not stop the loop (the field would freeze and the next reset would never draw).
+      console.error(error);
+      status(`Simulation error: ${error instanceof Error ? error.message : String(error)}. Reset the field to continue.`);
+      recorder = null;
+    } finally {
+      (options.schedule ?? requestAnimationFrame)(frame);
     }
-    (options.schedule ?? requestAnimationFrame)(frame);
   };
 
   root.addEventListener("click", (event) => {
