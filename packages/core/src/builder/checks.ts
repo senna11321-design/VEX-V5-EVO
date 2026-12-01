@@ -111,9 +111,13 @@ export function checkAssembly(assembly: RobotAssembly, backend?: PartGeometryBac
   if (assembly.joints.length > 0) {
     const byInstance = jointOfInstance(assembly);
     const chainKey = (id: string) => jointChain(assembly, id, byInstance).map((joint) => joint.id).join(">");
+    // A cylinder's rod end moves with the linear joint the cylinder drives, so a part screwed to it may move.
+    const rodJoints = assembly.joints.filter((joint) => joint.kind === "linear" && joint.drive !== undefined && "cylinder" in joint.drive);
+    const onRod = (fastener: (typeof assembly.fasteners)[number]) => fastener.holes.some((ref) => ref.hole === "rod" && rodJoints.some((joint) =>
+      (joint.drive as { cylinder: string }).cylinder === ref.instance && fastener.holes.every((other) => other === ref || joint.moving.includes(other.instance))));
     for (const fastener of assembly.fasteners) {
       const keys = new Set(fastener.holes.map((ref) => chainKey(ref.instance)));
-      if (keys.size > 1) {
+      if (keys.size > 1 && !onRod(fastener)) {
         const instances = fastener.holes.map((ref) => ref.instance);
         physical(`Fastener ${fastener.id} screws together parts that move with different joints (${instances.join(", ")}), so the joint could not move.`, "Add the fixed part to the joint's moving parts, or remove the screw and use a shaft.", instances);
       }
@@ -122,6 +126,10 @@ export function checkAssembly(assembly: RobotAssembly, backend?: PartGeometryBac
       if (joint.drive !== undefined && "motor" in joint.drive) {
         const driver = byId.get(joint.drive.motor);
         if (driver?.definition?.family !== "motor") physical(`Joint ${joint.id} is driven by ${joint.drive.motor}, which is not a V5 Smart Motor.`, "Choose a motor as the joint's drive.", [joint.drive.motor]);
+      }
+      if (joint.drive !== undefined && "cylinder" in joint.drive) {
+        const driver = byId.get(joint.drive.cylinder);
+        if (!(driver?.definition?.id.startsWith("pneu.cylinder-") ?? false)) physical(`Joint ${joint.id} is driven by ${joint.drive.cylinder}, which is not a pneumatic cylinder.`, "Choose a cylinder as the joint's drive.", [joint.drive.cylinder]);
       }
     }
   }

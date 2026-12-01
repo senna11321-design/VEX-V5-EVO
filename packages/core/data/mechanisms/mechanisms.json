@@ -303,14 +303,38 @@
       "id": "evo.mech.pneumatic-actuator",
       "version": 1,
       "kind": "pneumatic-actuator",
-      "name": "Pneumatic actuator",
+      "name": "Pneumatic arm",
       "kitLegality": "pneumatics-addon",
-      "available": false,
-      "unavailableReason": "Pneumatic parts are an add-on kit and are not in the part library yet; the pneumatics rules and kit contents must be read and cited first. Use the elastic actuator for a kit-legal alternative.",
-      "description": "Cylinder-driven striker from the V5 Pneumatics add-on kit.",
-      "params": [],
+      "available": true,
+      "description": "A V5 Pneumatics cylinder lying on the plate pushes a paddle (a 1x25 bar cut to 5 holes, screwed to the rod end) out by its stroke, fed by an Air Tank with the Pressure Gauge and a double-acting solenoid (R25, R26). Uses the 276-8750 add-on kit. Tubing is not drawn.",
+      "params": [
+        {
+          "name": "cylinder",
+          "label": "Cylinder",
+          "type": "enum",
+          "options": [
+            "pneu.cylinder-25mm",
+            "pneu.cylinder-50mm",
+            "pneu.cylinder-75mm"
+          ],
+          "default": "pneu.cylinder-50mm",
+          "note": "Stroke 25, 50 or 75 mm (276-8750 specifications)."
+        },
+        {
+          "name": "direction",
+          "label": "Points toward",
+          "type": "enum",
+          "options": [
+            "+x",
+            "-x"
+          ],
+          "default": "+x",
+          "note": "The rod pushes along this robot axis; the tank, gauge and solenoid sit beside the cylinder on the -y side for +x (the +y side for -x)."
+        }
+      ],
       "requires": {
         "mount": "plate-holes",
+        "holesInRow": 9,
         "pneumatics": {
           "cylinders": 1,
           "tanks": 1

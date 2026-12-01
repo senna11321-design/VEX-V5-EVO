@@ -42,11 +42,11 @@ describe("mechanism library data", () => {
     }
   });
 
-  it("offers six kit-legal mechanisms and marks pneumatics as an unavailable add-on", () => {
-    expect(available.map((definition) => definition.kind).sort()).toEqual(["basic-arm", "bumper-brace", "elastic-actuator", "flipper", "intake", "lift"]);
+  it("offers seven mechanisms; the pneumatic arm is marked as the 276-8750 add-on", () => {
+    expect(available.map((definition) => definition.kind).sort()).toEqual(["basic-arm", "bumper-brace", "elastic-actuator", "flipper", "intake", "lift", "pneumatic-actuator"]);
     const pneumatic = mechanismDefinitions.find((definition) => definition.kind === "pneumatic-actuator")!;
     expect(pneumatic.kitLegality).toBe("pneumatics-addon");
-    expect(() => instantiateMechanism(chassis, { id: "air", kind: "pneumatic-actuator", mount: mountFor("+x") })).toThrow(/not available.*elastic actuator/);
+    expect(pneumatic.requires.pneumatics).toEqual({ cylinders: 1, tanks: 1 });
   });
 });
 

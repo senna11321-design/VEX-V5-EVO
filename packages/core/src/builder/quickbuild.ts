@@ -3,7 +3,7 @@ import type { Vector3 } from "../physics/types.js";
 import { placeAssembly, positionToMate, type AssemblyInstance, type Fastener, type HoleRef, type QuarterTurns, type RobotAssembly, type RobotKit, type ShaftLink } from "./assembly.js";
 import { checkAssembly, type CheckReport } from "./checks.js";
 import { builderDefaults, findPart, holePitch_m, partGeometry, type PartGeometry } from "./library.js";
-import { instantiateMechanism, type MechanismRequest, type ParamValue } from "./mechanisms.js";
+import { findMechanismDefinition, instantiateMechanism, type MechanismRequest, type ParamValue } from "./mechanisms.js";
 
 export const quickBuildWheels = {
   "4in-omni": "kit.4in-omni-directional-wheels",
@@ -69,7 +69,6 @@ export function quickBuildProblems(config: QuickBuildConfig): readonly string[] 
   if (config.kit !== "276-7120") {
     reasons.push(`Quick Build's chassis is built on the 15x30 base plate and steel parts of the 276-7120 kit; the ${config.kit} kit has neither, and an aluminum C-channel chassis is not built yet. Choose the 276-7120 kit for Quick Build, or build by hand.`);
   }
-  if (config.arm === "pneumatic-arm") reasons.push("The pneumatic arm needs the V5 Pneumatics add-on kit, which is not modelled yet. Choose the elastic arm, the kit-legal alternative.");
   return reasons;
 }
 
@@ -99,6 +98,7 @@ export function quickBuild(config: QuickBuildConfig): QuickBuildResult {
     case "basic-arm-claw": front.push({ kind: "basic-arm", params: { endEffector: "claw", start: "vertical", tower: "kit.2in-standoffs", lengthHoles: 12 }, label: "Arm" }); break;
     case "intake": front.push({ kind: "intake", params: { rollers: 2, tower: "kit.2in-standoffs" }, label: "Intake" }); break;
     case "lift": front.push({ kind: "lift", params: { start: "vertical", upper_rad: 1.9, tower: "kit.2in-standoffs", lengthHoles: 20 }, label: "Lift" }); break;
+    case "pneumatic-arm": front.push({ kind: "pneumatic-actuator", params: {}, label: "Pneumatic arm" }); break;
     case "elastic-arm": front.push({ kind: "elastic-actuator", params: { start: "vertical", upper_rad: Math.PI / 2, tower: "kit.2in-standoffs", rubberBands: 4 }, label: "Elastic striker" }); break;
     default: break;
   }
@@ -108,25 +108,10 @@ export function quickBuild(config: QuickBuildConfig): QuickBuildResult {
   if (config.base === "braced") front.push({ kind: "bumper-brace", params: { lengthHoles: 13, along: "+y" }, label: "Front brace" });
 
   const place = (entry: (typeof front)[number], direction: "+x" | "-x") => {
-    const id = entry.label.toLowerCase().replace(/[^a-z0-9]+/g, "-");
-    // Towers: the preferred standoff first, then the other kit lengths tall enough to clear the drive motors.
-    const towers = entry.kind === "bumper-brace" ? [undefined] : [entry.params.tower as string, ...TOWERS.filter((tower) => tower !== entry.params.tower)];
-    for (const tower of towers) {
-      const params = entry.kind === "bumper-brace" ? entry.params : { ...entry.params, direction, tower: tower! };
-      for (const mount of mountCandidates(robot, entry.kind, direction)) {
-        let next: RobotAssembly;
-        try {
-          next = instantiateMechanism(robot, { id, kind: entry.kind, params, mount, label: entry.label });
-        } catch {
-          continue;
-        }
-        // Cheap first: any new part overlapping an existing one rules the spot out before the full check.
-        if (newPartsOverlap(next, id)) continue;
-        const report = checkAssembly(next);
-        if (report.issues.some((issue) => issue.source === "physical" || issue.source === "R3" || (issue.source === "kit" && issue.severity === "error"))) continue;
-        robot = next;
-        return;
-      }
+    const next = autoPlaceMechanism(robot, entry, direction);
+    if (next !== null) {
+      robot = next;
+      return;
     }
     adjustments.push({ what: `Left out the ${entry.label.toLowerCase()}.`, why: "No mount spot on the chassis gives it room without overlapping other parts, breaking the 18 in starting size (R3), or using more parts than the kit has.", ruleId: "R3" });
   };
@@ -146,6 +131,46 @@ export function quickBuild(config: QuickBuildConfig): QuickBuildResult {
     report = checkAssembly(robot);
   }
   return { status: "built", assembly: robot, report, adjustments };
+}
+
+/** A mechanism to add automatically: its kind, parameters and label (the id is made from the label). */
+export interface AutoMechanism {
+  readonly kind: MechanismRequest["kind"];
+  readonly params: Readonly<Record<string, ParamValue>>;
+  readonly label: string;
+}
+
+/**
+ * Adds a mechanism at the first mount spot that works, or returns null. Spots are tried in a fixed order
+ * (see mountCandidates); towers fall back to the other kit standoff lengths. A spot is rejected if a new part
+ * overlaps anything, or the check reports a physical problem, an R3 starting-size error or a kit shortage.
+ */
+export function autoPlaceMechanism(robot: RobotAssembly, entry: AutoMechanism, direction: "+x" | "-x"): RobotAssembly | null {
+  const base = entry.label.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || entry.kind;
+  const used = new Set(robot.mechanisms.map((mechanism) => mechanism.id));
+  let id = base;
+  for (let n = 2; used.has(id) || robot.instances.some((instance) => instance.id.startsWith(`${id}.`)); n += 1) id = `${base}-${n}`;
+  const definition = findMechanismDefinition(entry.kind);
+  const hasTower = definition.params.some((param) => param.name === "tower");
+  const hasDirection = definition.params.some((param) => param.name === "direction");
+  const towers = hasTower ? [entry.params.tower as string | undefined ?? definition.params.find((param) => param.name === "tower")!.default as string, ...TOWERS.filter((tower) => tower !== entry.params.tower)] : [undefined];
+  for (const tower of [...new Set(towers)]) {
+    const params = { ...entry.params, ...(hasDirection ? { direction } : {}), ...(tower === undefined ? {} : { tower }) };
+    for (const mount of mountCandidates(robot, entry.kind, direction)) {
+      let next: RobotAssembly;
+      try {
+        next = instantiateMechanism(robot, { id, kind: entry.kind, params, mount, label: entry.label });
+      } catch {
+        continue;
+      }
+      // Cheap first: any new part overlapping an existing one rules the spot out before the full check.
+      if (newPartsOverlap(next, id)) continue;
+      const report = checkAssembly(next);
+      if (report.issues.some((issue) => issue.source === "physical" || issue.source === "R3" || (issue.source === "kit" && issue.severity === "error"))) continue;
+      return next;
+    }
+  }
+  return null;
 }
 
 /** True if a part of mechanism `id` overlaps any other part it is not shaft-linked to (same tolerance as checkAssembly). */
@@ -184,7 +209,10 @@ function stripMechanism(robot: RobotAssembly, id: string): RobotAssembly {
  */
 function mountCandidates(robot: RobotAssembly, kind: MechanismRequest["kind"], direction: "+x" | "-x"): readonly HoleRef[] {
   const placed = placeAssembly(robot);
-  const plates = placed.filter((item) => item.instance.id === "base" || item.instance.id === "deck");
+  // Quick Build chassis: the base plate and deck. Any other robot: every plate not part of a mechanism.
+  const chassis = placed.filter((item) => item.instance.id === "base" || item.instance.id === "deck");
+  const plates = chassis.length > 0 ? chassis : placed.filter((item) => item.definition?.family === "plate" && item.instance.mechanism === undefined);
+  if (plates.length === 0) return [];
   const bounds = { minX: Math.min(...placed.map((item) => item.worldBoxes[0]!.min.x)), maxX: Math.max(...placed.map((item) => item.worldBoxes[0]!.max.x)) };
   const centreY = (Math.min(...plates.map((item) => item.worldBoxes[0]!.min.y)) + Math.max(...plates.map((item) => item.worldBoxes[0]!.max.y))) / 2;
   const candidates: { ref: HoleRef; at: Vector3 }[] = [];

@@ -45,12 +45,15 @@ describe("Quick Build presets", () => {
     }, 60_000);
   }
 
-  it("Pneumatic Striker is reported as unsupported and points to its kit-legal twin", () => {
+  it("Pneumatic Striker builds with the add-on kit: R25/R26 met, and the add-on is a kit warning, not an error", () => {
     const pneumatic = quickBuildPresets.find((preset) => preset.id === "pneumatic-striker")!;
-    const result = quickBuild(pneumatic.config);
-    expect(result).toEqual({ status: "unsupported", reasons: [expect.stringMatching(/Pneumatics add-on kit.*elastic arm/)] });
+    const result = built(quickBuild(pneumatic.config));
+    expect(result.assembly.mechanisms.map((mechanism) => mechanism.kind)).toContain("pneumatic-actuator");
+    expect(errors(result.assembly)).toEqual([]);
+    const issues = checkAssembly(result.assembly).issues;
+    expect(issues.some((issue) => issue.source === "kit" && issue.severity === "warning" && issue.message.includes("276-8750"))).toBe(true);
     expect(quickBuildPresets.some((preset) => preset.id === pneumatic.alternative)).toBe(true);
-  });
+  }, 120_000);
 });
 
 describe("Quick Build configurations", () => {
