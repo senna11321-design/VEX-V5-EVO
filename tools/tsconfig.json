@@ -1,10 +1,13 @@
 {
   "extends": "../tsconfig.base.json",
   "compilerOptions": {
-    "resolveJsonModule": true
+    "resolveJsonModule": true,
+    "types": ["node"]
   },
   "include": [
     "physics-demo.ts",
-    "modeler-benchmark.ts"
+    "modeler-benchmark.ts",
+    "notice.ts",
+    "notice.test.ts"
   ]
 }

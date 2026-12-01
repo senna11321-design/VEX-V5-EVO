@@ -13,17 +13,19 @@
   "scripts": {
     "lint": "eslint apps/web/src apps/web/test apps/modeler/src apps/modeler/test packages/core/src packages/core/test platform/src platform/test tools",
     "typecheck": "npm run typecheck --workspaces --if-present && tsc --noEmit -p tools/tsconfig.json",
-    "test": "npm run test --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present && vitest run --dir tools",
     "build": "npm run build --workspace @evo/web && npm run build --workspace @evo/modeler",
     "dev": "npm run dev --workspace @evo/web",
     "modeler": "npm run dev --workspace @evo/modeler",
     "physics:demo": "tsx tools/physics-demo.ts",
     "modeler:benchmark": "tsx tools/modeler-benchmark.ts",
     "check": "npm run check:instructions && npm run lint && npm run typecheck && npm test && npm run build",
-    "check:instructions": "node tools/check-instructions.mjs"
+    "check:instructions": "node tools/check-instructions.mjs",
+    "notice": "tsx tools/notice.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@types/node": "^24.19.4",
     "@types/three": "^0.187.0",
     "ajv": "^8.17.1",
     "axe-core": "^4.14.1",

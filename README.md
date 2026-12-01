@@ -1,8 +1,13 @@
 # EVO Simulator
 
 An unofficial, web-first simulator project for designing and testing
-competition-style robots. The application is not affiliated with or endorsed
-by VEX Robotics. No vendor logos, manuals, or CAD files are included.
+competition-style robots.
+
+> **Unofficial project.** EVO Simulator is not made by, affiliated with,
+> sponsored by or endorsed by VEX Robotics or Innovation First, Inc. VEX, V5
+> and related names are trademarks of their respective owners and are used
+> only to describe compatibility. No vendor logos, manuals, or CAD files are
+> included.
 
 ## Status
 
@@ -68,3 +73,10 @@ click. The simulator also has **Import part file** for `.evopart.json` files.
 
 The desktop wrapper, real V5 controller access and a general-purpose CAD
 kernel remain unimplemented or unverified. See [`docs/LIMITATIONS.md`](docs/LIMITATIONS.md).
+
+## Licence
+
+EVO Simulator is licensed under the Apache License 2.0 ([`LICENSE`](LICENSE)).
+Third-party packages and their licences are listed in [`NOTICE`](NOTICE), which
+is generated from `package-lock.json` with `npm run notice`; `npm test` fails if
+a package has no licence or `NOTICE` is out of date.
