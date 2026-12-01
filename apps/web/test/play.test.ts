@@ -72,6 +72,53 @@ describe("Override field page", () => {
     handle.dispose();
   }, 120_000);
 
+  it("replay: after a Match the panel plays it back at a chosen speed, scrubs, and returns to the live field", async () => {
+    const renders: { x: number; t: number }[] = [];
+    const createView = async () => ({ render: (snapshot: { robots: readonly { position_m: { x: number } }[] }) => renders.push({ x: snapshot.robots[0]!.position_m.x, t: renders.length }), dispose: () => undefined });
+    const { root, handle, run } = await mount(createView as never);
+    const type = root.querySelector<HTMLSelectElement>("#p-type")!;
+    type.value = "drivingSkills";
+    type.dispatchEvent(new Event("change", { bubbles: true }));
+    for (let i = 0; i < 10; i += 1) await flush();
+    root.querySelector<HTMLButtonElement>("#p-start")!.click();
+    // Drive forward for the first 3 s, so the robot's x changes over the recording.
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "w" }));
+    run(3);
+    window.dispatchEvent(new KeyboardEvent("keyup", { key: "w" }));
+    run(58.5);
+    expect(handle.match.phase).toBe("ended");
+    const panel = root.querySelector<HTMLElement>("#p-replay")!;
+    expect(panel.hidden).toBe(false);
+    const recording = handle.replay.recording!;
+    expect(recording.duration_s).toBeGreaterThan(59);
+    const liveX = handle.field!.snapshot().robots[0]!.position_m.x;
+    // Play at 2×: 1 s of wall time shows 2 s of the Match.
+    const speed = root.querySelector<HTMLSelectElement>("#p-replay-speed")!;
+    speed.value = "2";
+    root.querySelector<HTMLButtonElement>("#p-replay-play")!.click();
+    expect(root.querySelector("#p-replay-play")!.textContent).toBe("Pause replay");
+    run(1);
+    expect(handle.replay.time_s!).toBeGreaterThan(1.8);
+    expect(handle.replay.time_s!).toBeLessThan(2.2);
+    // The view shows the recorded robot, not the live one.
+    expect(renders.at(-1)!.x).toBeCloseTo(recording.at(handle.replay.time_s!).robots[0]!.position_m.x, 3);
+    expect(renders.at(-1)!.x).toBeLessThan(liveX);
+    // Scrub to 10 s: pauses there.
+    const slider = root.querySelector<HTMLInputElement>("#p-replay-time")!;
+    slider.value = "10";
+    slider.dispatchEvent(new Event("input", { bubbles: true }));
+    expect(handle.replay).toMatchObject({ time_s: 10, playing: false });
+    expect(slider.getAttribute("aria-valuetext")).toMatch(/^10\.0 s of 6\d\.\d s$/);
+    run(0.1);
+    expect(renders.at(-1)!.x).toBeCloseTo(recording.at(10).robots[0]!.position_m.x, 3);
+    root.querySelector<HTMLButtonElement>("#p-replay-live")!.click();
+    run(0.1);
+    expect(handle.replay.time_s).toBeNull();
+    expect(renders.at(-1)!.x).toBeCloseTo(handle.field!.snapshot().robots[0]!.position_m.x, 3);
+    expect((await axe.run(panel, { resultTypes: ["violations"] })).violations.map((v) => v.id)).toEqual([]);
+    handle.dispose();
+  }, 180_000);
+
   it("a Driving Skills Match uses the Skills field (Goals empty) and ends with an RSC3 score", async () => {
     const { root, handle, run } = await mount();
     const type = root.querySelector<HTMLSelectElement>("#p-type")!;

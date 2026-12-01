@@ -9,6 +9,7 @@ import {
   ScriptedOpponent,
   MatchStatsRecorder,
   FaultDetector,
+  MatchReplay,
   SIM_START_POSES,
   RunRecorder,
   runTime_ms,
@@ -125,6 +126,16 @@ export async function mountPlay(options: PlayOptions) {
       </details>
       <details class="play-help"><summary>Why each point scored</summary><ol id="p-explain" class="explain-list"></ol></details>
       <section id="p-referee" class="play-referee" aria-labelledby="p-referee-title"><h2 id="p-referee-title">Referee</h2><p class="muted-note">Faults the simulator sees. Applied faults count at once; flagged ones are a referee's call: confirm or dismiss them. Counted faults feed the Autonomous Bonus (SC7) and Win Point (SC8).</p><ol id="p-faults" class="fault-list"><li>No faults.</li></ol></section>
+      <section id="p-replay" class="play-replay" hidden aria-labelledby="p-replay-title"><h2 id="p-replay-title">Replay</h2>
+        <p class="muted-note">Watch the Match again. Drag or scroll the 3D view to move the camera while it plays.</p>
+        <div class="replay-controls" role="group" aria-label="Replay controls">
+          <button type="button" id="p-replay-play">Play replay</button>
+          <label class="mode-label">Speed <select id="p-replay-speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select></label>
+          <label class="replay-time">Time <input id="p-replay-time" type="range" min="0" max="0" step="0.1" value="0" aria-valuetext="0.0 s" /></label>
+          <output id="p-replay-clock" aria-hidden="true">0.0 s</output>
+          <button type="button" id="p-replay-live">Back to live</button>
+        </div>
+      </section>
       <section id="p-stats" class="play-stats" hidden aria-labelledby="p-stats-title"><h2 id="p-stats-title">Match statistics</h2><div id="p-stats-body"></div></section>
     </aside>
   </div>`;
@@ -209,6 +220,30 @@ export async function mountPlay(options: PlayOptions) {
   let opponents: { readonly id: string; readonly alliance: "red" | "blue"; readonly spec: RobotDriveSpec; readonly driver: ScriptedOpponent }[] = [];
   let stats: MatchStatsRecorder | null = null;
   let referee: FaultDetector | null = null;
+  // ---------- Replay ----------
+  let matchReplay: MatchReplay | null = null;
+  let matchStartTick = 0;
+  /** Replay time being shown (null: showing the live field). */
+  let replayTime: number | null = null;
+  let replayPlaying = false;
+  let replayLast_ms: number | null = null;
+  const syncReplaySlider = () => {
+    const slider = $<HTMLInputElement>("#p-replay-time");
+    const t = replayTime ?? 0;
+    slider.value = t.toFixed(1);
+    slider.setAttribute("aria-valuetext", `${t.toFixed(1)} s of ${(matchReplay?.duration_s ?? 0).toFixed(1)} s`);
+    $("#p-replay-clock").textContent = `${t.toFixed(1)} s`;
+  };
+  const setReplayPlaying = (on: boolean) => {
+    replayPlaying = on;
+    replayLast_ms = null;
+    $("#p-replay-play").textContent = on ? "Pause replay" : "Play replay";
+  };
+  const showReplay = () => {
+    if (matchReplay === null || matchReplay.frameCount === 0) return;
+    $<HTMLInputElement>("#p-replay-time").max = matchReplay.duration_s.toFixed(1);
+    $("#p-replay").hidden = false;
+  };
   let currentSpec: RobotDriveSpec | null = null;
   const renderFaults = () => {
     const faults = referee?.faults ?? [];
@@ -335,6 +370,10 @@ export async function mountPlay(options: PlayOptions) {
     pneumaticCommand = null;
     stats = null;
     $("#p-stats").hidden = true;
+    matchReplay = null;
+    replayTime = null;
+    replayPlaying = false;
+    $("#p-replay").hidden = true;
     if (spec.wheels.filter((w) => w.powered).length === 0) status("This robot has no motor-driven wheels, so it cannot drive. Link a wheel to a motor with a shaft in the builder.");
     // Skills Matches use the Skills field: every Goal starts empty (RSC4), and only one Robot plays (RSC2).
     const skillsType = $<HTMLSelectElement>("#p-type").value !== "headToHead";
@@ -464,11 +503,13 @@ export async function mountPlay(options: PlayOptions) {
               if (!saved) finishRun(true, { red: skillsScore, blue: 0 });
               status(`Skills Match over. Score ${skillsScore} (RSC3).${saved ? "" : " Press Save run to keep this run."}`);
               showStats();
+              showReplay();
             } else if (event.kind === "phase" && event.phase === "ended") {
               final = scoreMatch(autoState ?? field.fieldState(), field.fieldState(), referee?.violations() ?? []);
               if (!saved) finishRun(true, { red: final.red, blue: final.blue });
               status(`Match over. Red ${final.red}, blue ${final.blue}.${saved ? "" : " Press Save run to keep this run."}`);
               showStats();
+              showReplay();
             }
           }
           accumulator -= STEP_S;
@@ -478,7 +519,19 @@ export async function mountPlay(options: PlayOptions) {
           const live = evaluateField(field.fieldState(), "final", rules());
           recorder!.score(runNow(), live.red, live.blue);
         }
-        view?.render(field.snapshot());
+        const live = field.snapshot();
+        if (matchReplay !== null && (match.phase === "autonomous" || match.phase === "driver")) matchReplay.record((field.ticks - matchStartTick) * field.step_s, live);
+        if (replayTime !== null && matchReplay !== null && matchReplay.frameCount > 0) {
+          if (replayPlaying && replayLast_ms !== null) {
+            replayTime = Math.min(matchReplay.duration_s, replayTime + ((time_ms - replayLast_ms) / 1000) * Number($<HTMLSelectElement>("#p-replay-speed").value));
+            if (replayTime >= matchReplay.duration_s) setReplayPlaying(false);
+            syncReplaySlider();
+          }
+          replayLast_ms = time_ms;
+          view?.render(matchReplay.at(replayTime));
+        } else {
+          view?.render(live);
+        }
         update();
       }
     } catch (error) {
@@ -499,6 +552,11 @@ export async function mountPlay(options: PlayOptions) {
       final = null;
       startRecording(RUN_KIND[match.type], match.phase);
       stats = field === null ? null : new MatchStatsRecorder(field);
+      matchReplay = field === null ? null : new MatchReplay();
+      matchStartTick = field?.ticks ?? 0;
+      replayTime = null;
+      setReplayPlaying(false);
+      $("#p-replay").hidden = true;
       referee = field === null ? null : new FaultDetector([{ id: "red1", alliance: "red", spec: currentSpec!, assembly }, ...opponents.map((o) => ({ id: o.id, alliance: o.alliance, spec: o.spec, assembly: sampleRobot() }))], field);
       renderFaults();
       $("#p-stats").hidden = true;
@@ -513,8 +571,27 @@ export async function mountPlay(options: PlayOptions) {
       status(`Fault ${target.dataset.verdict === "confirm" ? "confirmed" : "dismissed"}.`);
       return;
     }
+    if (target?.id === "p-replay-play" && matchReplay !== null) {
+      if (replayTime === null || replayTime >= matchReplay.duration_s) replayTime = 0;
+      setReplayPlaying(!replayPlaying);
+      syncReplaySlider();
+      status(replayPlaying ? "Replay playing." : `Replay paused at ${replayTime.toFixed(1)} s.`);
+      return;
+    }
+    if (target?.id === "p-replay-live") {
+      replayTime = null;
+      setReplayPlaying(false);
+      status("Showing the live field.");
+      return;
+    }
     if (target?.id === "p-reset") void reset().then(() => status("Field reset."));
     if (target?.id === "p-save") void saveCurrentRun();
+  });
+  root.addEventListener("input", (event) => {
+    if ((event.target as HTMLElement).id !== "p-replay-time" || matchReplay === null) return;
+    replayTime = Number((event.target as HTMLInputElement).value);
+    setReplayPlaying(false);
+    syncReplaySlider();
   });
   root.addEventListener("change", (event) => {
     const id = (event.target as HTMLElement).id;
@@ -535,6 +612,8 @@ export async function mountPlay(options: PlayOptions) {
     get field() { return field; },
     /** The automatic referee for the current Match (null before a Match starts). */
     get referee() { return referee; },
+    /** The current Match recording and the replay time shown (null: live). */
+    get replay() { return { recording: matchReplay, time_s: replayTime, playing: replayPlaying }; },
     /** The run being recorded or just finished (null before the field loads). */
     get run() { return recorder; },
     dispose() {

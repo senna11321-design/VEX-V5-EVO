@@ -341,6 +341,10 @@
     scripted robots (the sample drive base) on example start poses
     (`startPoses.red2` / `blue2`, not from SG1 drawings). Partners do not
     coordinate: each picks the nearest object and Goal on its own.
+  - Replay (after a Match on the play page): the field recorded at 30 frames
+    per second of Match time (about 8 MB for a 2:00 Match), played at 0.5–4×
+    with a time slider and the free orbit camera. It is kept until the field
+    is reset or the next Match starts; it is not saved with runs yet.
   - Match statistics (after a Match on the play page): the live field score
     sampled every 0.5 s (no Autonomous Bonus) and each robot's grabs, stacks,
     releases and Toggles. No damage report yet.
