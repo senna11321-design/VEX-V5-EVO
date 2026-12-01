@@ -3,10 +3,20 @@
 - [x] Step 0 — Architecture and scaffold (complete; Ubuntu, Windows, and macOS CI passed in [run 46179006096](https://github.com/senna11321-design/VEX-V5-EVO/actions/runs/46179006096))
 - [x] Step 1 — Physics core (complete; Ubuntu, Windows, and macOS CI passed in [run 46182724811](https://github.com/senna11321-design/VEX-V5-EVO/actions/runs/46182724811))
 - [x] Step 2 — Part modeler (complete; merged in PR #4; Ubuntu, Windows, and macOS CI passed in [run 46271329323](https://github.com/senna11321-design/VEX-V5-EVO/actions/runs/46271329323))
-- [ ] Step 3 — Robot assembly and buildability (merged in PR #6; realistic part models in PR #8. Completion — missing kit parts, Brain wiring, Competition kits, measured values — waits on the owner's part measurements)
-- [ ] Step 4 — Data-driven game platform (Override engine merged in PR #9; playable field in PR #11; opponents, referee-call detection, Skills scoring and replay remain)
-- [ ] Step 5 — Coding API and controls (C1 and C2 merged; C3 and D (controls, Monte Carlo, beginner/expert modes) in review; real V5 Controller and Brain checks wait on the owner)
-- [ ] Step 6 — Calibration, packaging, and distribution
+- [ ] Step 3 — Robot assembly and buildability (merged in PR #6; realistic part models in PR #8; joints, mechanisms, Quick Build, arm presets, competition kits 276-7130/7140 and the 276-8750 pneumatics kit in PRs #16–#32. Left: gussets, sprockets and chain, bearings, sensors and Brain wiring in the library, and the owner's part measurements)
+- [ ] Step 4 — Data-driven game platform (engine PR #9, field PR #11, field fixes and arm motion PRs #31 and #33, Robot Skills scoring PR #34, scripted opponent PR #35. Left: red partner robot, referee Violation detection, replay with a free camera, match statistics, tournament simulation)
+- [ ] Step 5 — Coding API and controls (C1–C3 and D merged in PRs #12, #21, #24, #30. Left: the owner's V5 Controller, gamepad and real-Brain checks)
+- [ ] Step 6 — Calibration, packaging, and distribution (licences, PWA and calibration mode in progress in a separate session; Electron installers and the performance benchmark not started)
+
+### Audit plan (P0–P7)
+
+- [x] P0 docs and schemas (PR #13), P1 one source of truth for instructions (PR #14)
+- [ ] P2 UI: help tour, drag-and-drop builder, page split (in progress in a separate session)
+- [x] P3 physics feel (PR #29: object damping, restitution, CCD; robot damping and 12 solver iterations measured and left out)
+- [ ] P4 templates (not started)
+- [ ] P5 AI opponents (scripted blue opponent in PR #35; no defence or planning yet)
+- [ ] P6 fault system (not started)
+- [ ] P7 test hardening (deterministic Rapier and a cross-OS replay hash in progress in a separate session)
 
 ### Delta System (run comparison, see [`RUNS.md`](./RUNS.md))
 
