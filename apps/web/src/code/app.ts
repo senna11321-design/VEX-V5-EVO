@@ -1,6 +1,6 @@
 import { CONTROLLER_BUTTONS, driveSpecFromAssembly, KEYBOARD_DEVICE, LESSON_START, NOMINAL_START, tutorialProgram, type RunOutcome, mergeControls, readControls, type ControllerState, loadRobotAssembly, sampleRobot, THREE_WIRE_NAMES, THREE_WIRE_PORTS, type FieldSnapshot, type PortMap, type RobotAssembly, type RobotDriveSpec, type ScreenOp, type ThreeWireDevice, type ThreeWireMap, type ThreeWirePort, type RunRecord } from "@evo/core";
 import type { PlatformServices } from "@evo/platform";
-import { BUILDER_AUTOSAVE_KEY } from "../builder/app.js";
+import { BUILDER_AUTOSAVE_KEY } from "../builder/autosave.js";
 import { saveRun } from "../runs/store.js";
 import type { FieldView, ViewRobot } from "../play/field-view.js";
 import { exactReplay, readableSteps, type Recording } from "@evo/core";
@@ -10,6 +10,7 @@ import { mountControlsPanel } from "./controls-panel.js";
 import { mountMonteCarloPanel } from "./monte-carlo-panel.js";
 import { mountLearnPanel } from "./learn-panel.js";
 import { mountPhysicsPanel } from "./physics-panel.js";
+import { installTour, tourSteps } from "../help/tour.js";
 import { CONTROL, REASON, type FromWorker, type ToWorker } from "./protocol.js";
 
 const MS_PER_S = 1000;
@@ -771,6 +772,7 @@ export async function mountCode(options: CodeOptions) {
   writeController();
   writeTouch();
   startWorker();
+  await installTour({ root, storage: platform.storage, page: "code", buttonHost: $(".vr-toolbar"), steps: tourSteps.code });
   return {
     get assignment() { return assignment; },
     dispose() {

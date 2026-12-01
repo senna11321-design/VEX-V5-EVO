@@ -24,9 +24,10 @@ import {
   type RunRecord,
 } from "@evo/core";
 import type { PlatformServices } from "@evo/platform";
-import { BUILDER_AUTOSAVE_KEY } from "../builder/app.js";
+import { BUILDER_AUTOSAVE_KEY } from "../builder/autosave.js";
 import { saveRun } from "../runs/store.js";
 import type { FieldView, ViewRobot } from "./field-view.js";
+import { installTour, tourSteps } from "../help/tour.js";
 
 export interface PlayOptions {
   readonly root: HTMLElement;
@@ -437,6 +438,7 @@ export async function mountPlay(options: PlayOptions) {
 
   await reset();
   (options.schedule ?? requestAnimationFrame)(frame);
+  await installTour({ root, storage: platform.storage, page: "play", buttonHost: $(".builder-header"), steps: tourSteps.play });
   return {
     get match() { return match; },
     get field() { return field; },

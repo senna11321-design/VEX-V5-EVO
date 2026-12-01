@@ -1,5 +1,5 @@
 import type { BufferGeometry as Geometry } from "three";
-import { fastenerVisuals, type PlacedInstance, type RobotAssembly } from "@evo/core";
+import { fastenerVisuals, holePitch_m, type PlacedInstance, type RobotAssembly, type Vector3 } from "@evo/core";
 import { createPartMeshes } from "../three/part-meshes.js";
 
 export interface BuilderViewport {
@@ -7,6 +7,13 @@ export interface BuilderViewport {
   update(placed: readonly PlacedInstance[], selectedId: string | null, assembly?: RobotAssembly): void;
   /** Detailed part models (true) or the simple checked boxes (false). */
   setDetailed(detailed: boolean): void;
+  /**
+   * World point (m) under a screen point: on the part under the pointer, or on
+   * the floor (z = 0). Null when the pointer is over neither.
+   */
+  pointAt(clientX: number, clientY: number): Vector3 | null;
+  /** Shows a ring where a dragged part will land, or hides it (null). */
+  setDropMarker(point: Vector3 | null): void;
   dispose(): void;
 }
 
@@ -79,12 +86,23 @@ export const createThreeViewport: ViewportFactory = async (container, onPick) =>
   const observer = new ResizeObserver(resize);
   observer.observe(container);
 
-  renderer.domElement.addEventListener("pointerdown", (event) => {
+  const floor = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
+  /** First part under a screen point, after aiming the raycaster there. */
+  const partHit = (clientX: number, clientY: number) => {
     const rect = renderer.domElement.getBoundingClientRect();
-    raycaster.setFromCamera(new THREE.Vector2(((event.clientX - rect.left) / rect.width) * 2 - 1, -((event.clientY - rect.top) / rect.height) * 2 + 1), camera);
-    const hit = raycaster.intersectObjects(group.children, true).find((entry) => typeof entry.object.userData.instanceId === "string");
+    raycaster.setFromCamera(new THREE.Vector2(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1), camera);
+    return raycaster.intersectObjects(group.children, true).find((entry) => typeof entry.object.userData.instanceId === "string");
+  };
+  renderer.domElement.addEventListener("pointerdown", (event) => {
+    const hit = partHit(event.clientX, event.clientY);
     if (hit !== undefined) onPick(hit.object.userData.instanceId as string);
   });
+
+  // Flat ring around the hole a dragged part will land on (about 1.4 hole pitches across, big enough to see at the framed zoom).
+  const marker = new THREE.Mesh(new THREE.RingGeometry(holePitch_m * 0.9, holePitch_m * 1.4, 40), new THREE.MeshBasicMaterial({ color: 0x7fc39a, transparent: true, opacity: 0.9, depthTest: false }));
+  marker.visible = false;
+  marker.renderOrder = 10;
+  scene.add(marker);
 
   const clear = () => {
     for (const child of [...group.children]) {
@@ -172,6 +190,17 @@ export const createThreeViewport: ViewportFactory = async (container, onPick) =>
       last = { placed, selectedId, assembly };
       draw();
     },
+    pointAt(clientX, clientY) {
+      const hit = partHit(clientX, clientY);
+      if (hit !== undefined) return { x: hit.point.x, y: hit.point.y, z: hit.point.z };
+      const point = raycaster.ray.intersectPlane(floor, new THREE.Vector3());
+      return point === null ? null : { x: point.x, y: point.y, z: 0 };
+    },
+    setDropMarker(point) {
+      marker.visible = point !== null;
+      if (point !== null) marker.position.set(point.x, point.y, point.z + 0.0005);
+      render();
+    },
     setDetailed(value) {
       if (value === detailed) return;
       detailed = value;
@@ -179,6 +208,8 @@ export const createThreeViewport: ViewportFactory = async (container, onPick) =>
     },
     dispose() {
       clear();
+      marker.geometry.dispose();
+      marker.material.dispose();
       parts.dispose();
       environment.dispose();
       pmrem.dispose();
