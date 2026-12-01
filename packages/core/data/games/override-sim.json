@@ -147,5 +147,17 @@
     "extendTime_s": 0.2,
     "status": "placeholder",
     "note": "Time for a cylinder to travel its full stroke at 100 psi; not published (APPROXIMATION: constant speed, the same for all three cylinders). Replace with a measured stroke time."
+  },
+  "opponent": {
+    "turnGain_per_rad": 2.0,
+    "driveGain_per_m": 4.0,
+    "maxTurnForDrive_rad": 0.6,
+    "arriveTolerance_m": 0.03,
+    "stuckDistance_m": 0.05,
+    "stuckTime_s": 2.0,
+    "backUpTime_s": 0.6,
+    "status": "tuned",
+    "note": "Scripted opponent (Audit P5): steering gains and stuck detection, tuned so the sample drive base reaches Pins and Goals on the Head-to-Head field. Not from VEX; behaviour, not physics. obstacleClearance_m: extra room kept between the robot's half-width and a Goal or Loader when routing around it.",
+    "obstacleClearance_m": 0.12
   }
 }

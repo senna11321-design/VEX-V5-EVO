@@ -622,6 +622,67 @@
         }
       },
       "additionalProperties": false
+    },
+    "opponent": {
+      "description": "Scripted opponent behaviour (packages/core/src/game/opponent.ts).",
+      "type": "object",
+      "required": [
+        "turnGain_per_rad",
+        "driveGain_per_m",
+        "maxTurnForDrive_rad",
+        "arriveTolerance_m",
+        "stuckDistance_m",
+        "stuckTime_s",
+        "backUpTime_s",
+        "status",
+        "obstacleClearance_m"
+      ],
+      "properties": {
+        "turnGain_per_rad": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "driveGain_per_m": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "maxTurnForDrive_rad": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "arriveTolerance_m": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "stuckDistance_m": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "stuckTime_s": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "backUpTime_s": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "status": {
+          "enum": [
+            "published",
+            "derived",
+            "placeholder",
+            "tuned"
+          ]
+        },
+        "note": {
+          "type": "string"
+        },
+        "obstacleClearance_m": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false
     }
   },
   "additionalProperties": false

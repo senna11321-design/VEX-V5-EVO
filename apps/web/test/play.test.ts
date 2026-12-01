@@ -38,6 +38,22 @@ async function mount(createView?: Parameters<typeof mountPlay>[0]["createView"])
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 describe("Override field page", () => {
+  it("the scripted blue opponent waits before the Match and plays once it starts", async () => {
+    const { root, handle, run } = await mount();
+    const choice = root.querySelector<HTMLSelectElement>("#p-opponent")!;
+    choice.value = "scripted";
+    choice.dispatchEvent(new Event("change", { bubbles: true }));
+    for (let i = 0; i < 10; i += 1) await flush();
+    const blue = () => handle.field!.snapshot().robots.find((robot) => robot.id === "blue1")!;
+    const start = blue().position_m;
+    run(1);
+    expect(Math.hypot(blue().position_m.x - start.x, blue().position_m.y - start.y)).toBeLessThan(0.01);
+    root.querySelector<HTMLButtonElement>("#p-start")!.click();
+    run(3);
+    expect(Math.hypot(blue().position_m.x - start.x, blue().position_m.y - start.y)).toBeGreaterThan(0.2);
+    handle.dispose();
+  }, 120_000);
+
   it("a Driving Skills Match uses the Skills field (Goals empty) and ends with an RSC3 score", async () => {
     const { root, handle, run } = await mount();
     const type = root.querySelector<HTMLSelectElement>("#p-type")!;
