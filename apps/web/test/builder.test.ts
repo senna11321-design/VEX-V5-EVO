@@ -68,7 +68,7 @@ describe("Robot builder Quick Build and mechanisms", () => {
     expect(root.querySelector<HTMLButtonElement>('#b-mech-form button[type="submit"]')!.disabled).toBe(true);
     handle.select("base");
     const kind = root.querySelector<HTMLSelectElement>("#b-mech-kind")!;
-    expect(root.querySelector<HTMLOptionElement>('#b-mech-kind option[value="pneumatic-actuator"]')!.disabled).toBe(true);
+    expect(root.querySelector<HTMLOptionElement>('#b-mech-kind option[value="pneumatic-actuator"]')!.disabled).toBe(false);
     kind.value = "bumper-brace";
     kind.dispatchEvent(new Event("change", { bubbles: true }));
     root.querySelector<HTMLSelectElement>("#b-mech-mount")!.value = "p20-1";
@@ -81,6 +81,19 @@ describe("Robot builder Quick Build and mechanisms", () => {
     expect(handle.history.current.mechanisms).toEqual([]);
     expect(handle.history.current.instances).toEqual(sampleRobot().instances);
   });
+
+  it("arm presets: one click adds a lift to the robot as one undoable edit, and says what it added", async () => {
+    const { root, handle } = await mount();
+    click(root, "#tab-mechanisms");
+    const buttons = [...root.querySelectorAll<HTMLButtonElement>('[data-action="arm-preset"]')].map((button) => button.textContent);
+    expect(buttons).toEqual(["Add basic arm with flippers", "Add height-changing arm (lift)", "Add pneumatic arm (air tank)"]);
+    await expectNoAxeViolations(root);
+    click(root, '[data-action="arm-preset"][data-id="height-arm"]');
+    expect(handle.history.current.mechanisms.map((mechanism) => mechanism.kind)).toEqual(["lift"]);
+    expect(root.querySelector("#b-status")!.textContent).toMatch(/Added Lift/);
+    click(root, "#b-undo");
+    expect(handle.history.current.mechanisms).toEqual([]);
+  }, 60_000);
 
   it("shows a bad parameter as an error that says how to fix it", async () => {
     const { root, handle } = await mount();

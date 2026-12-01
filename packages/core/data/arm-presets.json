@@ -1,0 +1,78 @@
+{
+  "schemaVersion": 1,
+  "id": "evo.arm-presets",
+  "note": "One-click arms for the robot builder. Each preset adds mechanisms from data/mechanisms to the current robot at the first mount spot that fits (no overlaps, R3 starting size, kit quantities); anything that fits nowhere is reported, not forced.",
+  "presets": [
+    {
+      "id": "arm-with-flippers",
+      "name": "Basic arm with flippers",
+      "description": "A claw arm on a motor at the front and flippers at the rear and front, all starting folded up to fit 18 in. On a crowded base the front flipper may not fit beside the arm; the builder then says so.",
+      "mechanisms": [
+        {
+          "kind": "basic-arm",
+          "label": "Arm",
+          "direction": "+x",
+          "params": {
+            "endEffector": "claw",
+            "start": "vertical",
+            "lengthHoles": 12,
+            "tower": "kit.2in-standoffs"
+          }
+        },
+        {
+          "kind": "flipper",
+          "label": "Rear flipper",
+          "direction": "-x",
+          "params": {
+            "start": "vertical",
+            "lengthHoles": 6,
+            "tower": "kit.2in-standoffs"
+          }
+        },
+        {
+          "kind": "flipper",
+          "label": "Front flipper",
+          "direction": "+x",
+          "params": {
+            "start": "vertical",
+            "lengthHoles": 6,
+            "tower": "kit.2in-standoffs"
+          }
+        }
+      ]
+    },
+    {
+      "id": "height-arm",
+      "name": "Height-changing arm (lift)",
+      "description": "A long single-arm lift on a motor that raises its tip from the floor to scoring height; it starts standing up and swings forward and up past horizontal.",
+      "mechanisms": [
+        {
+          "kind": "lift",
+          "label": "Lift",
+          "direction": "+x",
+          "params": {
+            "start": "vertical",
+            "upper_rad": 1.9,
+            "lengthHoles": 18,
+            "tower": "kit.2in-standoffs"
+          }
+        }
+      ]
+    },
+    {
+      "id": "pneumatic-arm",
+      "name": "Pneumatic arm (air tank)",
+      "description": "A 50 mm pneumatic cylinder pushes a paddle forward, fed by an Air Tank with the Pressure Gauge and a solenoid. Uses the V5 Pneumatics Kit (276-8750), an add-on.",
+      "mechanisms": [
+        {
+          "kind": "pneumatic-actuator",
+          "label": "Pneumatic arm",
+          "direction": "+x",
+          "params": {
+            "cylinder": "pneu.cylinder-50mm"
+          }
+        }
+      ]
+    }
+  ]
+}

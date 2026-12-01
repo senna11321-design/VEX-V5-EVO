@@ -1,4 +1,7 @@
 import {
+  addArmPreset,
+  addOnKits,
+  armPresets,
   assemblyMass,
   builderDefaults,
   assemblyMesh,
@@ -241,7 +244,8 @@ export async function mountBuilder(options: BuilderOptions): Promise<BuilderHand
       const inKit = kitQuantity(robotKit, part.id);
       const kit = inKit === 0 ? undefined : inKit;
       const used = counts.get(part.id) ?? 0;
-      const left = kit === undefined ? "not in kit" : `${Math.max(kit - used, 0)} of ${kit} left`;
+      const addOn = kit === undefined ? addOnKits.find((entry) => kitQuantity(entry, part.id) > 0) : undefined;
+      const left = kit !== undefined ? `${Math.max(kit - used, 0)} of ${kit} left` : addOn !== undefined ? `add-on kit ${addOn.sku}: ${Math.max(kitQuantity(addOn, part.id) - used, 0)} of ${kitQuantity(addOn, part.id)} left` : "not in kit";
       return `<li><button type="button" class="part-row" data-action="add-part" data-part="${esc(part.id)}"><span>${esc(part.name)}</span><small>${left}</small></button></li>`;
     }).join("");
   }
@@ -429,6 +433,18 @@ export async function mountBuilder(options: BuilderOptions): Promise<BuilderHand
         const id = data.id!;
         const label = design().mechanisms.find((mechanism) => mechanism.id === id)?.label ?? id;
         apply(removeMechanism(design(), id), `Removed ${label} and its parts.`);
+        return;
+      }
+      case "arm-preset": {
+        const preset = armPresets.find((entry) => entry.id === data.id);
+        if (preset === undefined) return;
+        const result = addArmPreset(design(), preset.id);
+        const skipped = result.skipped.map((entry) => `${entry.label} left out: ${entry.why}`).join(" ");
+        if (result.added.length === 0) {
+          announce(`${preset.name} could not be added. ${skipped}`);
+          return;
+        }
+        apply(result.assembly, `Added ${result.added.join(", ")}.${skipped === "" ? "" : ` ${skipped}`}`);
         return;
       }
       case "qb-preset": {

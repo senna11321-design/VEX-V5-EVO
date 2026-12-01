@@ -1,4 +1,5 @@
 import {
+  armPresets,
   findMechanismDefinition,
   mechanismDefinitions,
   placeAssembly,
@@ -49,7 +50,9 @@ export function mechanismPanelHtml(robot: RobotAssembly, selected: string | null
   const existing = robot.mechanisms.map((mechanism) => {
     const definition = mechanismDefinitions.find((entry) => `${entry.id}@${entry.version}` === mechanism.definition);
     const joint = robot.joints.find((entry) => entry.moving.some((id) => id.startsWith(`${mechanism.id}.`)));
-    const range = joint === undefined ? "" : ` · moves ${(joint.limits[0] * DEG).toFixed(0)}° to ${(joint.limits[1] * DEG).toFixed(0)}° from its start`;
+    const range = joint === undefined ? "" : joint.kind === "linear"
+      ? ` · slides ${(joint.limits[0] * 1000).toFixed(0)} to ${(joint.limits[1] * 1000).toFixed(0)} mm`
+      : ` · moves ${(joint.limits[0] * DEG).toFixed(0)}° to ${(joint.limits[1] * DEG).toFixed(0)}° from its start`;
     return `<li><b>${esc(mechanism.label ?? mechanism.id)}</b> · ${esc(definition?.name ?? mechanism.kind)} · <span class="kit-badge">${esc(kitBadge[definition?.kitLegality ?? "custom"])}</span>${esc(range)} <button type="button" data-action="remove-mechanism" data-id="${esc(mechanism.id)}">Remove ${esc(mechanism.label ?? mechanism.id)}</button></li>`;
   }).join("");
   const definition = findMechanismDefinition(kind);
@@ -58,8 +61,12 @@ export function mechanismPanelHtml(robot: RobotAssembly, selected: string | null
   const mount = holes.length === 0
     ? `<p class="helper-card" id="b-mech-mount-help">Select a plate, channel or angle in the parts list; the mechanism mounts on one of its upward holes.</p>`
     : `<label class="field" for="b-mech-mount"><span>Mount hole on ${esc(selected!)}</span><select id="b-mech-mount">${holes.map((hole) => `<option value="${esc(hole)}">${esc(hole)}</option>`).join("")}</select></label>`;
+  const presets = armPresets.map((preset) => `<li><button type="button" data-action="arm-preset" data-id="${esc(preset.id)}">Add ${esc(preset.name.toLowerCase())}</button> <span class="muted-note">${esc(preset.description)}</span></li>`).join("");
   return `<h2 class="panel-heading">Mechanisms</h2>
     <ul class="mechanism-list" aria-label="Mechanisms on this robot">${existing || "<li>No mechanisms yet.</li>"}</ul>
+    <h3 id="b-arm-presets">Arm presets</h3>
+    <p class="muted-note">Adds a ready-made arm to this robot where it fits. Undo removes it.</p>
+    <ul class="preset-list" aria-labelledby="b-arm-presets">${presets}</ul>
     <form id="b-mech-form" class="mechanism-form" aria-labelledby="b-mech-legend">
       <h3 id="b-mech-legend">Add a mechanism</h3>
       <label class="field" for="b-mech-kind"><span>Mechanism</span><select id="b-mech-kind">${kinds}</select></label>
@@ -101,7 +108,7 @@ export function quickBuildHtml(): string {
       ${select("b-qb-wheel", "Wheel type", Object.keys(quickBuildWheels).map((key) => [key, key]), "4in-omni")}
       ${select("b-qb-rpm", "Drive cartridge", [["200", "200 rpm (green)"], ["600", "600 rpm (blue)"]], "200")}
       ${select("b-qb-base", "Base", [["rectangular", "Rectangular (15×30 plate)"], ["compact", "Compact (plate cut to 22 holes)"], ["braced", "Braced (front C-channel)"]], "rectangular")}
-      ${select("b-qb-arm", "Front mechanism", [["none", "None"], ["basic-arm-claw", "Arm with claw"], ["intake", "Intake rollers"], ["lift", "Lift"], ["elastic-arm", "Elastic striker"], ["pneumatic-arm", "Pneumatic striker (add-on kit)"]], "none")}
+      ${select("b-qb-arm", "Front mechanism", [["none", "None"], ["basic-arm-claw", "Arm with claw"], ["intake", "Intake rollers"], ["lift", "Lift"], ["elastic-arm", "Elastic striker"], ["pneumatic-arm", "Pneumatic arm (276-8750 add-on kit)"]], "none")}
       ${select("b-qb-flipper", "Flipper", [["none", "None"], ["front", "Front"], ["rear", "Rear"], ["dual", "Front and rear"]], "none")}
       <button type="submit" class="button">Build robot</button>
     </form>

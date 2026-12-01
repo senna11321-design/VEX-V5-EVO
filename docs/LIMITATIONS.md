@@ -189,8 +189,15 @@
     drives pneumatic devices" are not geometric, so the builder does not check
     them; R26's "readable without moving parts" is not checked.
   - Tubing, fittings and the regulator are not placed or routed.
-  - The pneumatic striker mechanism and cylinder motion in the simulator are
-    not built yet; Quick Build still offers the elastic striker instead.
+  - The pneumatic arm is a cylinder lying on a plate that pushes a paddle
+    (a 1x25 bar cut to 5 holes, screwed to the rod end) out by its stroke: a
+    linear joint, checked over its travel like other joints. The tank, gauge
+    and solenoid go on the first free plate holes. The rod-end position is a
+    placeholder. Cylinder motion is not simulated on the field yet.
+- **Arm presets.** Each preset adds its mechanisms at the first mount spot
+  that fits. On the Quick Build 15x30 chassis the front only has room for the
+  arm and one more tower, so "Basic arm with flippers" adds the arm and the
+  rear flipper and reports the front flipper as left out.
 - **Rule coverage.**
   - Rules checked automatically: R3, SG2, SG3, R4, R6, R10, R11 (power and
     subsystem tags), R12, R16, R18, R22, R24, R25 (air tank count), R26, R28.

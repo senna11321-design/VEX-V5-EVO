@@ -31,6 +31,24 @@ Every physical value carries a status:
   - The checker lists every part that uses one, and mass outputs show the unmeasured share.
   - Examples: 11 W motor mass and size, standoff width, nut height, wheel width, gear diameter.
 
+## Arm presets
+
+The **Mechanisms** tab lists three arm presets (`packages/core/data/arm-presets.json`,
+schema `docs/schemas/arm-presets.schema.json`). One click adds the arm to the
+current robot as one undoable edit:
+
+- **Basic arm with flippers:** a claw arm at the front, and flippers at the
+  rear and the front, all starting folded up.
+- **Height-changing arm (lift):** a long single-arm lift that swings from
+  standing up, forward and past horizontal.
+- **Pneumatic arm (air tank):** a 50 mm cylinder pushing a paddle, with the
+  Air Tank, Pressure Gauge and a solenoid (276-8750 add-on kit; R25 and R26
+  are met).
+
+Each mechanism goes to the first plate hole where it overlaps nothing, keeps
+the 18 in starting size (R3) and stays within the kit. Anything that fits
+nowhere is left out and named in the status message.
+
 ## Kits
 
 The **Kit** menu in the header picks the kit the robot is built from:

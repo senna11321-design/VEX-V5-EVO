@@ -240,7 +240,12 @@ export function partGeometry(part: PartDefinition, cutToHoles?: number): PartGeo
         unverified.push("mounting holes");
         holes.push({ id: "m0", center: v(p / 2, p / 2, 0), axis: Z, depth_m: 0, kind: "threaded" });
       }
-      if (part.family === "motor") {
+      if (part.family === "pneumatic" && part.id.startsWith("pneu.cylinder-")) {
+        // The piston rod's threaded end, at the far end of the body (rod retracted).
+        unverified.push("rod end position");
+        holes.push({ id: "rod", center: v(sx!, sy! / 2, sz! / 2), axis: X, depth_m: 0, kind: "threaded" });
+      }
+            if (part.family === "motor") {
         unverified.push("output position");
         holes.push({ id: "out", center: v(sx! / 2, sy!, sz! / 2), axis: Y, depth_m: 0, kind: "shaft-socket" });
       }
