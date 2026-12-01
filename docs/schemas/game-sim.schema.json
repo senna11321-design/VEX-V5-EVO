@@ -496,6 +496,31 @@
         }
       },
       "additionalProperties": false
+    },
+    "pneumatics": {
+      "description": "Pneumatic cylinder motion on the field.",
+      "type": "object",
+      "required": [
+        "extendTime_s",
+        "status"
+      ],
+      "properties": {
+        "extendTime_s": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "status": {
+          "enum": [
+            "published",
+            "derived",
+            "placeholder"
+          ]
+        },
+        "note": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
     }
   },
   "additionalProperties": false

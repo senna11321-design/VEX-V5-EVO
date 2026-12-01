@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import sim from "../data/games/override-sim.json";
-import { driveSpecFromAssembly, evaluateField, OverrideFieldSim, overrideGame, sampleRobot, type RobotInput } from "../src/index.js";
+import { addArmPreset, driveSpecFromAssembly, evaluateField, OverrideFieldSim, overrideGame, quickBuild, sampleRobot, type RobotInput } from "../src/index.js";
 
 const spec = driveSpecFromAssembly(sampleRobot());
 const idle: RobotInput = { left: 0, right: 0, grab: false, release: false };
@@ -163,4 +163,50 @@ describe("field physics realism", () => {
     expect(spin.moved).toBeLessThan(0.05);
     field.dispose();
   });
+});
+
+describe("mechanisms move on the field", () => {
+  const robotWith = (presetId: string) => {
+    const built = quickBuild({ schemaVersion: 1, kit: "276-7120", base: "rectangular", arm: "none", flipper: "none", drive: { wheels: 4, wheel: "4in-omni", cartridge_rpm: 200 } });
+    if (built.status !== "built") throw new Error("chassis");
+    return addArmPreset(built.assembly, presetId).assembly;
+  };
+  const clear = { x_m: 1.5, y_m: 1.1, heading_rad: 0 };
+
+  it("a lift turns at the motor's speed while its motor runs, and stops hard at its limit", async () => {
+    const robot = robotWith("height-arm");
+    const armSpec = driveSpecFromAssembly(robot);
+    const joint = armSpec.joints!.find((entry) => entry.id === "lift.pivot")!;
+    expect(joint).toMatchObject({ kind: "revolute", motor: "lift.motor", ratio: 1 });
+    const field = await OverrideFieldSim.create([{ id: "r", alliance: "red", spec: armSpec, start: clear }], { layout: "empty" });
+    // Lift starts standing up (q = 0); lower it for 0.1 s: about free speed × 0.1 s minus the spin-up lag.
+    for (let i = 0; i < 24; i += 1) field.step({ r: { ...idle, motors: { "lift.motor": -1 } } });
+    const q = field.snapshot().robots[0]!.joints["lift.pivot"]!;
+    expect(q).toBeLessThan(-0.5 * sim.motor.freeSpeed_rad_s * 0.1);
+    expect(q).toBeGreaterThan(-sim.motor.freeSpeed_rad_s * 0.1);
+    // Hold the button: it stops at the lower limit, not past it.
+    for (let i = 0; i < 480; i += 1) field.step({ r: { ...idle, motors: { "lift.motor": -1 } } });
+    expect(field.jointState("r")["lift.pivot"]).toBeCloseTo(joint.limits[0], 9);
+    expect(field.motorReading("r", "lift.motor").speed_rad_s).toBe(0);
+    // Let go: it stays where it is (no load is simulated).
+    for (let i = 0; i < 120; i += 1) field.step({ r: idle });
+    expect(field.jointState("r")["lift.pivot"]).toBeCloseTo(joint.limits[0], 9);
+    field.dispose();
+  }, 120_000);
+
+  it("a pneumatic arm extends its full stroke in the stroke time and retracts again", async () => {
+    const armSpec = driveSpecFromAssembly(robotWith("pneumatic-arm"));
+    const field = await OverrideFieldSim.create([{ id: "r", alliance: "red", spec: armSpec, start: clear }], { layout: "empty" });
+    field.step({ r: { ...idle, pneumatics: { "pneumatic-arm.cylinder": true } } });
+    const steps = Math.ceil(sim.pneumatics.extendTime_s / sim.simulation.fixedTimestep_s);
+    for (let i = 0; i < steps / 2; i += 1) field.step({ r: idle });
+    expect(field.jointState("r")["pneumatic-arm.rod"]).toBeGreaterThan(0.02);
+    expect(field.jointState("r")["pneumatic-arm.rod"]).toBeLessThan(0.05);
+    for (let i = 0; i < steps; i += 1) field.step({ r: idle });
+    expect(field.jointState("r")["pneumatic-arm.rod"]).toBeCloseTo(0.05, 9);
+    field.step({ r: { ...idle, pneumatics: { "pneumatic-arm.cylinder": false } } });
+    for (let i = 0; i < steps + 1; i += 1) field.step({ r: idle });
+    expect(field.jointState("r")["pneumatic-arm.rod"]).toBeCloseTo(0, 9);
+    field.dispose();
+  }, 120_000);
 });

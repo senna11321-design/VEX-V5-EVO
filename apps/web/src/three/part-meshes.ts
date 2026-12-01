@@ -121,6 +121,8 @@ export function createPartMeshes(THREE: Three, mergeGeometries: MergeGeometries)
         const mesh = new THREE.Mesh(geometry, material(key));
         mesh.matrixAutoUpdate = false;
         mesh.matrix.copy(transform);
+        // Lets a view move this part with its joint: matrix = J · base.
+        mesh.userData = { instanceId: item.instance.id, base: transform.clone() };
         mesh.castShadow = true;
         group.add(mesh);
       }

@@ -2,6 +2,8 @@
 import axe from "axe-core";
 import type { PlatformServices } from "@evo/platform";
 import { describe, expect, it } from "vitest";
+import { addArmPreset, quickBuild } from "@evo/core";
+import { BUILDER_AUTOSAVE_KEY } from "../src/builder/app.js";
 import { mountPlay } from "../src/play/app.js";
 import { listRuns } from "../src/runs/store.js";
 
@@ -36,6 +38,33 @@ async function mount(createView?: Parameters<typeof mountPlay>[0]["createView"])
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 describe("Override field page", () => {
+  it("R/F move the builder robot's lift and Q fires its pneumatic arm, and the view gets the joint positions", async () => {
+    const built = quickBuild({ schemaVersion: 1, kit: "276-7120", base: "rectangular", arm: "none", flipper: "none", drive: { wheels: 4, wheel: "4in-omni", cartridge_rpm: 200 } });
+    if (built.status !== "built") throw new Error("chassis");
+    const robot = addArmPreset(addArmPreset(built.assembly, "pneumatic-arm").assembly, "height-arm").assembly;
+    const views: Record<string, number>[] = [];
+    const createView = async () => ({ render: (snapshot: { robots: readonly { joints: Record<string, number> }[] }) => views.push(snapshot.robots[0]!.joints), dispose: () => undefined });
+    const { root, handle, run, services } = await mount(createView as never);
+    await services.storage.write(BUILDER_AUTOSAVE_KEY, JSON.stringify(robot));
+    const select = root.querySelector<HTMLSelectElement>("#p-robot")!;
+    select.value = "builder";
+    select.dispatchEvent(new Event("change", { bubbles: true }));
+    for (let i = 0; i < 10; i += 1) await flush();
+    run(0.1);
+    const joints = () => handle.field!.snapshot().robots[0]!.joints;
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "f" }));
+    run(0.2);
+    window.dispatchEvent(new KeyboardEvent("keyup", { key: "f" }));
+    expect(joints()["lift.pivot"]).toBeLessThan(-0.5);
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "q" }));
+    window.dispatchEvent(new KeyboardEvent("keyup", { key: "q" }));
+    run(0.5);
+    expect(joints()["pneumatic-arm.rod"]).toBeCloseTo(0.05, 6);
+    expect(root.querySelector("#p-status")!.textContent).toBe("Pneumatics fired.");
+    expect(views.at(-1)!["pneumatic-arm.rod"]).toBeCloseTo(0.05, 6);
+    handle.dispose();
+  }, 120_000);
+
   it("Reset field keeps the loop running and draws the full starting layout with the robot at its start pose", async () => {
     const renders: { objects: number; robot: { x: number; y: number } }[] = [];
     // The 3D view loads slowly (as WebGL setup does), so frames arrive while a reset is half done.

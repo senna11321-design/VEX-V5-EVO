@@ -96,6 +96,8 @@ export async function mountPlay(options: PlayOptions) {
           <li><kbd>A</kbd>/<kbd>D</kbd> or <kbd>←</kbd>/<kbd>→</kbd>: turn</li>
           <li><kbd>Space</kbd>: grab the Pin or Cup in front, or set a Toggle you're next to</li>
           <li><kbd>E</kbd>: release (over a Goal it stacks there)</li>
+          <li><kbd>R</kbd>/<kbd>F</kbd>: raise / lower the robot's arms, lifts and flippers (Driver Control)</li>
+          <li><kbd>Q</kbd>: fire / retract the pneumatics</li>
           <li><kbd>T</kbd>: mark a split (a numbered checkpoint for comparing runs)</li>
           <li>Every run is recorded. <strong>Save run</strong> keeps it for comparison; a run saved before the match ends is marked incomplete.</li>
           <li>Gamepad: left stick drive, right stick turn, A grab, B release</li>
@@ -118,7 +120,12 @@ export async function mountPlay(options: PlayOptions) {
       if (down && !event.repeat) markSplit();
       return;
     }
-    if (["w", "a", "s", "d", "e", " ", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(key)) {
+    if (key === "q") {
+      event.preventDefault();
+      if (down && !event.repeat) firePneumatics();
+      return;
+    }
+    if (["w", "a", "s", "d", "e", "r", "f", " ", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(key)) {
       event.preventDefault();
       if (down) pressed.add(key);
       else pressed.delete(key);
@@ -138,6 +145,22 @@ export async function mountPlay(options: PlayOptions) {
     }).catch(() => { gamepad = null; });
   };
 
+  // ---------- Mechanisms ----------
+  let mechanismMotors: readonly string[] = [];
+  let cylinders: readonly string[] = [];
+  let pneumaticsExtended = false;
+  /** Sent on the next step only (cylinders keep their state). */
+  let pneumaticCommand: Record<string, boolean> | null = null;
+  const firePneumatics = () => {
+    if (cylinders.length === 0) {
+      status("This robot has no pneumatic cylinder. Add a pneumatic arm in the Robot builder.");
+      return;
+    }
+    pneumaticsExtended = !pneumaticsExtended;
+    pneumaticCommand = Object.fromEntries(cylinders.map((id) => [id, pneumaticsExtended]));
+    status(pneumaticsExtended ? "Pneumatics fired." : "Pneumatics retracted.");
+  };
+
   /** Arcade to tank: left = forward + turn, right = forward − turn. */
   const driverInput = (): RobotInput => {
     const key = (k: string) => (pressed.has(k) ? 1 : 0);
@@ -148,7 +171,10 @@ export async function mountPlay(options: PlayOptions) {
       turn = gamepad.turn;
     }
     const clamp = (v: number) => Math.max(-1, Math.min(1, v));
-    return { left: clamp(forward + turn), right: clamp(forward - turn), grab: pressed.has(" ") || (gamepad?.grab ?? false), release: pressed.has("e") || (gamepad?.release ?? false) };
+    // R / F: every mechanism motor that drives a joint, up / down (positive joint angle raises a tip).
+    const arm = key("r") - key("f");
+    const motors = Object.fromEntries(mechanismMotors.map((id) => [id, arm]));
+    return { left: clamp(forward + turn), right: clamp(forward - turn), grab: pressed.has(" ") || (gamepad?.grab ?? false), release: pressed.has("e") || (gamepad?.release ?? false), ...(mechanismMotors.length > 0 ? { motors } : {}), ...(pneumaticCommand === null ? {} : { pneumatics: pneumaticCommand }) };
   };
 
   let assembly: RobotAssembly = sampleRobot();
@@ -263,6 +289,10 @@ export async function mountPlay(options: PlayOptions) {
     accumulator = 0;
     last_ms = null;
     const spec = driveSpecFromAssembly(assembly);
+    mechanismMotors = (spec.joints ?? []).flatMap((joint) => (joint.motor === undefined ? [] : [joint.motor]));
+    cylinders = (spec.joints ?? []).flatMap((joint) => (joint.cylinder === undefined ? [] : [joint.cylinder]));
+    pneumaticsExtended = false;
+    pneumaticCommand = null;
     if (spec.wheels.filter((w) => w.powered).length === 0) status("This robot has no motor-driven wheels, so it cannot drive. Link a wheel to a motor with a shaft in the builder.");
     const nextField = await OverrideFieldSim.create([{ id: "red1", alliance: "red", spec }]);
     if (token !== resetToken || disposed) {
@@ -324,6 +354,7 @@ export async function mountPlay(options: PlayOptions) {
             recorder!.drive(runNow(), input.left, input.right);
           }
           field.step({ red1: input });
+        if (input.pneumatics !== undefined) pneumaticCommand = null;
           if (recording()) recorder!.fieldActions(field.actions, runStartTick, field.step_s);
           const before = match.phase;
           const result = stepMatch(match, STEP_S, field.atRest());

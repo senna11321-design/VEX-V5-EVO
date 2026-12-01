@@ -54,6 +54,18 @@ export interface RobotDriveSpec {
   readonly wheels: readonly DriveWheel[];
   /** Where the assembly's own origin sits in the robot frame (for drawing). */
   readonly assemblyOffset_m: Vector3;
+  /** Driven joints (arms, lifts, flippers, pneumatic arms) and what moves them. */
+  readonly joints?: readonly FieldJoint[];
+}
+
+/** A driven mechanism joint on the field: a motor turns it (× ratio), or a cylinder slides it. */
+export interface FieldJoint {
+  readonly id: string;
+  readonly kind: "revolute" | "linear";
+  readonly limits: readonly [number, number];
+  readonly motor?: string;
+  readonly ratio?: number;
+  readonly cylinder?: string;
 }
 
 /** Drive model from a builder assembly: chassis box, wheels, and which wheels a motor turns. */
@@ -82,8 +94,15 @@ export function driveSpecFromAssembly(assembly: RobotAssembly): RobotDriveSpec {
   }
   const driveMotors = new Set(wheels.map((w) => w.motor).filter((m): m is string => m !== undefined));
   const motors = placed.filter((item) => item.definition?.family === "motor").map((item) => ({ id: item.instance.id, drive: driveMotors.has(item.instance.id) }));
+  const joints: FieldJoint[] = assembly.joints.flatMap((joint) => joint.drive === undefined ? [] : [{
+    id: joint.id,
+    kind: joint.kind,
+    limits: joint.limits,
+    ...("motor" in joint.drive ? { motor: joint.drive.motor, ratio: joint.drive.ratio } : { cylinder: joint.drive.cylinder }),
+  }]);
   return {
     motors,
+    joints,
     mass_kg: assemblyMass(assembly).mass_kg,
     halfExtents_m: { x: (bounds.max.x - bounds.min.x) / 2, y: (bounds.max.y - bounds.min.y) / 2, z: (bounds.max.z - bounds.min.z) / 2 },
     wheels,
@@ -104,6 +123,8 @@ export interface RobotInput {
    * overrides `left`/`right` for its wheels (used by programs).
    */
   readonly motors?: Readonly<Record<string, number>>;
+  /** Pneumatic cylinders to extend (true) or retract (false), by cylinder instance id. Unlisted cylinders keep their state. */
+  readonly pneumatics?: Readonly<Record<string, boolean>>;
 }
 
 /** A motor's shaft state as its encoder reports it. */
@@ -158,6 +179,8 @@ export interface RobotPose {
   readonly heading_rad: number;
   readonly speed_m_s: number;
   readonly holding: string | null;
+  /** Mechanism joint positions (rad or m from the stored pose), by joint id. */
+  readonly joints: Readonly<Record<string, number>>;
 }
 
 /**
@@ -524,6 +547,8 @@ export class OverrideFieldSim {
 
   private readonly driveWheelSpeeds = new Map<string, number>();
   private readonly motorReadings = new Map<string, { angle_rad: number; speed_rad_s: number; command: number }>();
+  private readonly jointPositions = new Map<string, Record<string, number>>();
+  private readonly cylinderExtended = new Map<string, boolean>();
 
   /**
    * Encoders: a drive motor turns with its wheel (rolling without slip);
@@ -546,6 +571,48 @@ export class OverrideFieldSim {
       reading.angle_rad += reading.speed_rad_s * dt;
       this.motorReadings.set(key, reading);
     }
+    this.updateJoints(robot, input, dt);
+  }
+
+  /**
+   * Mechanism joints follow their drive: a motor-driven joint turns at ratio × motor speed and stops hard at its
+   * limits (the motor stops with it); a cylinder slides its joint to the end of its stroke at constant speed.
+   * APPROXIMATION: arms have no load or inertia, and moving parts do not collide with field objects yet.
+   */
+  private updateJoints(robot: FieldRobot, input: RobotInput, dt: number): void {
+    const joints = robot.spec.joints ?? [];
+    if (joints.length === 0) return;
+    const positions = this.jointPositions.get(robot.id) ?? {};
+    for (const joint of joints) {
+      const [lower, upper] = joint.limits;
+      let q = positions[joint.id] ?? 0;
+      if (joint.motor !== undefined) {
+        const reading = this.motorReadings.get(`${robot.id}:${joint.motor}`);
+        if (reading === undefined) continue;
+        const ratio = joint.ratio ?? 1;
+        const next = q + ratio * reading.speed_rad_s * dt;
+        q = Math.max(lower, Math.min(upper, next));
+        if (q !== next) {
+          // Hard stop: the motor cannot turn further, and its encoder matches the joint.
+          reading.angle_rad -= (next - q) / ratio;
+          reading.speed_rad_s = 0;
+        }
+      } else if (joint.cylinder !== undefined) {
+        const key = `${robot.id}:${joint.cylinder}`;
+        const wanted = input.pneumatics?.[joint.cylinder];
+        if (wanted !== undefined) this.cylinderExtended.set(key, wanted);
+        const target = this.cylinderExtended.get(key) ?? false ? upper : lower;
+        const step = ((upper - lower) / sim.pneumatics.extendTime_s) * dt;
+        q = target > q ? Math.min(target, q + step) : Math.max(target, q - step);
+      }
+      positions[joint.id] = q;
+    }
+    this.jointPositions.set(robot.id, positions);
+  }
+
+  /** Mechanism joint positions for a robot (rad or m from the stored pose). */
+  jointState(robotId: string): Readonly<Record<string, number>> {
+    return { ...(this.jointPositions.get(robotId) ?? {}) };
   }
 
   /** Encoder reading for a motor instance (radians of the motor output shaft). */
@@ -764,6 +831,7 @@ export class OverrideFieldSim {
         heading_rad: headingOf(state.rotationQuaternion),
         speed_m_s: Math.hypot(state.linearVelocity_m_s.x, state.linearVelocity_m_s.y),
         holding: this.holding.get(robot.id) ?? null,
+        joints: this.jointState(robot.id),
       };
     });
     return { objects, robots, toggles: { ...this.toggles } };
