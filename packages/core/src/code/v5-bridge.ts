@@ -41,6 +41,8 @@ export interface BridgeOptions {
   readonly threeWire?: ThreeWireMap;
   /** Seed for sensor noise (unsigned 32-bit, not 0); defaults to the data file's seed. */
   readonly seed?: number;
+  /** Port → multiplier on that motor's command (Monte Carlo strength variation); default 1. */
+  readonly motorGain?: Readonly<Record<number, number>>;
 }
 
 /** Brain screen touch as the page reports it (pixels, 0–479 × 0–239). */
@@ -155,11 +157,13 @@ export class V5Bridge {
     const seed = (options.seed ?? SENSORS.seed) >>> 0;
     if (seed === 0) throw new RangeError("sensor seed must be a non-zero 32-bit integer");
     this.seed = seed;
+    this.motorGain = options.motorGain ?? {};
     // A different (fixed) stream for the Range Finder so its noise does not depend on the gyro's.
     this.sonarRandom = (seed ^ 0x9e3779b9) >>> 0 || 1;
   }
 
   private readonly seed: number;
+  private readonly motorGain: Readonly<Record<number, number>>;
 
   // ---------- time ----------
 
@@ -264,7 +268,7 @@ export class V5Bridge {
       } else if (mode.hold) {
         command = HOLD_GAIN * (mode.holdAngle_rad - angle);
       }
-      motors[device.instance] = Math.max(-1, Math.min(1, sign * command));
+      motors[device.instance] = Math.max(-1, Math.min(1, sign * command * (this.motorGain[p] ?? 1)));
     }
     const input: RobotInput = { left: 0, right: 0, grab: false, release: false, motors };
     this.field.step({ [this.robotId]: input });

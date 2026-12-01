@@ -125,5 +125,17 @@
   "minSegment_ms": 120,
   "minPause_ms": 300,
   "note": "Record → code: controls are sampled every period_ms (50 Hz, a common V5 loop period). Readable steps split the recorded motion into straight, turn and pause segments with these thresholds; shorter segments join their neighbour. Stated values, not from VEX (APPROXIMATION)."
+ },
+ "monteCarlo": {
+  "startJitter_m": 0.01,
+  "headingJitter_deg": 1,
+  "motorGainJitter": 0.03,
+  "defaultRuns": 20,
+  "maxRuns": 100,
+  "confidenceZ": 1.96,
+  "defaultTolerance_mm": 50,
+  "defaultTolerance_deg": 5,
+  "seed": 20261201,
+  "note": "Monte Carlo tester (Step 5): each trial after the first moves the start pose by up to ±startJitter_m in x and y and ±headingJitter_deg, scales each motor's command by 1 ± up to motorGainJitter, and uses a new sensor-noise seed (uniform, seeded). confidenceZ 1.96 gives a 95 % Wilson score interval. Stated values, not measured (APPROXIMATION)."
  }
 }

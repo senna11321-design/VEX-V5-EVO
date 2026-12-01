@@ -6,6 +6,7 @@ import { exactReplay, readableSteps, type Recording } from "@evo/core";
 import { createEditor, replaceFunction } from "./editor.js";
 import { checkMicroPython, type CheckIssue } from "./micropython-check.js";
 import { mountControlsPanel } from "./controls-panel.js";
+import { mountMonteCarloPanel } from "./monte-carlo-panel.js";
 import { CONTROL, REASON, type FromWorker, type ToWorker } from "./protocol.js";
 
 export const PROGRAM_KEY = "evo.code.program.v1";
@@ -191,6 +192,7 @@ export async function mountCode(options: CodeOptions) {
         <button type="button" role="tab" id="c-tab-brain" aria-controls="c-panel-brain" aria-selected="true">Brain</button>
         <button type="button" role="tab" id="c-tab-controller" aria-controls="c-panel-controller" aria-selected="false" tabindex="-1">Controller</button>
         <button type="button" role="tab" id="c-tab-record" aria-controls="c-panel-record" aria-selected="false" tabindex="-1">Record</button>
+        <button type="button" role="tab" id="c-tab-test" aria-controls="c-panel-test" aria-selected="false" tabindex="-1">Test</button>
         <button type="button" role="tab" id="c-tab-devices" aria-controls="c-panel-devices" aria-selected="false" tabindex="-1">Devices</button>
         <button type="button" role="tab" id="c-tab-controls" aria-controls="c-panel-controls" aria-selected="false" tabindex="-1">Controls</button>
       </div>
@@ -221,6 +223,7 @@ export async function mountCode(options: CodeOptions) {
             <details><summary>Preview the generated code</summary><pre id="c-recorded-steps" class="code-preview" tabindex="0" aria-label="Readable steps"></pre><pre id="c-recorded-exact" class="code-preview" tabindex="0" aria-label="Exact replay"></pre></details>
           </div>
         </div>
+        <div role="tabpanel" id="c-panel-test" aria-labelledby="c-tab-test" hidden><div id="c-montecarlo"></div></div>
         <div role="tabpanel" id="c-panel-controls" aria-labelledby="c-tab-controls" hidden><div id="c-controls"></div></div>
         <div role="tabpanel" id="c-panel-devices" aria-labelledby="c-tab-devices" hidden>
           <table class="ports"><caption class="visually-hidden">Smart Ports</caption><thead><tr><th scope="col">Device</th><th scope="col">Smart Port</th></tr></thead><tbody id="c-ports"></tbody></table>
@@ -566,6 +569,14 @@ export async function mountCode(options: CodeOptions) {
         $("#c-match-state").textContent = m.phase === "free" ? `Running · ${m.time_s.toFixed(1)} s · red ${m.score.red}, blue ${m.score.blue}` : `${m.phase} · ${Math.ceil(m.timeLeft_s)} s left · red ${m.score.red}, blue ${m.score.blue}`;
       }
       if (m.type === "recording") showRecording(m.recording);
+      if (m.type === "trial") monteCarlo.trial(m.result, m.done, m.runs);
+      if (m.type === "montecarloDone") {
+        testing = false;
+        $<HTMLButtonElement>("#c-stop").disabled = true;
+        for (const id of ["#c-run", "#c-match"]) $<HTMLButtonElement>(id).disabled = false;
+        setStatus(m.cancelled ? "Test stopped." : "Test finished.");
+        monteCarlo.finished(m.results, m.cancelled);
+      }
       if (m.type === "done") {
         running = false;
         setRecording(false);
@@ -581,6 +592,7 @@ export async function mountCode(options: CodeOptions) {
   };
 
   const run = (mode: "free" | "match") => {
+    if (testing) { setStatus("A test is running; stop it first."); return; }
     const problems = portProblems(assignment, sensors.inertial);
     if (problems.length > 0) { $("#c-errors").textContent = problems.join(" "); return; }
     if (worker === null || !ready) { setStatus("Python is still starting."); return; }
@@ -590,6 +602,20 @@ export async function mountCode(options: CodeOptions) {
     running = true;
     worker.postMessage({ type: "run", code: editor.get(), mode } satisfies ToWorker);
   };
+
+  let testing = false;
+  const monteCarlo = mountMonteCarloPanel($("#c-montecarlo"), (runs, seed) => {
+    const problems = portProblems(assignment, sensors.inertial);
+    if (problems.length > 0) { monteCarlo.refused(problems.join(" ")); return false; }
+    if (worker === null || !ready) { monteCarlo.refused("Python is still starting."); return false; }
+    if (running) { monteCarlo.refused("Stop the running program first."); return false; }
+    testing = true;
+    $<HTMLButtonElement>("#c-stop").disabled = false;
+    for (const id of ["#c-run", "#c-match"]) $<HTMLButtonElement>(id).disabled = true;
+    setStatus(`Testing autonomous() ${runs} times…`);
+    worker.postMessage({ type: "montecarlo", code: editor.get(), runs, seed } satisfies ToWorker);
+    return true;
+  });
 
   root.addEventListener("click", (event) => {
     const id = (event.target as HTMLElement).closest("button")?.id;

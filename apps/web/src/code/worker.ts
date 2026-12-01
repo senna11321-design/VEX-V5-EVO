@@ -10,14 +10,18 @@ import {
   startMatch,
   stepMatch,
   timeRemaining_s,
+  NOMINAL_START,
   V5Bridge,
+  variations,
   type FieldState,
   type MatchState,
   type PortMap,
   type RobotAssembly,
   type ThreeWireMap,
+  type TrialResult,
 } from "@evo/core";
 import { CONTROL, REASON, type FromWorker, type ToWorker } from "./protocol.js";
+import { runTrial } from "./monte-carlo-run.js";
 import { PythonRuntime, type InterruptReason } from "./runtime.js";
 
 /**
@@ -39,6 +43,7 @@ self.addEventListener("message", (event: MessageEvent<ToWorker>) => {
   const message = event.data;
   if (message.type === "init") void init(message);
   if (message.type === "run") void run(message.code, message.mode);
+  if (message.type === "montecarlo") void monteCarlo(message.code, message.runs, message.seed);
 });
 
 async function init(message: Extract<ToWorker, { type: "init" }>): Promise<void> {
@@ -134,4 +139,24 @@ async function run(code: string, mode: "free" | "match"): Promise<void> {
   }
   post({ type: "done", result, ...(final === undefined ? {} : { final }) });
   field.dispose();
+}
+
+/** Monte Carlo test: trials one after another, unpaced, reporting each. */
+async function monteCarlo(code: string, runs: number, seed: number): Promise<void> {
+  if (runtime === null || control === null || assembly === null) return;
+  const c = control;
+  const spec = driveSpecFromAssembly(assembly);
+  const motorPorts = Object.entries(ports).filter(([, d]) => d.kind === "motor").map(([p]) => Number(p));
+  const cancelled = () => Atomics.load(c, CONTROL.reason) === REASON.stop;
+  Atomics.store(c, CONTROL.reason, REASON.none);
+  const results: TrialResult[] = [];
+  for (const variation of variations(runs, seed, motorPorts, NOMINAL_START)) {
+    if (cancelled()) break;
+    const result = await runTrial(runtime, code, spec, ports, threeWire, variation, cancelled);
+    if (cancelled()) break;
+    results.push(result);
+    post({ type: "trial", result, done: results.length, runs });
+  }
+  post({ type: "montecarloDone", results, cancelled: cancelled() });
+  Atomics.store(c, CONTROL.reason, REASON.none);
 }
