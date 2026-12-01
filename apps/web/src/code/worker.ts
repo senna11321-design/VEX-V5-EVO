@@ -4,6 +4,8 @@ import {
   createMatch,
   driveSpecFromAssembly,
   evaluateField,
+  FieldRunCapture,
+  hashText,
   OverrideFieldSim,
   Recorder,
   scoreMatch,
@@ -33,6 +35,8 @@ import { PythonRuntime, type InterruptReason } from "./runtime.js";
 declare const self: DedicatedWorkerGlobalScope;
 const post = (message: FromWorker) => self.postMessage(message);
 const FRAME_INTERVAL_MS = 1000 / 30;
+/** HH:MM:SS inside an ISO 8601 time stamp (default run label). */
+const ISO_TIME = [11, 19] as const;
 
 let runtime: PythonRuntime | null = null;
 let control: Int32Array | null = null;
@@ -87,6 +91,24 @@ async function run(code: string, mode: "free" | "match"): Promise<void> {
   const startReal = performance.now();
   let lastFrame = -Infinity;
   Atomics.store(c, CONTROL.reason, REASON.none);
+  // Delta System: record the run in simulated time (docs/RUNS.md "Capture").
+  const runAssembly = assembly;
+  const capture = new FieldRunCapture(field, {
+    id: crypto.randomUUID(),
+    label: `${mode === "match" ? "Program match" : "Program"} ${new Date().toISOString().slice(...ISO_TIME)}`,
+    kind: mode === "match" ? "head-to-head" : "program",
+    robot: { assemblyId: runAssembly.id, assemblyName: runAssembly.name, hash: hashText(JSON.stringify(runAssembly)) },
+    seed: 0,
+    robotId: "red1",
+    alliance: "red",
+  }, match === null ? "free" : match.phase);
+  const controls = (): Record<string, number> => {
+    const values: Record<string, number> = {};
+    for (let i = 0; i < 4; i += 1) values[`axis${i + 1}`] = Atomics.load(c, CONTROL.axis1 + i);
+    const mask = Atomics.load(c, CONTROL.buttons);
+    CONTROLLER_BUTTONS.forEach((b, i) => { values[b] = (mask >> i) & 1; });
+    return values;
+  };
 
   const controller = () => ({
     axes: [Atomics.load(c, CONTROL.axis1), Atomics.load(c, CONTROL.axis1 + 1), Atomics.load(c, CONTROL.axis1 + 2), Atomics.load(c, CONTROL.axis1 + 3)] as [number, number, number, number],
@@ -115,6 +137,7 @@ async function run(code: string, mode: "free" | "match"): Promise<void> {
           }
         }
       }
+      capture.afterStep(controls(), match?.phase);
       // Pace simulated time to real time.
       const ahead = startReal + time_s * 1000 - performance.now();
       if (ahead > 1) Atomics.wait(c, CONTROL.pace, 0, ahead);
@@ -146,7 +169,10 @@ async function run(code: string, mode: "free" | "match"): Promise<void> {
   }
   // The last state (a short program may end before the first paced frame).
   sendFrame(bridge.timeMs() / 1000);
-  post({ type: "done", result, ...(final === undefined ? {} : { final }) });
+  // Complete: a match whose clock ran out, or a free program that finished.
+  const completed = match !== null ? capture.ended : result.status === "finished";
+  const runRecord = capture.finish({ completed, createdAt: new Date().toISOString(), ...(final === undefined ? {} : { score: { red: final.red, blue: final.blue } }) });
+  post({ type: "done", result, run: runRecord, ...(final === undefined ? {} : { final }) });
   field.dispose();
 }
 

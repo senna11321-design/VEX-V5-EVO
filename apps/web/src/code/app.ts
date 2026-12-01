@@ -1,6 +1,7 @@
-import { CONTROLLER_BUTTONS, driveSpecFromAssembly, KEYBOARD_DEVICE, NOMINAL_START, tutorialProgram, type RunOutcome, mergeControls, readControls, type ControllerState, loadRobotAssembly, sampleRobot, THREE_WIRE_NAMES, THREE_WIRE_PORTS, type FieldSnapshot, type PortMap, type RobotAssembly, type RobotDriveSpec, type ScreenOp, type ThreeWireDevice, type ThreeWireMap, type ThreeWirePort } from "@evo/core";
+import { CONTROLLER_BUTTONS, driveSpecFromAssembly, KEYBOARD_DEVICE, NOMINAL_START, tutorialProgram, type RunOutcome, mergeControls, readControls, type ControllerState, loadRobotAssembly, sampleRobot, THREE_WIRE_NAMES, THREE_WIRE_PORTS, type FieldSnapshot, type PortMap, type RobotAssembly, type RobotDriveSpec, type ScreenOp, type ThreeWireDevice, type ThreeWireMap, type ThreeWirePort, type RunRecord } from "@evo/core";
 import type { PlatformServices } from "@evo/platform";
 import { BUILDER_AUTOSAVE_KEY } from "../builder/app.js";
+import { saveRun } from "../runs/store.js";
 import type { FieldView, ViewRobot } from "../play/field-view.js";
 import { exactReplay, readableSteps, type Recording } from "@evo/core";
 import { createEditor, replaceFunction } from "./editor.js";
@@ -11,6 +12,7 @@ import { mountLearnPanel } from "./learn-panel.js";
 import { mountPhysicsPanel } from "./physics-panel.js";
 import { CONTROL, REASON, type FromWorker, type ToWorker } from "./protocol.js";
 
+const MS_PER_S = 1000;
 export const PROGRAM_KEY = "evo.code.program.v1";
 export const PORTS_KEY = "evo.code.ports.v1";
 export const SENSORS_KEY = "evo.code.sensors.v1";
@@ -165,6 +167,7 @@ export async function mountCode(options: CodeOptions) {
       <button type="button" id="c-starter">New</button>
       <button type="button" id="c-export">Export .py</button>
       <button type="button" id="c-copy">Copy</button>
+      <a href="#/runs" class="vr-link">Compare runs</a>
     </div>
     <span id="c-status" class="vr-status" role="status">Loading…</span>
   </header>
@@ -191,6 +194,7 @@ export async function mountCode(options: CodeOptions) {
           <button type="button" id="c-run" class="vr-start">▶ Start</button>
           <button type="button" id="c-stop" class="vr-stop" disabled>■ Stop</button>
           <button type="button" id="c-match">Run match (0:15 + 1:45)</button>
+          <button type="button" id="c-save-run" disabled>Save run</button>
         </div>
       </div>
       <div id="c-view" class="builder-viewport code-viewport" role="img" aria-label="3D view of the robot on the Override field."><p class="viewport-fallback"></p></div>
@@ -247,6 +251,8 @@ export async function mountCode(options: CodeOptions) {
   </div>`;
   const $ = <T extends HTMLElement>(selector: string) => root.querySelector<T>(selector)!;
   const setStatus = (text: string) => { $("#c-status").textContent = text; };
+  /** The last finished run (Delta System), until it is saved or a new run starts. */
+  let lastRun: RunRecord | null = null;
 
   // Robot panel tabs (WAI-ARIA tabs pattern: arrow keys, Home and End move between tabs).
   const tabs = [...root.querySelectorAll<HTMLButtonElement>('.vr-tabs [role="tab"]')];
@@ -593,6 +599,8 @@ export async function mountCode(options: CodeOptions) {
       }
       if (m.type === "done") {
         running = false;
+        lastRun = m.run ?? null;
+        $<HTMLButtonElement>("#c-save-run").disabled = lastRun === null;
         const state = $("#c-match-state");
         state.textContent = (state.textContent ?? "").replace(/^Running/, "Ended");
         const end = lastSnapshot?.robots[0];
@@ -616,6 +624,8 @@ export async function mountCode(options: CodeOptions) {
     if (worker === null || !ready) { setStatus("Python is still starting."); return; }
     $("#c-errors").textContent = "";
     $<HTMLButtonElement>("#c-stop").disabled = false;
+    lastRun = null;
+    $<HTMLButtonElement>("#c-save-run").disabled = true;
     setStatus(mode === "match" ? "Match running: autonomous first." : "Running.");
     running = true;
     runTrack = { maxTravel_mm: 0, source: editor.get(), screenText: [] };
@@ -644,6 +654,17 @@ export async function mountCode(options: CodeOptions) {
       Atomics.store(control, CONTROL.reason, REASON.stop);
       interrupt[0] = 2;
       setStatus("Stopping…");
+    }
+    if (id === "c-save-run" && lastRun !== null) {
+      const record = lastRun;
+      void saveRun(platform.storage, record).then(
+        () => {
+          lastRun = null;
+          $<HTMLButtonElement>("#c-save-run").disabled = true;
+          setStatus(`Run saved: ${record.label}, ${record.completed ? "complete" : "incomplete"}, ${(record.duration_ms / MS_PER_S).toFixed(2)} s. Compare it on the Runs page.`);
+        },
+        (error: unknown) => setStatus(`The run could not be saved (${error instanceof Error ? error.message : "storage error"}). Free some browser storage and try again.`),
+      );
     }
     if (id === "c-starter") setProgram(starterProgram(spec, assignment, sensors));
     if (id === "c-export") void exportProgram();

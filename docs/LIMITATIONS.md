@@ -310,7 +310,10 @@
   are derived from the drive commands with fixed thresholds (APPROXIMATION in
   `runs/recorder.ts`), so an analog stick held right at a threshold can log
   repeated actions.
-  The code page does not capture runs yet. **Start match does not reset the
+  On the code page, program runs record controller inputs but no drive
+  actions (a program sets motors, not left/right drive commands), and the
+  score is sampled every 0.1 s, so a change between samples is timed to the
+  next sample unless a field action caused it. On the play page, **Start match does not reset the
   field**, so a run started without pressing Reset field first begins where
   the last one ended; reset first for comparable runs. Run ids come from the browser
   (`crypto.randomUUID`).

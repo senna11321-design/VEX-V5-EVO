@@ -88,7 +88,7 @@ kbd{background:#2b313a;border:1px solid #47505c;border-radius:3px;padding:0 4px;
 .tl-mark,.tl-split,.tl-end{position:absolute;top:2px;transform:translateX(-50%);font-size:14px;line-height:1}
 .tl-split{color:#ffd27a}.tl-end{color:#c3ccd8}
 .runs-page td .delta{display:block}
-.runs-page th[scope=row],.runs-page thead th{overflow-wrap:anywhere}.runs-table th[scope=row]{max-width:18rem}
+.runs-page th[scope=row]{overflow-wrap:anywhere}.runs-table th[scope=row]{max-width:18rem}
 .joint-preview{border:1px solid #39424f;border-radius:6px;margin:6px 14px;padding:6px 10px;font-size:13px}.joint-preview legend{padding:0 4px}.joint-row{display:grid;grid-template-columns:minmax(8em,auto) 1fr 4.5em;gap:8px;align-items:center}.joint-row output{font-variant-numeric:tabular-nums;text-align:right}
 /* Code page: a light, two-pane workspace (editor | playground), like a block/text coding IDE. */
 .vr-page{--vr-bar:#3c3a8f;--vr-bar-2:#2e2c75;--vr-bg:#e9ecf2;--vr-card:#fff;--vr-line:#d3d8e2;--vr-text:#1d2330;--vr-muted:#4a5361;--vr-start:#1f7a35;--vr-stop:#b3261e;--vr-focus:#1a5fd0;background:var(--vr-bg);color:var(--vr-text);min-height:100vh}
@@ -151,3 +151,4 @@ kbd{background:#2b313a;border:1px solid #47505c;border-radius:3px;padding:0 4px;
 .phys-group{border:1px solid var(--vr-line,#ccc);border-radius:6px;margin:8px 0;padding:6px 10px}.phys-group legend{font-weight:700;font-size:13px}
 .phys-row{display:grid;grid-template-columns:minmax(10em,1fr) 7.5em minmax(8em,auto);gap:8px;align-items:center;font-size:13px;margin:3px 0}.phys-row input{font:inherit;padding:3px 6px;border:1px solid var(--vr-line,#ccc);border-radius:4px}.phys-row input.phys-changed{border:2px solid #c98a00;background:#fff6dc}.phys-row input[aria-invalid=true]{border:2px solid #b3261e}.phys-note{color:var(--vr-muted,#555);font-size:12px}
 .vr-badge{font-size:12px;background:#fff6dc;border:1px solid #c98a00;color:#5a4200;border-radius:999px;padding:2px 8px}
+.vr-toolbar .vr-link{font-size:13px;border-radius:6px;padding:6px 12px;border:1px solid #7d7ac4;background:var(--vr-bar-2);color:#fff;text-decoration:none;display:inline-flex;align-items:center}.vr-toolbar .vr-link:hover{background:#4c49a8}
