@@ -1,4 +1,4 @@
-import type { ControllerScreen, FieldSnapshot, PortMap, RobotAssembly, ScreenOp, ThreeWireMap } from "@evo/core";
+import type { ControllerScreen, FieldSnapshot, PortMap, Recording, RobotAssembly, RunRecord, ScreenOp, ThreeWireMap, TrialResult } from "@evo/core";
 import type { ProgramResult } from "./runtime.js";
 
 /**
@@ -19,14 +19,21 @@ export const CONTROL = {
   touchPressing: 7,
   touchX: 8,
   touchY: 9,
+  /** 1 while the Record button is on (the worker samples the program's motor commands). */
+  record: 10,
   length: 12,
 } as const;
 
 export const REASON = { none: 0, stop: 1, periodEnd: 2 } as const;
 
 export type ToWorker =
-  | { readonly type: "init"; readonly assembly: RobotAssembly; readonly ports: PortMap; readonly threeWire: ThreeWireMap; readonly indexURL: string; readonly control: SharedArrayBuffer; readonly interrupt: SharedArrayBuffer }
-  | { readonly type: "run"; readonly code: string; readonly mode: "free" | "match" };
+  | { readonly type: "init"; readonly assembly: RobotAssembly; readonly ports: PortMap; readonly threeWire: ThreeWireMap; readonly indexURL: string; readonly control: SharedArrayBuffer; readonly interrupt: SharedArrayBuffer; readonly simOverrides: Readonly<Record<string, number>> }
+  /** While a lesson is loaded: `layout` "empty" (clear floor, Goals kept) and the lesson `start` pose in open floor. */
+  | { readonly type: "run"; readonly code: string; readonly mode: "free" | "match"; readonly layout?: "headToHead" | "empty"; readonly start?: { readonly x_m: number; readonly y_m: number; readonly heading_rad: number } }
+  /** Expert mode: physics overrides (path → value) for the next runs. */
+  | { readonly type: "physics"; readonly overrides: Readonly<Record<string, number>> }
+  /** Monte Carlo test: `runs` autonomous trials with seeded variations. */
+  | { readonly type: "montecarlo"; readonly code: string; readonly runs: number; readonly seed: number };
 
 export interface Frame {
   readonly type: "frame";
@@ -41,6 +48,14 @@ export interface Frame {
 
 export type FromWorker =
   | { readonly type: "ready" }
+  /** The field before any program runs, so the robot is drawn at its start pose. */
+  | { readonly type: "pose"; readonly snapshot: FieldSnapshot }
   | Frame
-  | { readonly type: "done"; readonly result: ProgramResult; readonly final?: { readonly red: number; readonly blue: number; readonly summary: string } }
-  | { readonly type: "failed"; readonly message: string };
+  /** `run`: the recorded run (Delta System), saved only when the user presses Save run. */
+  | { readonly type: "done"; readonly result: ProgramResult; readonly run?: RunRecord; readonly final?: { readonly red: number; readonly blue: number; readonly summary: string } }
+  | { readonly type: "failed"; readonly message: string }
+  /** A finished recording (Record turned off, or the program ended while recording). */
+  | { readonly type: "recording"; readonly recording: Recording }
+  /** One Monte Carlo trial finished. */
+  | { readonly type: "trial"; readonly result: TrialResult; readonly done: number; readonly runs: number }
+  | { readonly type: "montecarloDone"; readonly results: readonly TrialResult[]; readonly cancelled: boolean };

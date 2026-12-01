@@ -2,6 +2,8 @@
 import axe from "axe-core";
 import type { PlatformServices } from "@evo/platform";
 import { describe, expect, it } from "vitest";
+import { addArmPreset, quickBuild } from "@evo/core";
+import { BUILDER_AUTOSAVE_KEY } from "../src/builder/app.js";
 import { mountPlay } from "../src/play/app.js";
 import { listRuns } from "../src/runs/store.js";
 
@@ -15,13 +17,13 @@ function platform(): PlatformServices {
 }
 
 /** Mounts the field with a manual frame clock (no WebGL view in jsdom). */
-async function mount() {
+async function mount(createView?: Parameters<typeof mountPlay>[0]["createView"]) {
   document.body.innerHTML = `<main id="app"></main>`;
   const root = document.querySelector<HTMLElement>("#app")!;
   const frames: ((t: number) => void)[] = [];
   const services = platform();
   let runCount = 0;
-  const handle = await mountPlay({ root, platform: services, schedule: (cb) => frames.push(cb), newRunId: () => `run-${++runCount}`, now: () => "2026-11-30T12:00:00.000Z" });
+  const handle = await mountPlay({ root, platform: services, schedule: (cb) => frames.push(cb), createView, newRunId: () => `run-${++runCount}`, now: () => "2026-11-30T12:00:00.000Z" });
   let now = 0;
   /** Advances simulated wall time in 1/60 s frames. */
   const run = (seconds: number) => {
@@ -30,12 +32,107 @@ async function mount() {
       frames.shift()?.(now);
     }
   };
-  return { root, handle, run, services };
+  return { root, handle, run, services, frames };
 }
 
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 describe("Override field page", () => {
+  it("the scripted blue opponent waits before the Match and plays once it starts", async () => {
+    const { root, handle, run } = await mount();
+    const choice = root.querySelector<HTMLSelectElement>("#p-opponent")!;
+    choice.value = "scripted";
+    choice.dispatchEvent(new Event("change", { bubbles: true }));
+    for (let i = 0; i < 10; i += 1) await flush();
+    const blue = () => handle.field!.snapshot().robots.find((robot) => robot.id === "blue1")!;
+    const start = blue().position_m;
+    run(1);
+    expect(Math.hypot(blue().position_m.x - start.x, blue().position_m.y - start.y)).toBeLessThan(0.01);
+    root.querySelector<HTMLButtonElement>("#p-start")!.click();
+    run(3);
+    expect(Math.hypot(blue().position_m.x - start.x, blue().position_m.y - start.y)).toBeGreaterThan(0.2);
+    handle.dispose();
+  }, 120_000);
+
+  it("a Driving Skills Match uses the Skills field (Goals empty) and ends with an RSC3 score", async () => {
+    const { root, handle, run } = await mount();
+    const type = root.querySelector<HTMLSelectElement>("#p-type")!;
+    type.value = "drivingSkills";
+    type.dispatchEvent(new Event("change", { bubbles: true }));
+    for (let i = 0; i < 10; i += 1) await flush();
+    expect(handle.field!.snapshot().objects.some((o) => o.goal !== null)).toBe(false);
+    root.querySelector<HTMLButtonElement>("#p-start")!.click();
+    run(61);
+    expect(handle.match.phase).toBe("ended");
+    expect(root.querySelector("#p-status")!.textContent).toMatch(/^Skills Match over\. Score 0 \(RSC3\)/);
+    expect(handle.run?.record?.score).toEqual({ red: 0, blue: 0 });
+    handle.dispose();
+  }, 120_000);
+
+  it("R/F move the builder robot's lift and Q fires its pneumatic arm, and the view gets the joint positions", async () => {
+    const built = quickBuild({ schemaVersion: 1, kit: "276-7120", base: "rectangular", arm: "none", flipper: "none", drive: { wheels: 4, wheel: "4in-omni", cartridge_rpm: 200 } });
+    if (built.status !== "built") throw new Error("chassis");
+    const robot = addArmPreset(addArmPreset(built.assembly, "pneumatic-arm").assembly, "height-arm").assembly;
+    const views: Record<string, number>[] = [];
+    const createView = async () => ({ render: (snapshot: { robots: readonly { joints: Record<string, number> }[] }) => views.push(snapshot.robots[0]!.joints), dispose: () => undefined });
+    const { root, handle, run, services } = await mount(createView as never);
+    await services.storage.write(BUILDER_AUTOSAVE_KEY, JSON.stringify(robot));
+    const select = root.querySelector<HTMLSelectElement>("#p-robot")!;
+    select.value = "builder";
+    select.dispatchEvent(new Event("change", { bubbles: true }));
+    for (let i = 0; i < 10; i += 1) await flush();
+    run(0.1);
+    const joints = () => handle.field!.snapshot().robots[0]!.joints;
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "f" }));
+    run(0.2);
+    window.dispatchEvent(new KeyboardEvent("keyup", { key: "f" }));
+    expect(joints()["lift.pivot"]).toBeLessThan(-0.5);
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "q" }));
+    window.dispatchEvent(new KeyboardEvent("keyup", { key: "q" }));
+    run(0.5);
+    expect(joints()["pneumatic-arm.rod"]).toBeCloseTo(0.05, 6);
+    expect(root.querySelector("#p-status")!.textContent).toBe("Pneumatics fired.");
+    expect(views.at(-1)!["pneumatic-arm.rod"]).toBeCloseTo(0.05, 6);
+    handle.dispose();
+  }, 120_000);
+
+  it("Reset field keeps the loop running and draws the full starting layout with the robot at its start pose", async () => {
+    const renders: { objects: number; robot: { x: number; y: number } }[] = [];
+    // The 3D view loads slowly (as WebGL setup does), so frames arrive while a reset is half done.
+    let views = 0;
+    const createView = async () => {
+      if (views++ > 0) for (let i = 0; i < 5; i += 1) await new Promise((resolve) => setTimeout(resolve, 0));
+      return view();
+    };
+    const view = () => ({
+      render: (snapshot: { objects: readonly unknown[]; robots: readonly { position_m: { x: number; y: number } }[] }) => renders.push({ objects: snapshot.objects.length, robot: snapshot.robots[0]!.position_m }),
+      dispose: () => undefined,
+    });
+    const { root, handle, run, frames } = await mount(createView as never);
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "w" }));
+    run(1);
+    window.dispatchEvent(new KeyboardEvent("keyup", { key: "w" }));
+    const errors: unknown[] = [];
+    const original = console.error;
+    console.error = (...args: unknown[]) => errors.push(args);
+    // Frames keep arriving while the new field loads (this used to throw in the run recorder and stop the loop).
+    root.querySelector<HTMLButtonElement>("#p-reset")!.click();
+    for (let i = 0; i < 40; i += 1) {
+      run(0.02);
+      await flush();
+    }
+    console.error = original;
+    expect(errors).toEqual([]);
+    expect(frames.length).toBeGreaterThan(0);
+    const last = renders.at(-1)!;
+    expect(last.objects).toBe(73);
+    // Red start pose (override-sim.json startPoses.red), not the field corner.
+    expect(last.robot.x).toBeCloseTo(0.35, 2);
+    expect(last.robot.y).toBeCloseTo(0.9, 2);
+    expect(root.querySelector("#p-status, [role=status]")?.textContent ?? "").not.toMatch(/Simulation error/);
+    handle.dispose();
+  });
+
   it("drives the robot forward while W is held", async () => {
     const { handle, run } = await mount();
     run(0.1);

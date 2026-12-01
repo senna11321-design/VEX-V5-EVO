@@ -99,6 +99,17 @@
         "fep"
       ]
     },
+    "R25": {
+      "summary": "Pneumatics are limited: at most two VEX Air Tanks, charged to at most 100 psi, air only actuates pneumatic devices",
+      "url": "https://manuals.vex.com/v5/override/v2.1/robot/#r25",
+      "maxAirTanks": 2,
+      "maxPressure_psi": 100
+    },
+    "R26": {
+      "summary": "A VEX Pressure Gauge is required on a Robot with pneumatics, readable without moving parts",
+      "url": "https://manuals.vex.com/v5/override/v2.1/robot/#r26",
+      "gaugePartId": "pneu.pressure-gauge"
+    },
     "R27": {
       "summary": "Cutting and bending legal structure allowed; no welding or gluing",
       "url": "https://manuals.vex.com/v5/override/v2.1/robot/#r27"

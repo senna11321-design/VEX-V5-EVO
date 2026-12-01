@@ -261,7 +261,8 @@
       "type": "object",
       "required": [
         "red",
-        "blue"
+        "blue",
+        "lesson"
       ],
       "properties": {
         "red": {
@@ -287,6 +288,28 @@
           "additionalProperties": false
         },
         "blue": {
+          "type": "object",
+          "required": [
+            "x_m",
+            "y_m",
+            "heading_rad"
+          ],
+          "properties": {
+            "x_m": {
+              "type": "number",
+              "minimum": 0
+            },
+            "y_m": {
+              "type": "number",
+              "minimum": 0
+            },
+            "heading_rad": {
+              "type": "number"
+            }
+          },
+          "additionalProperties": false
+        },
+        "lesson": {
           "type": "object",
           "required": [
             "x_m",
@@ -572,6 +595,193 @@
         },
         "note": {
           "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "recording": {
+      "description": "Record → code settings used by packages/core/src/code/record.ts (Step 5 C3). Stated values, not from VEX.",
+      "type": "object",
+      "required": [
+        "period_ms",
+        "straightSpeed_m_s",
+        "turnRate_deg_s",
+        "minSegment_ms",
+        "minPause_ms",
+        "minDrive_mm"
+      ],
+      "properties": {
+        "period_ms": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "straightSpeed_m_s": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "turnRate_deg_s": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "minSegment_ms": {
+          "type": "number",
+          "minimum": 0
+        },
+        "minPause_ms": {
+          "type": "number",
+          "minimum": 0
+        },
+        "note": {
+          "type": "string"
+        },
+        "minDrive_mm": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false
+    },
+    "monteCarlo": {
+      "description": "Monte Carlo tester variation and reporting settings (Step 5). Stated values, not measured.",
+      "type": "object",
+      "required": [
+        "startJitter_m",
+        "headingJitter_deg",
+        "motorGainJitter",
+        "defaultRuns",
+        "maxRuns",
+        "confidenceZ",
+        "defaultTolerance_mm",
+        "defaultTolerance_deg",
+        "seed"
+      ],
+      "properties": {
+        "startJitter_m": {
+          "type": "number",
+          "minimum": 0
+        },
+        "headingJitter_deg": {
+          "type": "number",
+          "minimum": 0
+        },
+        "motorGainJitter": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "defaultRuns": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "maxRuns": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "confidenceZ": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "defaultTolerance_mm": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "defaultTolerance_deg": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "seed": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4294967295
+        },
+        "note": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "pneumatics": {
+      "description": "Pneumatic cylinder motion on the field.",
+      "type": "object",
+      "required": [
+        "extendTime_s",
+        "status"
+      ],
+      "properties": {
+        "extendTime_s": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "status": {
+          "enum": [
+            "published",
+            "derived",
+            "placeholder"
+          ]
+        },
+        "note": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "opponent": {
+      "description": "Scripted opponent behaviour (packages/core/src/game/opponent.ts).",
+      "type": "object",
+      "required": [
+        "turnGain_per_rad",
+        "driveGain_per_m",
+        "maxTurnForDrive_rad",
+        "arriveTolerance_m",
+        "stuckDistance_m",
+        "stuckTime_s",
+        "backUpTime_s",
+        "status",
+        "obstacleClearance_m"
+      ],
+      "properties": {
+        "turnGain_per_rad": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "driveGain_per_m": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "maxTurnForDrive_rad": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "arriveTolerance_m": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "stuckDistance_m": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "stuckTime_s": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "backUpTime_s": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "status": {
+          "enum": [
+            "published",
+            "derived",
+            "placeholder",
+            "tuned"
+          ]
+        },
+        "note": {
+          "type": "string"
+        },
+        "obstacleClearance_m": {
+          "type": "number",
+          "minimum": 0
         }
       },
       "additionalProperties": false

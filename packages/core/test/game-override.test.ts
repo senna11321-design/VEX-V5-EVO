@@ -10,6 +10,7 @@ import {
   quadrantAt,
   rankTeams,
   scoreMatch,
+  scoreSkills,
   startingFieldState,
   startMatch,
   stepMatch,
@@ -259,5 +260,41 @@ describe("field data and zones", () => {
     for (const goal of overrideGame.field.goals.filter((g) => g.kind.startsWith("alliance"))) {
       expect(autonomousSide(goal.x_m, goal.y_m)).toBe(goal.kind.endsWith("red") ? "red" : "blue");
     }
+  });
+});
+
+describe("Robot Skills scoring (RSC3)", () => {
+  const robot = (inMid: boolean): RobotEndState => ({ id: "r", alliance: "red", inMidfield: inMid, contactingPerimeter: false });
+
+  it("RSC3a: red and blue halves score 5 only in their own colour's Quadrant or the Midfield", () => {
+    // One visible top half per stack: red in a red Goal (5), blue in a red Goal (0), blue in a blue Goal (5), red and blue in the Midfield (10).
+    const state = field([stack("goal.red1.alliance", ["red"], "a"), stack("goal.red2.neutral", ["blue"], "b"), stack("goal.blue1.alliance", ["blue"], "c"), stack("goal.midfield", ["red", "blue"], "d")]);
+    const { score, final } = scoreSkills(state);
+    expect(score).toBe(5 + 0 + 5 + 5 + 5);
+    expect(final.blue).toBe(0);
+    const miss = final.explanations.find((e) => e.objectId === "b.pin0" && e.half === 1)!;
+    expect(miss).toMatchObject({ status: "not-owned", ruleId: "RSC3", points: 0 });
+    expect(miss.reason).toMatch(/blue half scores only in a blue Quadrant/);
+  });
+
+  it("RSC3b: a yellow half in a Quadrant Goal is Owned (10) only when that Quadrant's Toggle matches the Quadrant's colour", () => {
+    const parts = [stack("goal.red1.alliance", ["yellow"], "a"), stack("goal.blue2.neutral", ["yellow"], "b")];
+    expect(scoreSkills(field(parts)).score).toBe(0);
+    // The manual's own example: a red Quadrant with its Toggle set to blue does not Own its yellow halves.
+    expect(scoreSkills(field(parts, { red1: "blue", blue2: "blue" })).score).toBe(10);
+    expect(scoreSkills(field(parts, { red1: "red", blue2: "blue" })).score).toBe(20);
+  });
+
+  it("RSC3b/c: Midfield yellow halves are Owned, and the Robot scores 8, only when a Robot ends in the Midfield", () => {
+    const parts = [stack("goal.midfield", ["yellow"], "m")];
+    expect(scoreSkills(field(parts, {}, [robot(false)])).score).toBe(0);
+    expect(scoreSkills(field(parts, {}, [robot(true)])).score).toBe(10 + 8);
+    expect(overrideGame.skills.robotInMidfield).toBe(8);
+  });
+
+  it("differs from Head-to-Head for the same field: a red half in a blue Goal scores in H2H (SC3) but not in Skills", () => {
+    const state = field([stack("goal.blue1.alliance", ["red"], "x")]);
+    expect(evaluateField(state, "final").red).toBe(5);
+    expect(scoreSkills(state).score).toBe(0);
   });
 });

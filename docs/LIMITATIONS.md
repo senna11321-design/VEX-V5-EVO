@@ -165,9 +165,43 @@
   - lead screw, turntables, sensors
   - the 2x2x14x20 angle
   - cables
+  - in the competition kits: high-strength shafts, bearings and spacers,
+    7/8 in and longer screws, setscrews, shaft collars and the 36:1 cartridge
+- **Competition kits (276-7130, 276-7140).**
+  - Line items are mapped to the 276-7120 part ids when the page names the
+    same part differently: "v2" high-strength gears, "anti-static" wheels,
+    shafts named by pitch, nylon spacers. If VEX changed the part as well as
+    the name, the geometry here is the older part's.
+  - The 276-7140 page lists the battery as "11 00mAh"; it is read as 1100 mAh.
+  - The Super Kit has #64 rubber bands and no #32 bands. Elastic mechanisms
+    are modelled with #32 bands only, so they show a kit error on that kit.
+  - Quick Build only builds with the 276-7120 kit: its chassis needs the
+    15x30 base plate, which the competition kits do not include. An
+    aluminum C-channel chassis is not built yet.
+  - Nylock nut height is a placeholder (4.8 mm) until it is measured.
+- **Pneumatics (276-8750).**
+  - Cylinder lengths, bore, pressure, force, masses of the cylinders and tank,
+    and cycles per tank are published. Cylinder body diameter, tank, gauge and
+    solenoid sizes, gauge and solenoid masses, and mount positions are
+    placeholders until measured.
+  - Parts can be placed and are checked against R25 (at most two tanks, at
+    least one tank) and R26 (gauge present). R25's 100 psi limit and "air only
+    drives pneumatic devices" are not geometric, so the builder does not check
+    them; R26's "readable without moving parts" is not checked.
+  - Tubing, fittings and the regulator are not placed or routed.
+  - The pneumatic arm is a cylinder lying on a plate that pushes a paddle
+    (a 1x25 bar cut to 5 holes, screwed to the rod end) out by its stroke: a
+    linear joint, checked over its travel like other joints. The tank, gauge
+    and solenoid go on the first free plate holes. The rod-end position is a
+    placeholder. On the field the cylinder extends over a placeholder stroke
+    time (0.2 s, not published).
+- **Arm presets.** Each preset adds its mechanisms at the first mount spot
+  that fits. On the Quick Build 15x30 chassis the front only has room for the
+  arm and one more tower, so "Basic arm with flippers" adds the arm and the
+  rear flipper and reports the front flipper as left out.
 - **Rule coverage.**
   - Rules checked automatically: R3, SG2, SG3, R4, R6, R10, R11 (power and
-    subsystem tags), R12, R16, R18, R22, R24, R28.
+    subsystem tags), R12, R16, R18, R22, R24, R25 (air tank count), R26, R28.
   - R7 and the R11 rule that drive motors only power the base are manual
     inspection items.
   - R16 relies on the library's `v5Legal` flag; the official V5 Legal Parts
@@ -214,9 +248,18 @@
   `data/games/override-sim.json`:
   - A robot is one rigid box (its assembly bounds) that slides without
     friction; each wheel adds motor torque traction and sideways grip at its
-    contact point. Omni wheels grip sideways at 10 % (a stated guess).
+    contact point. Omni wheels resist sideways motion at 10 % of the friction
+    limit (a stated guess), separately from drive grip, because their rollers
+    turn. A solid tyre shares one friction limit between drive and sideways
+    grip (friction circle); when it slides, the force points against the
+    contact's slip. That is what lets a traction-wheel robot turn in place.
   - Motors use a straight-line torque–speed curve for the 18:1 (200 rpm)
     cartridge, derived from VEX's published 100 rpm stall torque.
+  - A loose Pin has its real double-cone shape (convex hull of the flange and
+    end circles), so a lying Pin rests tilted on its flange and one end and
+    rolls in a circle. Cups and stacked units are cylinders; a lying Cup rolls
+    straight, as its symmetric shape does. Rapier has no rolling resistance:
+    objects get the damping below instead.
   - Pins and Cups that sit together move as one rigid cylinder. A robot holds
     one at a hold point in front of it (no intake mechanism is simulated);
     releasing it over a Goal adds it to that Goal's stack and records the
@@ -225,20 +268,45 @@
     them; there is no Toggle hinge physics.
   - Pin and Cup masses, wheel–tile and object–tile friction are placeholders.
   - APPROXIMATION: velocity damping stands in for rolling resistance, tile
-    compliance and air drag (objects 0.6 / 1.5 s⁻¹ linear / angular, robots
-    0.3 / 2.0 s⁻¹), with object restitution 0.02, 12 solver iterations and
+    compliance and air drag (objects 0.6 / 1.5 s⁻¹ linear / angular; robots none, because the wheel
+    and motor model already brakes them), with object restitution 0.02, 8 solver iterations (12 made
+    drive_for travel 9 % short through the chassis–floor contact) and
     continuous collision detection on objects and robots
     (`override-sim.json` "damping"). The values are tuned, not measured. In
     the tested cases (a dropped Pin, a rolled Pin, a robot pushing a Pin) the
     behaviour was already settled before these values, so they change it only
-    slightly; a robot coasts about 15 % shorter and its top speed is about 1 %
-    lower (1.053 instead of 1.064 m/s).
+    slightly.
   - Robot–robot contact, a separate bumper collider, and sideways grip at the
     wheel contact height (so hard turns can tip a tall robot) are not done yet.
   - One red robot only; no opponents or partner yet. Match Loads and Preloads
     are not handed in yet. Skills scoring uses Head-to-Head rules.
 - **Robot Skills scoring** (RSC rules) is not implemented yet; Skills
   matches run with the correct timing only.
+  - Mechanisms move on the field: a motor-driven joint (arm, lift, flipper)
+    turns at the motor's unloaded speed and stops hard at its limits; a
+    pneumatic arm extends or retracts over its stroke time. APPROXIMATION:
+    arms carry no load (no gravity or inertia on the arm), and moving parts
+    do not touch Pins, Cups or Goals yet (the robot collides as one box; grab
+    and release still use the hold point). R/F drive every arm motor
+    together; the gamepad and the V5 Python Pneumatics API do not drive
+    mechanisms yet.
+  - Opponent (Audit P5): an optional scripted blue robot (the sample drive
+    base) plays once a Match starts. It fetches loose single Pins (none with a
+    red half) and Cups, stacks them in the order Goals accept (Pin, Cup, Pin…)
+    in blue Quadrant Goals and the Midfield, routes around Goals and Loaders,
+    and backs off when stuck. It does not defend, use Toggles on purpose, or
+    plan autonomous routes, and no red partner robot exists yet.
+  - One red driver robot only (an opponent is not available in Skills
+    Matches, which have one Robot). Match Loads and Preloads are not handed
+    in yet.
+- **Robot Skills** (RSC rules). Skills Matches score by RSC3 (all points to
+  the one Team; red and blue halves only in their own colour's Quadrant or
+  the Midfield; yellow Ownership by matching Toggle or a Robot in the
+  Midfield) and start with every Goal empty (RSC4). The floor objects are
+  the Head-to-Head layout without the Goal Pins, an approximation of
+  Figure RSC4-1, which is a drawing without coordinates. Skills Match Loads
+  (RSC4), the red/yellow Preload (RSC2), the GPS strip and Skills Stop Time
+  (RSC5) are not simulated yet.
 - **Q&A.** No official Q&A rulings are applied.
 
 ## Delta System (run comparison)
@@ -257,7 +325,10 @@
   are derived from the drive commands with fixed thresholds (APPROXIMATION in
   `runs/recorder.ts`), so an analog stick held right at a threshold can log
   repeated actions.
-  The code page does not capture runs yet. **Start match does not reset the
+  On the code page, program runs record controller inputs but no drive
+  actions (a program sets motors, not left/right drive commands), and the
+  score is sampled every 0.1 s, so a change between samples is timed to the
+  next sample unless a field action caused it. On the play page, **Start match does not reset the
   field**, so a run started without pressing Reset field first begins where
   the last one ended; reset first for comparable runs. Run ids come from the browser
   (`crypto.randomUUID`).
@@ -268,7 +339,7 @@
   pair; it does not detect reordered routines (a different first target
   shifts every later match).
 
-## Coding (V5 Python, Step 5 parts C1–C2)
+## Coding (V5 Python, Step 5)
 
 - **Interpreter.** Programs run on CPython 3.14 (Pyodide); the V5 Brain runs
   MicroPython. Code that works here may use features the Brain lacks.
@@ -306,11 +377,74 @@
   and noise are placeholders. Out of range, `distance()` returns `None`.
 - **Potentiometer.** APPROXIMATION: reads the shaft angle of the motor chosen in
   the Ports table, clamped to 0–250° (V2: 0–330°, from the reference page).
+- **Record → code.** APPROXIMATION in `core/src/code/record.ts`: exact
+  replay reproduces the recorded run only in the simulator (same seed); a
+  position move (`spin_for`) is recorded as its measured velocity. Readable
+  steps classify motion with stated thresholds (`override-sim.json`
+  "recording"): arcs become a drive or a turn, and mechanism moves become
+  sequential `spin_for` steps. Both drift on a real robot; the page warns.
+- **Export check.** The MicroPython check reads the text only: it flags imports
+  outside the modules VEX lists and some syntax newer than Python 3.4. It
+  cannot find library functions or behaviour that differ between CPython and
+  MicroPython.
 - **Battery** reads a fixed 12.8 V and 100 %.
 - **Isolation.** Python needs a cross-origin-isolated page; on static
   hosting a service worker provides it after one reload (ADR 0005). If the
   browser blocks it, Python is unavailable on that browser.
 - **Hardware.** Exported programs are not verified on a real robot.
+- **Monte Carlo test.** APPROXIMATION (`override-sim.json` "monteCarlo"):
+  - The variations are stated values, not measured robot spread:
+    - start ±10 mm and ±1°;
+    - motor strength ±3 %;
+    - sensor-noise seed.
+  - Battery, wheel wear and field differences are not varied.
+  - "Ends near run 1" measures consistency, not whether run 1 did the right thing.
+  - With few runs the confidence interval is wide; the page says so.
+- **Expert physics.** Values can be set anywhere inside sanity limits
+  (`data/expert-params.json`), including values a real robot cannot have.
+  - They apply to the code page's simulations only; the play page is unchanged.
+  - The time step (1/240 s) and program timing values are fixed.
+- **Lessons** check the end pose, the furthest distance from the start, the
+  program text and the Brain screen. They cannot judge everything a learner
+  might do differently.
+
+## Input device support matrix
+
+**Key:**
+- *verified:* tested on that setup, with the evidence given.
+- *untested:* not tried yet.
+- *unsupported:* not available there.
+
+**Columns:**
+- **Win** = Windows, **mac** = macOS, **Linux** = Linux.
+- *Chromium* means Chrome or Edge.
+- *Desktop app* means EVO's desktop wrapper, which does not exist yet (see below).
+
+| Device | Win Chromium | Win Firefox | mac Chromium | mac Safari | mac Firefox | Linux Chromium | Linux Firefox | Desktop app |
+|---|---|---|---|---|---|---|---|---|
+| Keyboard + mouse | untested | untested | verified ¹ | untested | untested | untested | untested | unsupported ⁴ |
+| Xbox controller (Gamepad API) | untested ² | untested ² | untested ² | untested ² | untested ² | untested ² | untested ² | unsupported ⁴ |
+| PlayStation controller (Gamepad API) | untested ² | untested ² | untested ² | untested ² | untested ² | untested ² | untested ² | unsupported ⁴ |
+| VEX V5 Controller (USB) | untested ³ | untested ³ | untested ³ | untested ³ | untested ³ | untested ³ | untested ³ | unsupported ⁴ |
+
+1. **Keyboard and mouse, verified 2026-12-01** in the Claude desktop app's
+   built-in browser (Chromium) on macOS, on the dev server, using real key
+   presses and clicks:
+   - running programs;
+   - driving with keys;
+   - rebinding L1 on the Controls tab;
+   - touching the Brain screen;
+   - switching tabs with arrow keys.
+   Also covered by jsdom tests on CI (Ubuntu, Windows, macOS), which are not a
+   browser check.
+2. **Gamepads:** the mapping, dead zone and rebinding are tested with
+   simulated pad readings (`controls.test.ts`, `code-page.test.ts`), but no
+   physical Xbox or PlayStation pad has been tried.
+3. **V5 Controller:** see [`INPUT-DEVICES.md`](./INPUT-DEVICES.md) for what VEX
+   documents and the owner test.
+   - No WebSerial or WebHID path is built, because nothing shows it is needed.
+   - Safari and Firefox have no WebSerial or WebHID in any case.
+4. **Desktop app:** there is no desktop app yet (see below).
 
 ## Remaining platform and product work
 

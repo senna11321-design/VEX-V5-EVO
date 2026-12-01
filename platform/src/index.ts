@@ -10,6 +10,8 @@ export interface StoragePort {
 
 export interface GamepadState {
   readonly id: string;
+  /** The browser's layout for this pad ("standard" or ""), when known. */
+  readonly mapping?: string;
   readonly axes: readonly number[];
   readonly buttons: readonly number[];
 }
@@ -36,6 +38,7 @@ export interface WebGamepadSource {
 
 export interface WebGamepad {
   readonly id: string;
+  readonly mapping?: string;
   readonly axes: ArrayLike<number>;
   readonly buttons: ArrayLike<{ readonly value: number }>;
 }
@@ -64,6 +67,7 @@ export function createWebPlatform(
           .filter((gamepad): gamepad is WebGamepad => gamepad !== null)
           .map((gamepad) => ({
             id: gamepad.id,
+            ...(gamepad.mapping === undefined ? {} : { mapping: gamepad.mapping }),
             axes: Array.from(gamepad.axes),
             buttons: Array.from(gamepad.buttons, (button) => button.value),
           }));

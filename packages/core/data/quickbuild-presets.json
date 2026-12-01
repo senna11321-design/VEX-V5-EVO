@@ -1,0 +1,110 @@
+{
+  "schemaVersion": 1,
+  "id": "evo.quickbuild.presets",
+  "note": "Our own robot designs assembled by quickBuild(); not VEX build guides.",
+  "presets": [
+    {
+      "id": "starter-claw-flipper",
+      "name": "Starter Claw & Flipper",
+      "description": "4 in omni wheels, full base plate, an upright arm with the V5 Claw at the front and a flipper at the rear.",
+      "config": {
+        "schemaVersion": 1,
+        "kit": "276-7120",
+        "drive": {
+          "wheels": 4,
+          "wheel": "4in-omni",
+          "cartridge_rpm": 200
+        },
+        "base": "rectangular",
+        "arm": "basic-arm-claw",
+        "flipper": "rear"
+      }
+    },
+    {
+      "id": "tall-lift-scorer",
+      "name": "Tall Lift Scorer",
+      "description": "4 in omni wheels and a single-arm lift that stands up for the start and reaches high for stacking.",
+      "config": {
+        "schemaVersion": 1,
+        "kit": "276-7120",
+        "drive": {
+          "wheels": 4,
+          "wheel": "4in-omni",
+          "cartridge_rpm": 200
+        },
+        "base": "rectangular",
+        "arm": "lift",
+        "flipper": "none"
+      }
+    },
+    {
+      "id": "fast-toggle-flipper",
+      "name": "Fast Toggle Flipper",
+      "description": "3.25 in omni wheels on 600 rpm motors, flippers front and rear.",
+      "config": {
+        "schemaVersion": 1,
+        "kit": "276-7120",
+        "drive": {
+          "wheels": 4,
+          "wheel": "3.25in-omni",
+          "cartridge_rpm": 600
+        },
+        "base": "rectangular",
+        "arm": "none",
+        "flipper": "dual"
+      }
+    },
+    {
+      "id": "tank-pusher-defender",
+      "name": "Tank/Pusher Defender",
+      "description": "4 in traction wheels, braced base with a front C-channel push face. A 6-wheel version needs sprockets and chain, which are not modelled yet.",
+      "config": {
+        "schemaVersion": 1,
+        "kit": "276-7120",
+        "drive": {
+          "wheels": 4,
+          "wheel": "4in-traction",
+          "cartridge_rpm": 200
+        },
+        "base": "braced",
+        "arm": "none",
+        "flipper": "none"
+      }
+    },
+    {
+      "id": "pneumatic-striker",
+      "name": "Pneumatic Striker",
+      "description": "Striker on the V5 Pneumatics add-on kit. Not buildable yet: pneumatics are not modelled; use the Elastic Striker.",
+      "config": {
+        "schemaVersion": 1,
+        "kit": "276-7120",
+        "drive": {
+          "wheels": 4,
+          "wheel": "4in-omni",
+          "cartridge_rpm": 200
+        },
+        "base": "rectangular",
+        "arm": "pneumatic-arm",
+        "flipper": "none"
+      },
+      "alternative": "elastic-striker"
+    },
+    {
+      "id": "elastic-striker",
+      "name": "Elastic Striker",
+      "description": "The kit-legal twin of the Pneumatic Striker: a short arm with rubber bands at the front.",
+      "config": {
+        "schemaVersion": 1,
+        "kit": "276-7120",
+        "drive": {
+          "wheels": 4,
+          "wheel": "4in-omni",
+          "cartridge_rpm": 200
+        },
+        "base": "rectangular",
+        "arm": "elastic-arm",
+        "flipper": "none"
+      }
+    }
+  ]
+}
