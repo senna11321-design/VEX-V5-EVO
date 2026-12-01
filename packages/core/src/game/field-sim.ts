@@ -2,7 +2,7 @@ import sim from "../../data/games/override-sim.json";
 import { assemblyMass } from "../builder/outputs.js";
 import { placeAssembly, type RobotAssembly } from "../builder/assembly.js";
 import { boundsOf } from "../builder/library.js";
-import { torqueAtSpeed, type MotorModel } from "../physics/motor.js";
+import type { MotorModel } from "../physics/motor.js";
 import { RapierPhysicsWorld, type Quaternion } from "../physics/rapier-world.js";
 import type { Vector3 } from "../physics/types.js";
 import { computeWheelContact, type WheelModel } from "../physics/wheel.js";
@@ -35,9 +35,20 @@ export interface DriveWheel {
   readonly side: "left" | "right";
   readonly powered: boolean;
   readonly omni: boolean;
+  /** Instance id of the motor turning this wheel, if any. */
+  readonly motor?: string;
+  /**
+   * +1 if spinning the motor FORWARD (counter-clockwise seen from its output
+   * face) drives the robot forward, −1 if the motor is mounted mirrored.
+   * Positive spin is a rotation vector along the output axis a; the wheel
+   * pushes the robot along a × z, so the sign is that of a·ŷ (robot +x forward).
+   */
+  readonly forwardSign?: 1 | -1;
 }
 
 export interface RobotDriveSpec {
+  /** Every motor instance; `drive` motors turn wheels, the rest run free (mechanisms). */
+  readonly motors?: readonly { readonly id: string; readonly drive: boolean }[];
   readonly mass_kg: number;
   readonly halfExtents_m: Vector3;
   readonly wheels: readonly DriveWheel[];
@@ -56,7 +67,8 @@ export function driveSpecFromAssembly(assembly: RobotAssembly): RobotDriveSpec {
     if (item.definition?.family !== "wheel") continue;
     const box = boundsOf(item.worldBoxes);
     const link = assembly.shafts.find((shaft) => shaft.holes.some((ref) => ref.instance === item.instance.id));
-    const powered = link?.holes.some((ref) => motorOutputs.has(`${ref.instance}:${ref.hole}`)) ?? false;
+    const motorRef = link?.holes.find((ref) => motorOutputs.has(`${ref.instance}:${ref.hole}`));
+    const powered = motorRef !== undefined;
     const cy = (box.min.y + box.max.y) / 2;
     wheels.push({
       id: item.instance.id,
@@ -65,9 +77,13 @@ export function driveSpecFromAssembly(assembly: RobotAssembly): RobotDriveSpec {
       side: cy >= centre.y ? "left" : "right",
       powered,
       omni: item.definition.id.includes("omni"),
+      ...(motorRef === undefined ? {} : { motor: motorRef.instance, forwardSign: (placed.find((p) => p.instance.id === motorRef.instance)?.worldHoles.get(motorRef.hole)?.axis.y ?? 1) >= 0 ? 1 : -1 }),
     });
   }
+  const driveMotors = new Set(wheels.map((w) => w.motor).filter((m): m is string => m !== undefined));
+  const motors = placed.filter((item) => item.definition?.family === "motor").map((item) => ({ id: item.instance.id, drive: driveMotors.has(item.instance.id) }));
   return {
+    motors,
     mass_kg: assemblyMass(assembly).mass_kg,
     halfExtents_m: { x: (bounds.max.x - bounds.min.x) / 2, y: (bounds.max.y - bounds.min.y) / 2, z: (bounds.max.z - bounds.min.z) / 2 },
     wheels,
@@ -83,6 +99,18 @@ export interface RobotInput {
   readonly grab: boolean;
   /** Release whatever the robot holds. */
   readonly release: boolean;
+  /**
+   * Per-motor commands, −1…1, by motor instance id. A drive motor listed here
+   * overrides `left`/`right` for its wheels (used by programs).
+   */
+  readonly motors?: Readonly<Record<string, number>>;
+}
+
+/** A motor's shaft state as its encoder reports it. */
+export interface MotorReading {
+  readonly angle_rad: number;
+  readonly speed_rad_s: number;
+  readonly command: number;
 }
 
 export interface FieldRobot {
@@ -132,6 +160,20 @@ export interface RobotPose {
   readonly holding: string | null;
 }
 
+/**
+ * One mechanism action, logged by the field for run capture (Delta System).
+ * `t_s` is the simulated time at the end of the step it happened in.
+ * Targets: grab/release → the bottom object of the unit; stack → the Goal id;
+ * toggle → the quadrant id.
+ */
+export interface FieldActionEvent {
+  readonly tick: number;
+  readonly t_s: number;
+  readonly robotId: string;
+  readonly action: "grab" | "release" | "stack" | "toggle";
+  readonly target: string;
+}
+
 export interface FieldSnapshot {
   readonly objects: readonly ObjectPose[];
   readonly robots: readonly RobotPose[];
@@ -147,6 +189,58 @@ const CUP_RADIUS = el.cup.endDiameter_m / 2;
 const UPRIGHT: Quaternion = { x: 0, y: 0, z: 0, w: 1 };
 const FIELD = game.field.insideSize_m;
 const WALL_T = 0.05;
+/** Half-size of a Loader's collision box (as built in `build`). */
+const LOADER_HALF = 0.05;
+const LOADER_HALF_HEIGHT = 0.15;
+/** Half-thickness of the floor slab (its top face is z = 0). */
+const FLOOR_HALF_THICKNESS = 1;
+const PIN_END_RADIUS = el.pin.endDiameter_m / 2;
+/**
+ * A Pin is two cones joined at the centre flange (Appendix A), so lying on the tiles it rests on the flange
+ * and one end, tilted by this angle; that tilt is why a rolled Pin runs in a circle round its end.
+ */
+const PIN_REST_TILT = Math.atan((PIN_RADIUS - PIN_END_RADIUS) / (PIN_LENGTH / 2));
+/** Pin collision shape: the hull of the flange circle and the two end circles (axis +Z). */
+const PIN_HULL: readonly Vector3[] = (() => {
+  const points: Vector3[] = [];
+  const segments = 16;
+  for (let i = 0; i < segments; i++) {
+    const a = (2 * Math.PI * i) / segments;
+    const [c, s] = [Math.cos(a), Math.sin(a)];
+    points.push({ x: PIN_RADIUS * c, y: PIN_RADIUS * s, z: 0 }, { x: PIN_END_RADIUS * c, y: PIN_END_RADIUS * s, z: PIN_LENGTH / 2 }, { x: PIN_END_RADIUS * c, y: PIN_END_RADIUS * s, z: -PIN_LENGTH / 2 });
+  }
+  return points;
+})();
+
+/** Distance along a unit ray (dx, dy) from (ox, oy) to an axis-aligned square; 0 inside it, Infinity on a miss. */
+function rayBox(ox: number, oy: number, dx: number, dy: number, cx: number, cy: number, half: number): number {
+  let near = -Infinity;
+  let far = Infinity;
+  for (const [o, d, c] of [[ox, dx, cx], [oy, dy, cy]] as const) {
+    if (Math.abs(d) < 1e-12) {
+      if (Math.abs(o - c) > half) return Infinity;
+      continue;
+    }
+    const t1 = (c - half - o) / d;
+    const t2 = (c + half - o) / d;
+    near = Math.max(near, Math.min(t1, t2));
+    far = Math.min(far, Math.max(t1, t2));
+  }
+  if (far < 0 || near > far) return Infinity;
+  return Math.max(0, near);
+}
+
+/** Distance along a unit ray from (ox, oy) to a circle; 0 inside it, Infinity on a miss. */
+function rayCircle(ox: number, oy: number, dx: number, dy: number, cx: number, cy: number, r: number): number {
+  const fx = ox - cx;
+  const fy = oy - cy;
+  const b = fx * dx + fy * dy;
+  const c = fx * fx + fy * fy - r * r;
+  if (c <= 0) return 0;
+  const disc = b * b - c;
+  if (disc < 0 || b > 0) return Infinity;
+  return -b - Math.sqrt(disc);
+}
 
 const motor: MotorModel = {
   id: "sim.v5-11w-18to1",
@@ -171,6 +265,13 @@ const lyingRotation: Record<NonNullable<Unit["lying"]>, Quaternion> = {
 };
 const lyingOffset: Record<NonNullable<Unit["lying"]>, [number, number]> = { north: [0, 1], south: [0, -1], east: [1, 0], west: [-1, 0] };
 
+const multiply = (a: Quaternion, b: Quaternion): Quaternion => ({
+  w: a.w * b.w - a.x * b.x - a.y * b.y - a.z * b.z,
+  x: a.w * b.x + a.x * b.w + a.y * b.z - a.z * b.y,
+  y: a.w * b.y - a.x * b.z + a.y * b.w + a.z * b.x,
+  z: a.w * b.z + a.x * b.y - a.y * b.x + a.z * b.w,
+});
+
 export class OverrideFieldSim {
   private readonly objects = new Map<string, FieldObject>();
   private readonly units = new Map<string, Unit>();
@@ -179,6 +280,7 @@ export class OverrideFieldSim {
   private readonly holding = new Map<string, string>();
   private readonly prevGrab = new Map<string, boolean>();
   private tick = 0;
+  private readonly actionLog: FieldActionEvent[] = [];
   /** Nestings recorded when objects join Goal stacks (including the starting Goal Pins). */
   private readonly stackNestings: Nesting[] = [];
 
@@ -198,7 +300,9 @@ export class OverrideFieldSim {
   private build(layout: "headToHead" | "empty"): void {
     const w = this.world;
     const fixed = (id: string, position_m: Vector3, halfExtents_m: Vector3) => w.createBody({ id, motion: "fixed", position_m, mass_kg: 0, shape: { type: "box", halfExtents_m }, frictionCoefficient: sim.friction.objectOnTile, restitutionCoefficient: 0 });
-    fixed("field.floor", { x: FIELD / 2, y: FIELD / 2, z: -0.05 }, { x: FIELD, y: FIELD, z: 0.05 });
+    // A thick floor slab: with a thin, wide box (7 m × 7 m × 0.1 m) Rapier's cylinder–box contact returned a
+    // bogus 3.4 m-deep contact for one starting Cup, which launched it and scattered the Pins around it.
+    fixed("field.floor", { x: FIELD / 2, y: FIELD / 2, z: -FLOOR_HALF_THICKNESS }, { x: FIELD / 2 + 0.5, y: FIELD / 2 + 0.5, z: FLOOR_HALF_THICKNESS });
     const h = game.field.wallHeight_m / 2;
     fixed("field.wall.left", { x: -WALL_T / 2, y: FIELD / 2, z: h }, { x: WALL_T / 2, y: FIELD / 2 + WALL_T, z: h });
     fixed("field.wall.right", { x: FIELD + WALL_T / 2, y: FIELD / 2, z: h }, { x: WALL_T / 2, y: FIELD / 2 + WALL_T, z: h });
@@ -209,7 +313,7 @@ export class OverrideFieldSim {
       fixed(goal.id, { x: goal.x_m, y: goal.y_m, z: height / 2 }, { x: el.goal.halfWidth_m, y: el.goal.halfWidth_m, z: height / 2 });
       this.goalStacks.set(goal.id, []);
     }
-    for (const loader of game.field.loaders) fixed(loader.id, { x: loader.x_m, y: loader.y_m, z: 0.15 }, { x: 0.05, y: 0.05, z: 0.15 });
+    for (const loader of game.field.loaders) fixed(loader.id, { x: loader.x_m, y: loader.y_m, z: LOADER_HALF_HEIGHT }, { x: LOADER_HALF, y: LOADER_HALF, z: LOADER_HALF_HEIGHT });
 
     // Objects and units from the starting layout.
     const objects = layout === "empty" ? [] : game.startingLayout.objects;
@@ -278,18 +382,38 @@ export class OverrideFieldSim {
     this.units.set(unit.id, unit);
     const height = this.unitHeight(unit);
     const lying = unit.lying;
-    const offset = lying === null ? [0, 0] : lyingOffset[lying].map((v) => v * (CUP_RADIUS + PIN_LENGTH / 2));
-    const radius = Math.max(...unit.members.map((id) => (this.objects.get(id)!.kind === "pin" ? PIN_RADIUS : CUP_RADIUS)));
     const mass = unit.members.reduce((sum, id) => sum + (this.objects.get(id)!.kind === "pin" ? sim.objects.pin.mass_kg : sim.objects.cup.mass_kg), 0);
+    const loosePin = unit.members.length === 1 && this.objects.get(unit.members[0]!)!.kind === "pin";
+    let position: Vector3;
+    let rotation: Quaternion;
+    if (lying !== null) {
+      // Resting tilted on its flange and its outer end (the end the half-1 axis points to), so it starts
+      // at rest instead of tipping over; it reaches toward the Cup with the raised inner end.
+      const [dx, dy] = lyingOffset[lying];
+      const reach = (PIN_LENGTH / 2) * Math.cos(PIN_REST_TILT) + PIN_END_RADIUS * Math.sin(PIN_REST_TILT);
+      const offset = CUP_RADIUS + reach + sim.objects.startClearance_m;
+      // Tilt the lying axis down about the horizontal axis z × d.
+      const half = PIN_REST_TILT / 2;
+      const tilt: Quaternion = { x: -dy * Math.sin(half), y: dx * Math.sin(half), z: 0, w: Math.cos(half) };
+      position = { x: x + dx * offset, y: y + dy * offset, z: PIN_RADIUS * Math.cos(PIN_REST_TILT) };
+      rotation = multiply(tilt, lyingRotation[lying]);
+    } else {
+      position = { x, y, z: height / 2 };
+      rotation = UPRIGHT;
+    }
+    const radius = Math.max(...unit.members.map((id) => (this.objects.get(id)!.kind === "pin" ? PIN_RADIUS : CUP_RADIUS)));
     this.world.createBody({
       id: unit.id,
       motion: "dynamic",
-      position_m: { x: x + offset[0]!, y: y + offset[1]!, z: lying === null ? height / 2 : PIN_RADIUS },
-      rotation: lying === null ? UPRIGHT : lyingRotation[lying],
+      position_m: position,
+      rotation,
       mass_kg: mass,
-      shape: { type: "cylinder", radius_m: radius, halfHeight_m: lying === null ? height / 2 : PIN_LENGTH / 2 },
+      // A loose Pin has its real double-cone shape; Cups and stacked units stay cylinders (a lying Cup is
+      // symmetric about its waist, so it rolls straight like a cylinder).
+      shape: loosePin ? { type: "convexHull", points_m: PIN_HULL } : { type: "cylinder", radius_m: radius, halfHeight_m: height / 2 },
       frictionCoefficient: sim.friction.objectOnTile,
       restitutionCoefficient: sim.objects.restitution,
+      angularDamping_per_s: sim.objects.rollingDamping_per_s,
     });
   }
 
@@ -335,25 +459,155 @@ export class OverrideFieldSim {
         const vLat = vx * left.x + vy * left.y;
         const point = { x: state.position_m.x + rx, y: state.position_m.y + ry, z: state.position_m.z };
         let traction = 0;
+        // Surface speed the wheel's tread would have with no load: command × free speed for a powered wheel,
+        // the ground speed for a free-rolling one. Used for the slip direction once the tyre slides.
+        let treadSpeed = vLong;
         if (wheel.powered) {
-          const command = Math.max(-1, Math.min(1, wheel.side === "left" ? input.left : input.right));
-          // APPROXIMATION: the wheel rolls without slip for the motor-speed estimate; the motor's straight-line curve gives torque.
+          // Program motor commands are in motor terms (mounting decides robot direction); tank input is robot-forward.
+          const own = wheel.motor === undefined ? undefined : input.motors?.[wheel.motor];
+          const sign = wheel.forwardSign ?? 1;
+          const command = Math.max(-1, Math.min(1, own === undefined ? (wheel.side === "left" ? input.left : input.right) : own * sign));
+          if (wheel.motor !== undefined) this.driveWheelSpeeds.set(`${robot.id}:${wheel.motor}`, (sign * vLong) / wheel.radius_m);
+          // APPROXIMATION: the wheel rolls without slip for the motor-speed estimate. Linear DC motor:
+          // τ = τ_stall × (command − ω/ω_free), so a command c settles at c × free speed unloaded
+          // (the command acts like a voltage fraction).
           const omegaWheel = vLong / wheel.radius_m;
-          const along = command >= 0 ? omegaWheel : -omegaWheel;
-          const torque = command * torqueAtSpeed(motor, Math.max(0, along));
+          const torque = motor.stallTorque_Nm * (command - omegaWheel / motor.freeSpeed_rad_s);
           const model: WheelModel = { id: wheel.id, type: wheel.omni ? "omni" : "standard", radius_m: wheel.radius_m, tractionDirection: { x: 1, y: 0, z: 0 }, lateralFrictionScale: 1 };
           traction = computeWheelContact(model, { wheelAngularSpeed_rad_s: omegaWheel, groundSpeedAlongTraction_m_s: vLong, normalLoad_N: normal, requestedTraction_N: torque / wheel.radius_m, friction: sim.friction.wheelOnTile }).traction_N;
+          treadSpeed = command * motor.freeSpeed_rad_s * wheel.radius_m;
         }
         // Unpowered wheels roll freely (no traction force).
-        // Sideways grip: stop the contact's sideways slip within one step, up to the friction limit.
-        const lateralLimit = sim.friction.wheelOnTile.kineticCoefficient * normal * (wheel.omni ? sim.friction.omniLateralScale : 1);
-        const lateral = Math.max(-lateralLimit, Math.min(lateralLimit, (-shareMass * vLat) / dt));
+        // Sideways grip: stop the contact's sideways slip within one step, within the friction limit.
+        const limit = sim.friction.wheelOnTile.kineticCoefficient * normal;
+        let lateral = (-shareMass * vLat) / dt;
+        if (wheel.omni) {
+          // Omni rollers turn to let the wheel move sideways, so sideways resistance is a separate small drag,
+          // not a share of the tyre's grip (APPROXIMATION: a fixed fraction of the friction limit).
+          const rollerLimit = limit * sim.friction.omniLateralScale;
+          lateral = Math.max(-rollerLimit, Math.min(rollerLimit, lateral));
+        } else {
+          // A solid tyre has one friction budget (friction circle): drive and sideways grip share μ·N. Past it
+          // the tyre slides, and kinetic friction points against the contact's slip (tread speed minus ground
+          // speed along the wheel, ground speed across it). This is what lets a skid-steer robot on traction
+          // wheels turn in place: the spinning tyres scrub sideways instead of locking the chassis.
+          const usage = Math.hypot(traction, lateral) / limit;
+          if (usage > 1) {
+            const slipLong = treadSpeed - vLong;
+            const slip = Math.hypot(slipLong, vLat);
+            if (slip > 1e-6) {
+              traction = Math.sign(slipLong) * Math.min(Math.abs(traction), (limit * Math.abs(slipLong)) / slip);
+              lateral = (-limit * vLat) / slip;
+            } else {
+              traction /= usage;
+              lateral /= usage;
+            }
+          }
+        }
         this.world.applyBodyForceAtPoint(bodyId, { x: fwd.x * traction + left.x * lateral, y: fwd.y * traction + left.y * lateral, z: 0 }, point);
       }
+      this.updateMotors(robot, input, dt);
       this.manipulate(robot, input, state.position_m, heading);
     }
     this.world.step();
     this.tick += 1;
+  }
+
+  private logAction(robotId: string, action: FieldActionEvent["action"], target: string): void {
+    this.actionLog.push({ tick: this.tick, t_s: (this.tick + 1) * sim.simulation.fixedTimestep_s, robotId, action, target });
+  }
+
+  /** Every mechanism action so far, in order (grab, release, stack, toggle). */
+  get actions(): readonly FieldActionEvent[] {
+    return this.actionLog;
+  }
+
+  private readonly driveWheelSpeeds = new Map<string, number>();
+  private readonly motorReadings = new Map<string, { angle_rad: number; speed_rad_s: number; command: number }>();
+
+  /**
+   * Encoders: a drive motor turns with its wheel (rolling without slip);
+   * a mechanism motor with no simulated load approaches command × free speed
+   * with a first-order lag.
+   */
+  private updateMotors(robot: FieldRobot, input: RobotInput, dt: number): void {
+    for (const motorInfo of robot.spec.motors ?? []) {
+      const key = `${robot.id}:${motorInfo.id}`;
+      const reading = this.motorReadings.get(key) ?? { angle_rad: 0, speed_rad_s: 0, command: 0 };
+      const command = Math.max(-1, Math.min(1, input.motors?.[motorInfo.id] ?? 0));
+      if (motorInfo.drive) {
+        reading.speed_rad_s = this.driveWheelSpeeds.get(key) ?? 0;
+      } else {
+        // APPROXIMATION: unloaded mechanism motor; time constant from data (no arm inertia simulated yet).
+        const target = command * motor.freeSpeed_rad_s;
+        reading.speed_rad_s += (target - reading.speed_rad_s) * Math.min(1, dt / sim.motor.unloadedTimeConstant_s);
+      }
+      reading.command = motorInfo.drive ? (input.motors?.[motorInfo.id] ?? reading.command) : command;
+      reading.angle_rad += reading.speed_rad_s * dt;
+      this.motorReadings.set(key, reading);
+    }
+  }
+
+  /** Encoder reading for a motor instance (radians of the motor output shaft). */
+  motorReading(robotId: string, motorId: string): MotorReading {
+    const reading = this.motorReadings.get(`${robotId}:${motorId}`);
+    return reading === undefined ? { angle_rad: 0, speed_rad_s: 0, command: 0 } : { ...reading };
+  }
+
+  /** Resets a motor's encoder angle (Motor.set_position). */
+  setMotorAngle(robotId: string, motorId: string, angle_rad: number): void {
+    const key = `${robotId}:${motorId}`;
+    const reading = this.motorReadings.get(key) ?? { angle_rad: 0, speed_rad_s: 0, command: 0 };
+    reading.angle_rad = angle_rad;
+    this.motorReadings.set(key, reading);
+  }
+
+  /** Robot heading in radians, counter-clockwise from +x (for the Inertial sensor). */
+  robotHeading(robotId: string): number {
+    return headingOf(this.world.bodyState(`robot.${robotId}`).rotationQuaternion);
+  }
+
+  /** Half the robot's width (its chassis box), metres. */
+  robotHalfWidth(robotId: string): number {
+    const robot = this.robots.find((r) => r.id === robotId);
+    if (robot === undefined) throw new Error(`unknown robot: ${robotId}`);
+    return robot.spec.halfExtents_m.y;
+  }
+
+  /**
+   * Distance in metres from a point on the robot's front face, straight
+   * ahead, to the nearest wall, Goal, Loader or loose Pin/Cup (Sonar and
+   * Bumper). `lateral_m` shifts the start point to the robot's left (+) or
+   * right (−). Returns Infinity when nothing is hit.
+   *
+   * APPROXIMATION (docs/LIMITATIONS.md "Coding"): a flat 2D ray; every field
+   * element counts as tall enough to be seen, Goals and Loaders are their
+   * square collision boxes, and other robots are not seen.
+   */
+  distanceAhead(robotId: string, lateral_m = 0): number {
+    const robot = this.robots.find((r) => r.id === robotId);
+    if (robot === undefined) throw new Error(`unknown robot: ${robotId}`);
+    const state = this.world.bodyState(`robot.${robotId}`);
+    const heading = headingOf(state.rotationQuaternion);
+    const dx = Math.cos(heading);
+    const dy = Math.sin(heading);
+    const ox = state.position_m.x + dx * robot.spec.halfExtents_m.x - dy * lateral_m;
+    const oy = state.position_m.y + dy * robot.spec.halfExtents_m.x + dx * lateral_m;
+    let best = Infinity;
+    // Inner faces of the perimeter walls.
+    if (dx > 0) best = Math.min(best, (FIELD - ox) / dx);
+    if (dx < 0) best = Math.min(best, -ox / dx);
+    if (dy > 0) best = Math.min(best, (FIELD - oy) / dy);
+    if (dy < 0) best = Math.min(best, -oy / dy);
+    for (const goal of game.field.goals) best = Math.min(best, rayBox(ox, oy, dx, dy, goal.x_m, goal.y_m, el.goal.halfWidth_m));
+    for (const loader of game.field.loaders) best = Math.min(best, rayBox(ox, oy, dx, dy, loader.x_m, loader.y_m, LOADER_HALF));
+    for (const unit of this.units.values()) {
+      if (unit.heldBy !== null) continue;
+      const p = this.world.bodyState(unit.id).position_m;
+      const radius = Math.max(...unit.members.map((id) => (this.objects.get(id)!.kind === "pin" ? PIN_RADIUS : CUP_RADIUS)));
+      best = Math.min(best, rayCircle(ox, oy, dx, dy, p.x, p.y, radius));
+    }
+    return Math.max(0, best);
   }
 
   private holdPoint(robot: FieldRobot, position: Vector3, heading: number): Vector3 {
@@ -381,6 +635,7 @@ export class OverrideFieldSim {
       const reach = Math.max(robot.spec.halfExtents_m.x, robot.spec.halfExtents_m.y) + sim.toggle.activationDistance_m;
       if (along <= el.toggle.length_m / 2 && away <= reach) {
         this.toggles[toggle.quadrant as QuadrantId] = robot.alliance;
+        this.logAction(robot.id, "toggle", toggle.quadrant);
         return;
       }
     }
@@ -397,6 +652,7 @@ export class OverrideFieldSim {
     best.unit.lying = null;
     this.holding.set(robot.id, best.unit.id);
     this.world.setBodyMotion(best.unit.id, "kinematic");
+    this.logAction(robot.id, "grab", best.unit.members[0]!);
   }
 
   private release(robot: FieldRobot, unit: Unit, hold: Vector3): void {
@@ -410,10 +666,12 @@ export class OverrideFieldSim {
       this.units.delete(unit.id);
       this.world.setBodyMotion(unit.id, "fixed");
       this.world.setBodyPose(unit.id, { x: goal.x_m, y: goal.y_m, z: -1 }, UPRIGHT);
+      this.logAction(robot.id, "stack", goal.id);
       return;
     }
     this.world.setBodyMotion(unit.id, "dynamic");
     this.world.setBodyPose(unit.id, { x: hold.x, y: hold.y, z: this.unitHeight(unit) / 2 + 0.001 }, UPRIGHT);
+    this.logAction(robot.id, "release", unit.members[0]!);
   }
 
   /** Whether the unit's bottom can nest onto the Goal stack's top (Pins nest into Goals and Cups; Cups onto Pins). */
@@ -518,6 +776,11 @@ export class OverrideFieldSim {
       const v = this.world.bodyState(id).linearVelocity_m_s;
       return Math.hypot(v.x, v.y, v.z) < speed_m_s;
     });
+  }
+
+  /** Fixed step length, s (1/240). */
+  get step_s(): number {
+    return sim.simulation.fixedTimestep_s;
   }
 
   get ticks(): number {

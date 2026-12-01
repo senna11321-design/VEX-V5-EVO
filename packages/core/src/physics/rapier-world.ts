@@ -19,7 +19,9 @@ export type ColliderShape =
   | { readonly type: "box"; readonly halfExtents_m: Vector3 }
   | { readonly type: "sphere"; readonly radius_m: number }
   /** Cylinder whose axis is the body's local +Z (Rapier's own axis is Y; the adapter rotates it). */
-  | { readonly type: "cylinder"; readonly radius_m: number; readonly halfHeight_m: number };
+  | { readonly type: "cylinder"; readonly radius_m: number; readonly halfHeight_m: number }
+  /** Convex hull of points in the body frame (for shapes such as a Pin's two cones). */
+  | { readonly type: "convexHull"; readonly points_m: readonly Vector3[] };
 
 export interface Quaternion {
   readonly x: number;
@@ -47,6 +49,8 @@ export interface BodySpec {
    * averages by default; "min" lets a frictionless chassis slide on any floor.
    */
   readonly frictionCombine?: "average" | "min" | "max" | "multiply";
+  /** Angular velocity damping, 1/s (Rapier: ω ← ω / (1 + dt·d)). Used as a rolling-resistance stand-in. */
+  readonly angularDamping_per_s?: number;
 }
 
 export interface JointSpec {
@@ -172,6 +176,10 @@ export class RapierPhysicsWorld {
       spec.position_m.z,
     );
     if (spec.rotation !== undefined) bodyDescription.setRotation(normalizeQuaternion(spec.rotation));
+    if (spec.angularDamping_per_s !== undefined) {
+      assertNonNegative(spec.angularDamping_per_s, "angularDamping_per_s");
+      bodyDescription.setAngularDamping(spec.angularDamping_per_s);
+    }
     const body = this.world.createRigidBody(bodyDescription);
     const collider = this.colliderDescription(spec);
     if (spec.motion === "dynamic") {
@@ -420,6 +428,13 @@ export class RapierPhysicsWorld {
       // Rapier cylinders run along local Y; a quarter turn about X puts the axis on +Z.
       return RAPIER.ColliderDesc.cylinder(spec.shape.halfHeight_m, spec.shape.radius_m).setRotation({ x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 });
     }
+    if (spec.shape.type === "convexHull") {
+      if (spec.shape.points_m.length < 4) throw new RangeError("convexHull needs at least four points");
+      spec.shape.points_m.forEach((p, i) => validateVector(p, `points_m[${i}]`));
+      const hull = RAPIER.ColliderDesc.convexHull(new Float32Array(spec.shape.points_m.flatMap((p) => [p.x, p.y, p.z])));
+      if (hull === null) throw new RangeError("convexHull points are degenerate (flat or coincident)");
+      return hull;
+    }
     validateVector(spec.shape.halfExtents_m, "halfExtents_m");
     assertPositive(spec.shape.halfExtents_m.x, "halfExtents_m.x");
     assertPositive(spec.shape.halfExtents_m.y, "halfExtents_m.y");
@@ -445,6 +460,11 @@ export class RapierPhysicsWorld {
 const identityRotation = { x: 0, y: 0, z: 0, w: 1 };
 
 function boxInertia(mass_kg: number, shape: ColliderShape): Vector3 {
+  if (shape.type === "convexHull") {
+    const span = (axis: "x" | "y" | "z") => Math.max(...shape.points_m.map((p) => p[axis])) - Math.min(...shape.points_m.map((p) => p[axis]));
+    const [x, y, z] = [span("x"), span("y"), span("z")];
+    return { x: (mass_kg * (y ** 2 + z ** 2)) / 12, y: (mass_kg * (x ** 2 + z ** 2)) / 12, z: (mass_kg * (x ** 2 + y ** 2)) / 12 };
+  }
   const x = shape.type === "box" ? shape.halfExtents_m.x * 2 : shape.radius_m * 2;
   const y = shape.type === "box" ? shape.halfExtents_m.y * 2 : shape.radius_m * 2;
   const z = shape.type === "box" ? shape.halfExtents_m.z * 2 : shape.type === "cylinder" ? shape.halfHeight_m * 2 : shape.radius_m * 2;

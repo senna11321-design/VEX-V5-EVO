@@ -3,6 +3,7 @@ import axe from "axe-core";
 import type { PlatformServices } from "@evo/platform";
 import { describe, expect, it } from "vitest";
 import { mountPlay } from "../src/play/app.js";
+import { listRuns } from "../src/runs/store.js";
 
 function platform(): PlatformServices {
   const values = new Map<string, string>();
@@ -14,11 +15,13 @@ function platform(): PlatformServices {
 }
 
 /** Mounts the field with a manual frame clock (no WebGL view in jsdom). */
-async function mount() {
+async function mount(createView?: Parameters<typeof mountPlay>[0]["createView"]) {
   document.body.innerHTML = `<main id="app"></main>`;
   const root = document.querySelector<HTMLElement>("#app")!;
   const frames: ((t: number) => void)[] = [];
-  const handle = await mountPlay({ root, platform: platform(), schedule: (cb) => frames.push(cb) });
+  const services = platform();
+  let runCount = 0;
+  const handle = await mountPlay({ root, platform: services, schedule: (cb) => frames.push(cb), createView, newRunId: () => `run-${++runCount}`, now: () => "2026-11-30T12:00:00.000Z" });
   let now = 0;
   /** Advances simulated wall time in 1/60 s frames. */
   const run = (seconds: number) => {
@@ -27,10 +30,49 @@ async function mount() {
       frames.shift()?.(now);
     }
   };
-  return { root, handle, run };
+  return { root, handle, run, services, frames };
 }
 
+const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+
 describe("Override field page", () => {
+  it("Reset field keeps the loop running and draws the full starting layout with the robot at its start pose", async () => {
+    const renders: { objects: number; robot: { x: number; y: number } }[] = [];
+    // The 3D view loads slowly (as WebGL setup does), so frames arrive while a reset is half done.
+    let views = 0;
+    const createView = async () => {
+      if (views++ > 0) for (let i = 0; i < 5; i += 1) await new Promise((resolve) => setTimeout(resolve, 0));
+      return view();
+    };
+    const view = () => ({
+      render: (snapshot: { objects: readonly unknown[]; robots: readonly { position_m: { x: number; y: number } }[] }) => renders.push({ objects: snapshot.objects.length, robot: snapshot.robots[0]!.position_m }),
+      dispose: () => undefined,
+    });
+    const { root, handle, run, frames } = await mount(createView as never);
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "w" }));
+    run(1);
+    window.dispatchEvent(new KeyboardEvent("keyup", { key: "w" }));
+    const errors: unknown[] = [];
+    const original = console.error;
+    console.error = (...args: unknown[]) => errors.push(args);
+    // Frames keep arriving while the new field loads (this used to throw in the run recorder and stop the loop).
+    root.querySelector<HTMLButtonElement>("#p-reset")!.click();
+    for (let i = 0; i < 40; i += 1) {
+      run(0.02);
+      await flush();
+    }
+    console.error = original;
+    expect(errors).toEqual([]);
+    expect(frames.length).toBeGreaterThan(0);
+    const last = renders.at(-1)!;
+    expect(last.objects).toBe(73);
+    // Red start pose (override-sim.json startPoses.red), not the field corner.
+    expect(last.robot.x).toBeCloseTo(0.35, 2);
+    expect(last.robot.y).toBeCloseTo(0.9, 2);
+    expect(root.querySelector("#p-status, [role=status]")?.textContent ?? "").not.toMatch(/Simulation error/);
+    handle.dispose();
+  });
+
   it("drives the robot forward while W is held", async () => {
     const { handle, run } = await mount();
     run(0.1);
@@ -67,4 +109,82 @@ describe("Override field page", () => {
     expect(result.violations.map((v) => v.id)).toEqual([]);
     handle.dispose();
   });
+
+  it("records the run: T marks a split and announces it in the live region", async () => {
+    const { root, handle, run } = await mount();
+    run(0.5);
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "t" }));
+    window.dispatchEvent(new KeyboardEvent("keyup", { key: "t" }));
+    expect(handle.run!.splits).toHaveLength(1);
+    expect(handle.run!.splits[0]!.id).toBe("split-1");
+    expect(root.querySelector("#p-status")!.textContent).toMatch(/^Split 1 at \d+\.\d\d s\.$/);
+    handle.dispose();
+  });
+
+  it("saves a run stopped mid-match as incomplete through the StoragePort", async () => {
+    const { root, handle, run, services } = await mount();
+    root.querySelector<HTMLSelectElement>("#p-type")!.value = "drivingSkills";
+    root.querySelector<HTMLSelectElement>("#p-type")!.dispatchEvent(new Event("change", { bubbles: true }));
+    await flush();
+    root.querySelector<HTMLButtonElement>("#p-start")!.click();
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "w" }));
+    run(1);
+    window.dispatchEvent(new KeyboardEvent("keyup", { key: "w" }));
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "t" }));
+    run(0.5);
+    root.querySelector<HTMLButtonElement>("#p-save")!.click();
+    await flush();
+    const { runs, broken } = await listRuns(services.storage);
+    expect(broken).toEqual([]);
+    expect(runs).toHaveLength(1);
+    const saved = runs[0]!;
+    // run-1: field loaded, run-2: match type changed (field reset), run-3: match started.
+    expect(saved).toMatchObject({ id: "run-3", kind: "driving-skills", completed: false, createdAt: "2026-11-30T12:00:00.000Z", label: "Driving Skills 12:00:00" });
+    expect(saved.duration_ms).toBeGreaterThan(1400);
+    expect(saved.splits.map((s) => s.id)).toEqual(["split-1"]);
+    expect(saved.events.some((e) => e.kind === "input" && e.control === "left" && e.value === 1)).toBe(true);
+    expect(root.querySelector("#p-status")!.textContent).toMatch(/Run saved: Driving Skills 12:00:00, incomplete/);
+    root.querySelector<HTMLButtonElement>("#p-save")!.click();
+    await flush();
+    expect(root.querySelector("#p-status")!.textContent).toMatch(/already saved/);
+    handle.dispose();
+  });
+
+  it("finishes a Driving Skills run as complete when the clock runs out (60 s, excluding the settling delay)", async () => {
+    const { root, handle, run, services } = await mount();
+    root.querySelector<HTMLSelectElement>("#p-type")!.value = "drivingSkills";
+    root.querySelector<HTMLSelectElement>("#p-type")!.dispatchEvent(new Event("change", { bubbles: true }));
+    await flush();
+    root.querySelector<HTMLButtonElement>("#p-start")!.click();
+    run(66);
+    expect(handle.match.phase).toBe("ended");
+    root.querySelector<HTMLButtonElement>("#p-save")!.click();
+    await flush();
+    const saved = (await listRuns(services.storage)).runs[0]!;
+    expect(saved.completed).toBe(true);
+    // 60 s × 240 steps/s = 14400 steps of 1/240 s.
+    expect(saved.duration_ms).toBeCloseTo(60000, 6);
+    expect(saved.events.filter((e) => e.kind === "phase").map((e) => e.kind === "phase" && e.phase)).toEqual(["driver", "scoring"]);
+    // The saved score is the official final score the page shows.
+    expect(saved.score).toEqual({ red: Number(root.querySelector("#p-red")!.textContent), blue: Number(root.querySelector("#p-blue")!.textContent) });
+    handle.dispose();
+  }, 60000);
+
+  it("adds an automatic split when Driver Control starts (15 s into Head-to-Head) and logs drive actions", async () => {
+    const { root, handle, run, services } = await mount();
+    root.querySelector<HTMLButtonElement>("#p-start")!.click();
+    run(15.5);
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "w" }));
+    run(0.5);
+    window.dispatchEvent(new KeyboardEvent("keyup", { key: "w" }));
+    run(0.2);
+    root.querySelector<HTMLButtonElement>("#p-save")!.click();
+    await flush();
+    const saved = (await listRuns(services.storage)).runs[0]!;
+    expect(saved.kind).toBe("head-to-head");
+    // Autonomous lasts 15 s = 3600 steps of 1/240 s.
+    expect(saved.splits).toEqual([{ id: "phase-driver", label: "Driver Control starts", t_ms: expect.closeTo(15000, 6) }]);
+    expect(saved.events.filter((e) => e.kind === "action").map((e) => e.kind === "action" && e.action)).toEqual(["drive-start", "drive-stop"]);
+    handle.dispose();
+  }, 60000);
 });

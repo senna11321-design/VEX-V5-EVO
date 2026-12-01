@@ -93,6 +93,13 @@ must be multiples of 90°; v1 connections had no hole references, so they are
 kept under `extensions["evo.v1"]` and the parts show as unfastened. See
 [`BUILDER.md`](./BUILDER.md).
 
+Run records (`evo-run`, schema version 1,
+[`schemas/run-record.schema.json`](./schemas/run-record.schema.json)) and run
+comparisons (`evo-run-comparison`, schema version 1,
+[`schemas/run-comparison.schema.json`](./schemas/run-comparison.schema.json))
+are described in [`RUNS.md`](./RUNS.md). `loadRunRecord` is the migration
+entry point.
+
 The following examples demonstrate shape only. Their values are illustrative,
 not measured VEX part specifications, calibrated physical presets, or game
 rules.
@@ -214,3 +221,18 @@ rules.
   "inputs": []
 }
 ```
+
+## Game data (schemaVersion 1)
+
+- `packages/core/data/games/override-v2.1.json` follows
+  [`schemas/game.schema.json`](./schemas/game.schema.json): timing, points,
+  AWP criteria, ranking, field (Quadrants, Midfield, Goals, Toggles,
+  Loaders) and the starting layout, in metres with inch sources.
+- `packages/core/data/games/override-sim.json` follows
+  [`schemas/game-sim.schema.json`](./schemas/game-sim.schema.json):
+  playable-field simulation values; every unpublished value carries
+  `status: "placeholder"`.
+
+Both are validated in `packages/core/test/game-data.test.ts`, including
+broken-data cases. These files ship with the app and are not user documents,
+so no migration exists yet; a version 2 will add one, as for other formats.
