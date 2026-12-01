@@ -220,6 +220,16 @@ export function segmentSteps(rec: Recording, trackWidth_mm: number): Step[] {
       steps.push({ kind: "turn", start_ms: a.t_ms, angle_deg: (-sum(turn, first, count) * 180) / Math.PI });
     }
   });
+  // Tidy: a tiny drive between two turns is a controller settling (turn_for overshoots, then corrects); drop it
+  // and join what is then back-to-back: turns add up to the net turn, drives to the total distance.
+  const tidy: Step[] = [];
+  for (const step of steps.filter((st) => st.kind !== "drive" || Math.abs(st.distance_mm) >= REC.minDrive_mm)) {
+    const last = tidy[tidy.length - 1];
+    if (last?.kind === "turn" && step.kind === "turn") tidy[tidy.length - 1] = { ...last, angle_deg: last.angle_deg + step.angle_deg };
+    else if (last?.kind === "drive" && step.kind === "drive") tidy[tidy.length - 1] = { ...last, distance_mm: last.distance_mm + step.distance_mm };
+    else tidy.push(step);
+  }
+  steps.splice(0, steps.length, ...tidy);
   // Mechanism motors: each run of a non-zero command becomes a spin_for by the measured angle.
   for (const m of rec.motors.filter((motor) => !motor.drive)) {
     let i = 0;

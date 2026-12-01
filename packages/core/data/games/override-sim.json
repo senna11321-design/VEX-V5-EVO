@@ -128,7 +128,8 @@
     "turnRate_deg_s": 20,
     "minSegment_ms": 120,
     "minPause_ms": 300,
-    "note": "Record → code: controls are sampled every period_ms (50 Hz, a common V5 loop period). Readable steps split the recorded motion into straight, turn and pause segments with these thresholds; shorter segments join their neighbour. Stated values, not from VEX (APPROXIMATION)."
+    "note": "Record → code: controls are sampled every period_ms (50 Hz, a common V5 loop period). Readable steps split the recorded motion into straight, turn and pause segments with these thresholds; shorter segments join their neighbour. Stated values, not from VEX (APPROXIMATION). Drives shorter than minDrive_mm (a controller settling between turns) are dropped and the turns either side are joined.",
+    "minDrive_mm": 20
   },
   "pneumatics": {
     "extendTime_s": 0.2,
