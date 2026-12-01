@@ -7,12 +7,13 @@
     "@evo/core": "0.1.0",
     "@evo/platform": "0.1.0",
     "manifold-3d": "^3.5.5",
+    "pyodide": "314.0.8",
     "three": "^0.187.0"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "dev": "vite",
     "build": "vite build",
-    "test": "vitest run"
+    "test": "vitest run --testTimeout=30000"
   }
 }
