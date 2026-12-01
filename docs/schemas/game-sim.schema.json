@@ -505,7 +505,8 @@
         "straightSpeed_m_s",
         "turnRate_deg_s",
         "minSegment_ms",
-        "minPause_ms"
+        "minPause_ms",
+        "minDrive_mm"
       ],
       "properties": {
         "period_ms": {
@@ -530,6 +531,10 @@
         },
         "note": {
           "type": "string"
+        },
+        "minDrive_mm": {
+          "type": "number",
+          "minimum": 0
         }
       },
       "additionalProperties": false
