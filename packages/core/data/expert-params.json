@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "note": "Physics parameters an expert can change on the code page (Step 5 expert mode). Each path points into data/games/override-sim.json. min/max are sanity limits for the input, not physical truths. Not editable: fixedTimestep_s (match timing assumes 1/240 s) and program timing values (callsPerAutoStep, dispatchInterval_ms), which are not physics.",
+  "groups": [
+    { "title": "World", "params": [
+      { "path": "simulation.gravity_m_s2.z", "label": "Gravity (z, down is negative)", "unit": "m/s²", "min": -30, "max": 0, "step": 0.01 },
+      { "path": "simulation.solverIterations", "label": "Solver iterations", "unit": "", "min": 1, "max": 32, "step": 1 },
+      { "path": "simulation.maxCcdSubsteps", "label": "Continuous collision substeps", "unit": "", "min": 1, "max": 8, "step": 1 }
+    ] },
+    { "title": "Friction", "params": [
+      { "path": "friction.wheelOnTile.staticCoefficient", "label": "Wheel on tile, static", "unit": "", "min": 0, "max": 2, "step": 0.01, "statusPath": "friction.wheelOnTile.status" },
+      { "path": "friction.wheelOnTile.kineticCoefficient", "label": "Wheel on tile, kinetic", "unit": "", "min": 0, "max": 2, "step": 0.01, "statusPath": "friction.wheelOnTile.status" },
+      { "path": "friction.objectOnTile", "label": "Pin/Cup on tile", "unit": "", "min": 0, "max": 2, "step": 0.01, "statusPath": "friction.objectStatus" },
+      { "path": "friction.omniLateralScale", "label": "Omni wheel sideways grip (fraction)", "unit": "", "min": 0, "max": 1, "step": 0.01 }
+    ] },
+    { "title": "V5 Smart Motor (18:1)", "params": [
+      { "path": "motor.freeSpeed_rad_s", "label": "Free speed", "unit": "rad/s", "min": 1, "max": 80, "step": 0.1, "statusPath": "motor.status" },
+      { "path": "motor.stallTorque_Nm", "label": "Stall torque", "unit": "N·m", "min": 0.05, "max": 5, "step": 0.01, "statusPath": "motor.status" },
+      { "path": "motor.unloadedTimeConstant_s", "label": "Unloaded speed time constant", "unit": "s", "min": 0.001, "max": 1, "step": 0.001 }
+    ] },
+    { "title": "Game objects", "params": [
+      { "path": "objects.pin.mass_kg", "label": "Pin mass", "unit": "kg", "min": 0.005, "max": 1, "step": 0.001, "statusPath": "objects.pin.status" },
+      { "path": "objects.cup.mass_kg", "label": "Cup mass", "unit": "kg", "min": 0.005, "max": 1, "step": 0.001, "statusPath": "objects.cup.status" },
+      { "path": "objects.restitution", "label": "Bounciness (restitution)", "unit": "", "min": 0, "max": 1, "step": 0.01 }
+    ] },
+    { "title": "Manipulator and Toggles", "params": [
+      { "path": "manipulator.reach_m", "label": "Grab reach", "unit": "m", "min": 0, "max": 0.5, "step": 0.005 },
+      { "path": "manipulator.holdHeight_m", "label": "Hold height", "unit": "m", "min": 0, "max": 1, "step": 0.01 },
+      { "path": "manipulator.stackSnapRadius_m", "label": "Stack snap radius", "unit": "m", "min": 0, "max": 0.2, "step": 0.005 },
+      { "path": "toggle.activationDistance_m", "label": "Toggle activation distance", "unit": "m", "min": 0, "max": 0.5, "step": 0.005 }
+    ] },
+    { "title": "Motor control loops", "params": [
+      { "path": "program.velocityGain_per_rad_s", "label": "Velocity loop gain", "unit": "per rad/s", "min": 0, "max": 1, "step": 0.005 },
+      { "path": "program.positionTolerance_deg", "label": "Position tolerance", "unit": "°", "min": 0.1, "max": 10, "step": 0.1 },
+      { "path": "program.holdGain_per_rad", "label": "Hold gain", "unit": "per rad", "min": 0, "max": 10, "step": 0.1 },
+      { "path": "program.smartTurn.gain_pct_per_deg", "label": "SmartDrive turn gain", "unit": "%/°", "min": 0.1, "max": 10, "step": 0.1 },
+      { "path": "program.smartTurn.minimumSpeed_pct", "label": "SmartDrive minimum turn speed", "unit": "%", "min": 0, "max": 50, "step": 1 },
+      { "path": "program.smartTurn.settleRate_deg_s", "label": "SmartDrive settle rate", "unit": "°/s", "min": 0.1, "max": 90, "step": 0.1 }
+    ] },
+    { "title": "Sensors", "params": [
+      { "path": "sensors.inertial.bias_rad_s", "label": "Inertial gyro bias", "unit": "rad/s", "min": -0.1, "max": 0.1, "step": 0.0001, "statusPath": "sensors.inertial.status" },
+      { "path": "sensors.inertial.driftRate_rad_s2", "label": "Inertial drift rate", "unit": "rad/s²", "min": -0.01, "max": 0.01, "step": 0.00001, "statusPath": "sensors.inertial.status" },
+      { "path": "sensors.inertial.noiseAmplitude_rad_s", "label": "Inertial noise", "unit": "rad/s", "min": 0, "max": 0.1, "step": 0.0001, "statusPath": "sensors.inertial.status" },
+      { "path": "sensors.inertial.calibration_s", "label": "Inertial calibration time", "unit": "s", "min": 0, "max": 10, "step": 0.1, "statusPath": "sensors.inertial.status" },
+      { "path": "sensors.rangeFinder.minimumRange_m", "label": "Range Finder minimum", "unit": "m", "min": 0, "max": 0.5, "step": 0.005, "statusPath": "sensors.rangeFinder.status" },
+      { "path": "sensors.rangeFinder.maximumRange_m", "label": "Range Finder maximum", "unit": "m", "min": 0.1, "max": 10, "step": 0.05, "statusPath": "sensors.rangeFinder.status" },
+      { "path": "sensors.rangeFinder.noiseAmplitude_m", "label": "Range Finder noise", "unit": "m", "min": 0, "max": 0.1, "step": 0.0005, "statusPath": "sensors.rangeFinder.status" },
+      { "path": "sensors.bumper.contactDistance_m", "label": "Bumper contact distance", "unit": "m", "min": 0, "max": 0.05, "step": 0.0005, "statusPath": "sensors.bumper.status" },
+      { "path": "sensors.bumper.cornerProbeFraction", "label": "Bumper corner probe (fraction of half-width)", "unit": "", "min": 0, "max": 1, "step": 0.01, "statusPath": "sensors.bumper.status" }
+    ] }
+  ]
+}
