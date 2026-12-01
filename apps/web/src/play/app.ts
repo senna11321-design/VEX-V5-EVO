@@ -7,6 +7,7 @@ import {
   loadRobotAssembly,
   OverrideFieldSim,
   ScriptedOpponent,
+  SIM_START_POSES,
   RunRecorder,
   runTime_ms,
   sampleRobot,
@@ -83,9 +84,10 @@ export async function mountPlay(options: PlayOptions) {
         <option value="sample">Sample drive base</option>
         <option value="builder">My robot from the builder</option>
       </select></label>
-      <label class="mode-label">Opponent <select id="p-opponent">
+      <label class="mode-label">Opponents <select id="p-opponent">
         <option value="none">None</option>
-        <option value="scripted">Scripted blue robot</option>
+        <option value="scripted">1 v 1: scripted blue robot</option>
+        <option value="alliances">2 v 2: scripted red partner and two blue robots</option>
       </select></label>
       <button type="button" id="p-start" class="button primary">Start match</button>
       <button type="button" id="p-reset">Reset field</button>
@@ -198,7 +200,7 @@ export async function mountPlay(options: PlayOptions) {
   let match: MatchState = createMatch("headToHead");
   let autoState: FieldState | null = null;
   let final: MatchScore | null = null;
-  let opponent: ScriptedOpponent | null = null;
+  let opponents: { readonly id: string; readonly driver: ScriptedOpponent }[] = [];
   /** Robot Skills Matches score by RSC3 (one Team, colour limits by Quadrant); Head-to-Head by SC2–SC6. */
   const rules = (): "headToHead" | "skills" => (match.type === "headToHead" ? "headToHead" : "skills");
   let last_ms: number | null = null;
@@ -317,17 +319,22 @@ export async function mountPlay(options: PlayOptions) {
     // Skills Matches use the Skills field: every Goal starts empty (RSC4), and only one Robot plays (RSC2).
     const skillsType = $<HTMLSelectElement>("#p-type").value !== "headToHead";
     // Opponent (Audit P5): the sample drive base on the blue start pose, driven by ScriptedOpponent in a Head-to-Head Match.
-    const withOpponent = $<HTMLSelectElement>("#p-opponent").value === "scripted" && !skillsType;
-    const blueSpec = driveSpecFromAssembly(sampleRobot());
-    const nextField = await OverrideFieldSim.create([{ id: "red1", alliance: "red", spec }, ...(withOpponent ? [{ id: "blue1", alliance: "blue" as const, spec: blueSpec }] : [])], { layout: skillsType ? "skills" : "headToHead" });
-    opponent = withOpponent ? new ScriptedOpponent("blue1", "blue") : null;
+    const choice = skillsType ? "none" : $<HTMLSelectElement>("#p-opponent").value;
+    const sampleSpec = driveSpecFromAssembly(sampleRobot());
+    // Scripted robots: the sample drive base, each driven by a ScriptedOpponent once a Match starts.
+    const scripted: { id: string; alliance: "red" | "blue"; start?: { x_m: number; y_m: number; heading_rad: number } }[] =
+      choice === "scripted" ? [{ id: "blue1", alliance: "blue" }]
+      : choice === "alliances" ? [{ id: "red2", alliance: "red", start: SIM_START_POSES.red2 }, { id: "blue1", alliance: "blue" }, { id: "blue2", alliance: "blue", start: SIM_START_POSES.blue2 }]
+      : [];
+    const nextField = await OverrideFieldSim.create([{ id: "red1", alliance: "red", spec }, ...scripted.map((r) => ({ id: r.id, alliance: r.alliance, spec: sampleSpec, ...(r.start === undefined ? {} : { start: r.start }) }))], { layout: skillsType ? "skills" : "headToHead" });
+    opponents = scripted.map((r) => ({ id: r.id, driver: new ScriptedOpponent(r.id, r.alliance) }));
     if (token !== resetToken || disposed) {
       nextField.dispose();
       return;
     }
     const container = $("#p-view");
     container.querySelector("canvas")?.remove();
-    const nextView = options.createView === undefined ? null : await options.createView(container, [{ id: "red1", assembly, spec }, ...(withOpponent ? [{ id: "blue1", assembly: sampleRobot(), spec: blueSpec }] : [])]).catch(() => null);
+    const nextView = options.createView === undefined ? null : await options.createView(container, [{ id: "red1", assembly, spec }, ...scripted.map((r) => ({ id: r.id, assembly: sampleRobot(), spec: sampleSpec }))]).catch(() => null);
     if (token !== resetToken || disposed) {
       nextField.dispose();
       nextView?.dispose();
@@ -404,10 +411,11 @@ export async function mountPlay(options: PlayOptions) {
             recorder!.input(runNow(), { left: input.left, right: input.right, grab: input.grab ? 1 : 0, release: input.release ? 1 : 0 });
             recorder!.drive(runNow(), input.left, input.right);
           }
-          // The opponent plays only once a Match has started (Autonomous and Driver Control).
-          const opponentPlays = opponent !== null && (match.phase === "autonomous" || match.phase === "driver");
-          field.step({ red1: input, ...(opponentPlays ? { blue1: opponent!.input(field) } : {}) });
-        if (input.pneumatics !== undefined) pneumaticCommand = null;
+          // Scripted robots play only once a Match has started (Autonomous and Driver Control).
+          const scriptedPlay = match.phase === "autonomous" || match.phase === "driver";
+          const current = field;
+          field.step({ red1: input, ...(scriptedPlay ? Object.fromEntries(opponents.map((o) => [o.id, o.driver.input(current)])) : {}) });
+          if (input.pneumatics !== undefined) pneumaticCommand = null;
           if (recording()) recorder!.fieldActions(field.actions, runStartTick, field.step_s);
           const before = match.phase;
           const result = stepMatch(match, STEP_S, field.atRest());

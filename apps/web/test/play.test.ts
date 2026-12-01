@@ -38,6 +38,24 @@ async function mount(createView?: Parameters<typeof mountPlay>[0]["createView"])
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 describe("Override field page", () => {
+  it("2 v 2: you drive red1 beside a scripted red partner against two scripted blue robots", async () => {
+    const { root, handle, run } = await mount();
+    const choice = root.querySelector<HTMLSelectElement>("#p-opponent")!;
+    choice.value = "alliances";
+    choice.dispatchEvent(new Event("change", { bubbles: true }));
+    for (let i = 0; i < 10; i += 1) await flush();
+    expect(handle.field!.snapshot().robots.map((r) => `${r.id}:${r.alliance}`)).toEqual(["red1:red", "red2:red", "blue1:blue", "blue2:blue"]);
+    const at = () => Object.fromEntries(handle.field!.snapshot().robots.map((r) => [r.id, r.position_m]));
+    const before = at();
+    root.querySelector<HTMLButtonElement>("#p-start")!.click();
+    run(3);
+    const after = at();
+    for (const id of ["red2", "blue1", "blue2"]) expect(Math.hypot(after[id]!.x - before[id]!.x, after[id]!.y - before[id]!.y), id).toBeGreaterThan(0.1);
+    // red1 is yours: no keys pressed, and Autonomous ignores the keyboard, so it stays put.
+    expect(Math.hypot(after.red1!.x - before.red1!.x, after.red1!.y - before.red1!.y)).toBeLessThan(0.01);
+    handle.dispose();
+  }, 120_000);
+
   it("the scripted blue opponent waits before the Match and plays once it starts", async () => {
     const { root, handle, run } = await mount();
     const choice = root.querySelector<HTMLSelectElement>("#p-opponent")!;
