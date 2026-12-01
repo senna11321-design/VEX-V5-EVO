@@ -330,6 +330,50 @@
             }
           },
           "additionalProperties": false
+        },
+        "red2": {
+          "type": "object",
+          "required": [
+            "x_m",
+            "y_m",
+            "heading_rad"
+          ],
+          "properties": {
+            "x_m": {
+              "type": "number",
+              "minimum": 0
+            },
+            "y_m": {
+              "type": "number",
+              "minimum": 0
+            },
+            "heading_rad": {
+              "type": "number"
+            }
+          },
+          "additionalProperties": false
+        },
+        "blue2": {
+          "type": "object",
+          "required": [
+            "x_m",
+            "y_m",
+            "heading_rad"
+          ],
+          "properties": {
+            "x_m": {
+              "type": "number",
+              "minimum": 0
+            },
+            "y_m": {
+              "type": "number",
+              "minimum": 0
+            },
+            "heading_rad": {
+              "type": "number"
+            }
+          },
+          "additionalProperties": false
         }
       },
       "additionalProperties": true
