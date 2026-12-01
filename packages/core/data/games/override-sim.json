@@ -159,5 +159,15 @@
     "status": "tuned",
     "note": "Scripted opponent (Audit P5): steering gains and stuck detection, tuned so the sample drive base reaches Pins and Goals on the Head-to-Head field. Not from VEX; behaviour, not physics. obstacleClearance_m: extra room kept between the robot's half-width and a Goal or Loader when routing around it.",
     "obstacleClearance_m": 0.12
+  },
+  "wheelMount": {
+    "strength": {
+      "tension_N": 400,
+      "shear_N": 400,
+      "torque_Nm": 3
+    },
+    "damagePreset": "realistic",
+    "status": "placeholder",
+    "note": "Synthetic placeholder, not measured or published: the load one wheel mounting (its shaft, bearings and the screws holding them to the chassis) can carry before it fails. Used only by the play page debug overlay to show how close each wheel mount is to failure (APPROXIMATION)."
   }
 }

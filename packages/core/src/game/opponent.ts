@@ -2,6 +2,7 @@ import sim from "../../data/games/override-sim.json";
 import type { Vector3 } from "../physics/types.js";
 import { overrideGame, type Alliance } from "./override.js";
 import type { OverrideFieldSim, RobotInput } from "./field-sim.js";
+import { datan2, dcos, dsin } from "../physics/det-math.js";
 
 const tuning = sim.opponent;
 const reach = sim.manipulator.reach_m;
@@ -13,7 +14,7 @@ const obstacles = [
   ...overrideGame.field.loaders.map((l) => ({ id: l.id, x: l.x_m, y: l.y_m, r: 0.07 })),
 ];
 
-const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+const wrap = (a: number) => datan2(dsin(a), dcos(a));
 const clamp = (v: number) => Math.max(-1, Math.min(1, v));
 
 /** Goals where `alliance` can score its own-colour halves: its own Quadrants' Goals and the Midfield Goal. */
@@ -129,7 +130,13 @@ export class ScriptedOpponent {
     const other = this.alliance === "red" ? "blue" : "red";
     if (held.some((o) => ((o.halves ?? []) as readonly string[]).includes(other))) {
       for (const o of held) this.abandoned.add(o.id);
+      // Also give up the item it was reaching for: a grab there takes this wrong item again (it is nearer the hold
+      // point), and holding it resets the miss count, so it would grab and drop it every few ticks.
+      if (this.target !== null) this.abandoned.add(this.target);
       this.target = null;
+      // Then back away before reaching again, so the next grab is not made over the item just put down.
+      this.phase = "back-up";
+      this.backUpUntil = t + tuning.backUpTime_s;
       return { ...idle, release: true };
     }
     const goal = goalsFor(carrying).reduce<{ id: string; x_m: number; y_m: number; d: number } | null>((best, g) => {
@@ -176,10 +183,10 @@ export class ScriptedOpponent {
   private steer(position: Vector3, heading: number, hold: Vector3, target: Vector3, halfWidth: number): Pick<RobotInput, "left" | "right"> {
     const { point: goal, detour } = this.waypoint(position, target, halfWidth);
     if (detour) hold = position;
-    const error = wrap(Math.atan2(goal.y - position.y, goal.x - position.x) - heading);
+    const error = wrap(datan2(goal.y - position.y, goal.x - position.x) - heading);
     const distance = Math.hypot(goal.x - hold.x, goal.y - hold.y);
     const turn = clamp(tuning.turnGain_per_rad * error);
-    const forward = Math.abs(error) > tuning.maxTurnForDrive_rad ? 0 : clamp(tuning.driveGain_per_m * distance) * Math.cos(error);
+    const forward = Math.abs(error) > tuning.maxTurnForDrive_rad ? 0 : clamp(tuning.driveGain_per_m * distance) * dcos(error);
     // Tank: left − right turns clockwise; a positive error (goal to the left) needs right > left.
     return { left: clamp(forward - turn), right: clamp(forward + turn) };
   }

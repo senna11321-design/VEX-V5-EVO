@@ -683,6 +683,58 @@
         }
       },
       "additionalProperties": false
+    },
+    "wheelMount": {
+      "type": "object",
+      "required": [
+        "strength",
+        "damagePreset",
+        "status",
+        "note"
+      ],
+      "properties": {
+        "strength": {
+          "type": "object",
+          "required": [
+            "tension_N",
+            "shear_N",
+            "torque_Nm"
+          ],
+          "properties": {
+            "tension_N": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "shear_N": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "torque_Nm": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          },
+          "additionalProperties": false
+        },
+        "damagePreset": {
+          "enum": [
+            "realistic",
+            "arcade"
+          ]
+        },
+        "status": {
+          "enum": [
+            "published",
+            "derived",
+            "placeholder",
+            "tuned"
+          ]
+        },
+        "note": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
     }
   },
   "additionalProperties": false

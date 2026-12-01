@@ -1,6 +1,7 @@
 import sim from "../../data/games/override-sim.json";
 import type { OverrideFieldSim } from "../game/field-sim.js";
 import type { ControllerState, V5Bridge } from "./v5-bridge.js";
+import { datan2, dcos, dsin } from "../physics/det-math.js";
 
 /**
  * Record → code (Step 5 part C3, design section 10). While a program drives
@@ -143,7 +144,7 @@ export type Step =
 
 type Motion = "drive" | "turn" | "pause";
 
-const wrapPi = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+const wrapPi = (a: number) => datan2(dsin(a), dcos(a));
 
 /**
  * Straight, turn and pause segments from the recorded poses, plus mechanism
@@ -164,7 +165,7 @@ export function segmentSteps(rec: Recording, trackWidth_mm: number): Step[] {
   for (let i = 0; i + 1 < s.length; i += 1) {
     const a = s[i]!.pose;
     const b = s[i + 1]!.pose;
-    const d = (b.x_m - a.x_m) * Math.cos(a.heading_rad) + (b.y_m - a.y_m) * Math.sin(a.heading_rad);
+    const d = (b.x_m - a.x_m) * dcos(a.heading_rad) + (b.y_m - a.y_m) * dsin(a.heading_rad);
     const h = wrapPi(b.heading_rad - a.heading_rad);
     forward.push(d);
     turn.push(h);

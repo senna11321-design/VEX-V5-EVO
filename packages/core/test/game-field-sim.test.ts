@@ -223,3 +223,29 @@ describe("Robot Skills field (RSC4)", () => {
     h2h.dispose();
   });
 });
+
+describe("debug overlay data (Step 1)", () => {
+  it("reports wheel forces, speed and wheel-mount loads from assessConnectionDamage (hand calculation)", async () => {
+    const field = await OverrideFieldSim.create([{ id: "r", alliance: "red", spec }], { layout: "empty" });
+    for (let i = 0; i < 24; i += 1) field.step({ r: idle });
+    const rest = field.debugInfo("r");
+    expect(rest.speed_m_s).toBeLessThan(0.01);
+    expect(rest.mounts.every((m) => m.damage.state === "intact")).toBe(true);
+    field.step({ r: { ...idle, left: 1, right: 1 } });
+    const start = field.debugInfo("r");
+    expect(start.wheels).toHaveLength(spec.wheels.length);
+    // From rest at full command the motor gives stall torque: τ = τ_stall × (1 − 0/ω_free) = 1.05 N m per wheel.
+    // Against the placeholder mount strength (3 N m, realistic preset × 1) that is 1.05 / 3 = 35 % of the limit.
+    for (const wheel of start.wheels) expect(wheel.torque_Nm).toBeCloseTo(sim.motor.stallTorque_Nm, 9);
+    expect(sim.motor.stallTorque_Nm / sim.wheelMount.strength.torque_Nm).toBeCloseTo(0.35, 9);
+    for (const mount of start.mounts) {
+      expect(mount.damage.torqueRatio).toBeCloseTo(0.35, 9);
+      expect(mount.damage.state).toBe("intact");
+      expect(mount.worstRatio).toBeGreaterThanOrEqual(mount.damage.torqueRatio);
+    }
+    // Mounts are listed most loaded first.
+    expect(start.mounts.map((m) => m.worstRatio)).toEqual([...start.mounts.map((m) => m.worstRatio)].sort((a, b) => b - a));
+    expect(() => field.debugInfo("nobody")).toThrow(/unknown robot/);
+    field.dispose();
+  });
+});
