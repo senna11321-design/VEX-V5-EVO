@@ -1673,6 +1673,223 @@
         "status": "placeholder",
         "note": "Not published; placeholder 20 g, measure"
       }
+    },
+    {
+      "id": "pneu.cylinder-25mm",
+      "name": "25mm Stroke Pneumatic Cylinder",
+      "family": "pneumatic",
+      "material": "mixed",
+      "v5Legal": true,
+      "electronic": false,
+      "cuttable": false,
+      "size_m": [
+        {
+          "value": 0.112,
+          "status": "published",
+          "source": "https://www.vexrobotics.com/276-8750.html#attr-vex_product_specs",
+          "note": "112 mm compressed (137 mm extended)"
+        },
+        {
+          "value": 0.016,
+          "status": "placeholder",
+          "note": "Cylinder body diameter not published; placeholder 16 mm, measure"
+        },
+        {
+          "value": 0.016,
+          "status": "placeholder",
+          "note": "Cylinder body diameter not published; placeholder 16 mm, measure"
+        }
+      ],
+      "mass_kg": {
+        "value": 0.033,
+        "status": "published",
+        "source": "https://www.vexrobotics.com/276-8750.html#attr-vex_product_specs",
+        "note": "33 g"
+      },
+      "mountHoles": {
+        "status": "placeholder",
+        "note": "Mount positions not published; one threaded mount on the bottom face at the first 0.5 in grid point. Replace with measured positions."
+      }
+    },
+    {
+      "id": "pneu.cylinder-50mm",
+      "name": "50mm Stroke Pneumatic Cylinder",
+      "family": "pneumatic",
+      "material": "mixed",
+      "v5Legal": true,
+      "electronic": false,
+      "cuttable": false,
+      "size_m": [
+        {
+          "value": 0.137,
+          "status": "published",
+          "source": "https://www.vexrobotics.com/276-8750.html#attr-vex_product_specs",
+          "note": "137 mm compressed (187 mm extended)"
+        },
+        {
+          "value": 0.016,
+          "status": "placeholder",
+          "note": "Cylinder body diameter not published; placeholder 16 mm, measure"
+        },
+        {
+          "value": 0.016,
+          "status": "placeholder",
+          "note": "Cylinder body diameter not published; placeholder 16 mm, measure"
+        }
+      ],
+      "mass_kg": {
+        "value": 0.039,
+        "status": "published",
+        "source": "https://www.vexrobotics.com/276-8750.html#attr-vex_product_specs",
+        "note": "39 g"
+      },
+      "mountHoles": {
+        "status": "placeholder",
+        "note": "Mount positions not published; one threaded mount on the bottom face at the first 0.5 in grid point. Replace with measured positions."
+      }
+    },
+    {
+      "id": "pneu.cylinder-75mm",
+      "name": "75mm Stroke Pneumatic Cylinder",
+      "family": "pneumatic",
+      "material": "mixed",
+      "v5Legal": true,
+      "electronic": false,
+      "cuttable": false,
+      "size_m": [
+        {
+          "value": 0.162,
+          "status": "published",
+          "source": "https://www.vexrobotics.com/276-8750.html#attr-vex_product_specs",
+          "note": "162 mm compressed (237 mm extended)"
+        },
+        {
+          "value": 0.016,
+          "status": "placeholder",
+          "note": "Cylinder body diameter not published; placeholder 16 mm, measure"
+        },
+        {
+          "value": 0.016,
+          "status": "placeholder",
+          "note": "Cylinder body diameter not published; placeholder 16 mm, measure"
+        }
+      ],
+      "mass_kg": {
+        "value": 0.045,
+        "status": "published",
+        "source": "https://www.vexrobotics.com/276-8750.html#attr-vex_product_specs",
+        "note": "45 g"
+      },
+      "mountHoles": {
+        "status": "placeholder",
+        "note": "Mount positions not published; one threaded mount on the bottom face at the first 0.5 in grid point. Replace with measured positions."
+      }
+    },
+    {
+      "id": "pneu.air-tank-200ml",
+      "name": "Air Tank 200mL",
+      "family": "pneumatic",
+      "material": "mixed",
+      "v5Legal": true,
+      "electronic": false,
+      "cuttable": false,
+      "size_m": [
+        {
+          "value": 0.14,
+          "status": "placeholder",
+          "note": "Tank envelope not published; placeholder 140 mm long, measure"
+        },
+        {
+          "value": 0.045,
+          "status": "placeholder",
+          "note": "placeholder 45 mm, measure"
+        },
+        {
+          "value": 0.045,
+          "status": "placeholder",
+          "note": "placeholder 45 mm, measure"
+        }
+      ],
+      "mass_kg": {
+        "value": 0.315,
+        "status": "published",
+        "source": "https://www.vexrobotics.com/276-8750.html#attr-vex_product_specs",
+        "note": "Air Tank: 315 g (0.694 lb)"
+      },
+      "mountHoles": {
+        "status": "placeholder",
+        "note": "One threaded mount on the bottom face; replace with measured positions."
+      }
+    },
+    {
+      "id": "pneu.pressure-gauge",
+      "name": "Air Pressure Gauge",
+      "family": "pneumatic",
+      "material": "mixed",
+      "v5Legal": true,
+      "electronic": false,
+      "cuttable": false,
+      "size_m": [
+        {
+          "value": 0.04,
+          "status": "placeholder",
+          "note": "Gauge size not published; placeholder, measure"
+        },
+        {
+          "value": 0.04,
+          "status": "placeholder",
+          "note": "placeholder, measure"
+        },
+        {
+          "value": 0.02,
+          "status": "placeholder",
+          "note": "placeholder, measure"
+        }
+      ],
+      "mass_kg": {
+        "value": 0.02,
+        "status": "placeholder",
+        "note": "Not published; placeholder 20 g, measure"
+      },
+      "mountHoles": {
+        "status": "placeholder",
+        "note": "One threaded mount on the bottom face; replace with measured positions."
+      }
+    },
+    {
+      "id": "pneu.double-acting-solenoid",
+      "name": "Double Acting Solenoid",
+      "family": "pneumatic",
+      "material": "mixed",
+      "v5Legal": true,
+      "electronic": true,
+      "cuttable": false,
+      "size_m": [
+        {
+          "value": 0.04,
+          "status": "placeholder",
+          "note": "Solenoid size not published; placeholder, measure"
+        },
+        {
+          "value": 0.02,
+          "status": "placeholder",
+          "note": "placeholder, measure"
+        },
+        {
+          "value": 0.03,
+          "status": "placeholder",
+          "note": "placeholder, measure"
+        }
+      ],
+      "mass_kg": {
+        "value": 0.02,
+        "status": "placeholder",
+        "note": "Not published; placeholder 20 g, measure"
+      },
+      "mountHoles": {
+        "status": "placeholder",
+        "note": "One threaded mount on the bottom face; replace with measured positions."
+      }
     }
   ]
 }

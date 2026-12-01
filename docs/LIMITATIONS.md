@@ -179,9 +179,21 @@
     15x30 base plate, which the competition kits do not include. An
     aluminum C-channel chassis is not built yet.
   - Nylock nut height is a placeholder (4.8 mm) until it is measured.
+- **Pneumatics (276-8750).**
+  - Cylinder lengths, bore, pressure, force, masses of the cylinders and tank,
+    and cycles per tank are published. Cylinder body diameter, tank, gauge and
+    solenoid sizes, gauge and solenoid masses, and mount positions are
+    placeholders until measured.
+  - Parts can be placed and are checked against R25 (at most two tanks, at
+    least one tank) and R26 (gauge present). R25's 100 psi limit and "air only
+    drives pneumatic devices" are not geometric, so the builder does not check
+    them; R26's "readable without moving parts" is not checked.
+  - Tubing, fittings and the regulator are not placed or routed.
+  - The pneumatic striker mechanism and cylinder motion in the simulator are
+    not built yet; Quick Build still offers the elastic striker instead.
 - **Rule coverage.**
   - Rules checked automatically: R3, SG2, SG3, R4, R6, R10, R11 (power and
-    subsystem tags), R12, R16, R18, R22, R24, R28.
+    subsystem tags), R12, R16, R18, R22, R24, R25 (air tank count), R26, R28.
   - R7 and the R11 rule that drive motors only power the base are manual
     inspection items.
   - R16 relies on the library's `v5Legal` flag; the official V5 Legal Parts
