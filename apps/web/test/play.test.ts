@@ -160,6 +160,32 @@ describe("Override field page", () => {
     handle.dispose();
   });
 
+  it("the debug overlay toggle shows robot speed, wheel forces and wheel-mount loads", async () => {
+    const { root, handle, run } = await mount();
+    const toggle = root.querySelector<HTMLInputElement>("#p-debug-toggle")!;
+    const panel = root.querySelector<HTMLElement>("#p-debug")!;
+    expect(panel.hidden).toBe(true);
+    toggle.click();
+    expect(toggle.checked).toBe(true);
+    expect(panel.hidden).toBe(false);
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "w" }));
+    run(1);
+    window.dispatchEvent(new KeyboardEvent("keyup", { key: "w" }));
+    const info = handle.field!.debugInfo("red1");
+    expect(info.speed_m_s).toBeGreaterThan(0.3);
+    expect(panel.textContent).toMatch(/Robot speed \d+\.\d\d m\/s/);
+    // One table row per wheel, with drive and sideways forces.
+    expect(panel.querySelectorAll(".debug-table tbody tr")).toHaveLength(info.wheels.length);
+    expect(info.wheels.length).toBeGreaterThan(0);
+    // Every wheel mount is listed with its share of the limit; cruising is far from failure.
+    expect(panel.querySelectorAll(".debug-mounts li")).toHaveLength(info.mounts.length);
+    expect(panel.textContent).toContain("Fasteners near failure: none");
+    expect((await axe.run(root, { resultTypes: ["violations"] })).violations.map((v) => v.id)).toEqual([]);
+    toggle.click();
+    expect(panel.hidden).toBe(true);
+    handle.dispose();
+  }, 60000);
+
   it("shows scores as text with labels and has no axe violations", async () => {
     const { root, handle, run } = await mount();
     run(0.1);

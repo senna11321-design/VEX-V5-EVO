@@ -1,6 +1,7 @@
 import sim from "../../data/games/override-sim.json";
 import type { OverrideFieldSim, RobotInput } from "../game/field-sim.js";
 import { readDistance, readGyroRate, type GyroState } from "../physics/sensors.js";
+import { datan2, dcos, dsin } from "../physics/det-math.js";
 
 /**
  * The simulation side of the V5 Python API (`vex` module). Python calls these
@@ -109,7 +110,7 @@ const DISPATCH_STEPS = Math.max(1, Math.round(sim.program.dispatchInterval_ms / 
 const MAX_EVENTS = 256;
 const RAD = 180 / Math.PI;
 
-const wrapPi = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+const wrapPi = (a: number) => datan2(dsin(a), dcos(a));
 
 interface InertialState {
   gyro: GyroState;

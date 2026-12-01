@@ -1,13 +1,17 @@
 import sim from "../../data/games/override-sim.json";
+import damagePresets from "../../data/damage-presets.json";
 import { assemblyMass } from "../builder/outputs.js";
 import { placeAssembly, type RobotAssembly } from "../builder/assembly.js";
 import { boundsOf } from "../builder/library.js";
+import { assessConnectionDamage, type ConnectionDamageResult, type DamagePreset } from "../physics/damage.js";
 import type { MotorModel } from "../physics/motor.js";
 import { RapierPhysicsWorld, type Quaternion } from "../physics/rapier-world.js";
+import { hashPoses } from "../physics/state-hash.js";
 import type { Vector3 } from "../physics/types.js";
 import { computeWheelContact, type WheelModel } from "../physics/wheel.js";
 import { inMidfield } from "./layout.js";
 import { overrideGame, type Alliance, type CupState, type FieldState, type HalfColor, type Nesting, type PinState, type QuadrantId, type ToggleSetting } from "./override.js";
+import { datan, datan2, dcos, dsin } from "../physics/det-math.js";
 
 /**
  * Playable Override field (Step 4b). Rapier simulates the floor, walls,
@@ -220,14 +224,14 @@ const PIN_END_RADIUS = el.pin.endDiameter_m / 2;
  * A Pin is two cones joined at the centre flange (Appendix A), so lying on the tiles it rests on the flange
  * and one end, tilted by this angle; that tilt is why a rolled Pin runs in a circle round its end.
  */
-const PIN_REST_TILT = Math.atan((PIN_RADIUS - PIN_END_RADIUS) / (PIN_LENGTH / 2));
+const PIN_REST_TILT = datan((PIN_RADIUS - PIN_END_RADIUS) / (PIN_LENGTH / 2));
 /** Pin collision shape: the hull of the flange circle and the two end circles (axis +Z). */
 const PIN_HULL: readonly Vector3[] = (() => {
   const points: Vector3[] = [];
   const segments = 16;
   for (let i = 0; i < segments; i++) {
     const a = (2 * Math.PI * i) / segments;
-    const [c, s] = [Math.cos(a), Math.sin(a)];
+    const [c, s] = [dcos(a), dsin(a)];
     points.push({ x: PIN_RADIUS * c, y: PIN_RADIUS * s, z: 0 }, { x: PIN_END_RADIUS * c, y: PIN_END_RADIUS * s, z: PIN_LENGTH / 2 }, { x: PIN_END_RADIUS * c, y: PIN_END_RADIUS * s, z: -PIN_LENGTH / 2 });
   }
   return points;
@@ -276,8 +280,8 @@ const motor: MotorModel = {
   thermalParameters: { capacity_J_per_K: 12, resistance_K_per_W: 0.8 },
 };
 
-const yawQuaternion = (heading: number): Quaternion => ({ x: 0, y: 0, z: Math.sin(heading / 2), w: Math.cos(heading / 2) });
-const headingOf = (q: Quaternion) => Math.atan2(2 * (q.w * q.z + q.x * q.y), 1 - 2 * (q.y * q.y + q.z * q.z));
+const yawQuaternion = (heading: number): Quaternion => ({ x: 0, y: 0, z: dsin(heading / 2), w: dcos(heading / 2) });
+const headingOf = (q: Quaternion) => datan2(2 * (q.w * q.z + q.x * q.y), 1 - 2 * (q.y * q.y + q.z * q.z));
 const lyingRotation: Record<NonNullable<Unit["lying"]>, Quaternion> = {
   // A Pin lying with its upper half (half 1) pointing that way: rotate +Z onto the direction.
   north: { x: -Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 },
@@ -293,6 +297,38 @@ const multiply = (a: Quaternion, b: Quaternion): Quaternion => ({
   y: a.w * b.y - a.x * b.z + a.y * b.w + a.z * b.x,
   z: a.w * b.z + a.x * b.y - a.y * b.x + a.z * b.w,
 });
+
+/** Forces one wheel put on the chassis in the last step (robot frame), N. */
+export interface WheelForce {
+  readonly wheelId: string;
+  readonly side: "left" | "right";
+  readonly powered: boolean;
+  /** Along the robot's forward axis. */
+  readonly traction_N: number;
+  /** Across the robot (positive to its left). */
+  readonly lateral_N: number;
+  /** Motor torque at the wheel, N m (0 for an unpowered wheel). */
+  readonly torque_Nm: number;
+}
+
+/** A wheel mount's load compared with its strength (`assessConnectionDamage`). */
+export interface MountDamage {
+  readonly connectionId: string;
+  readonly damage: ConnectionDamageResult;
+  /** Largest of the tension, shear and torque ratios (1 = breaks). */
+  readonly worstRatio: number;
+}
+
+/** Debug overlay data for one robot after the last step. */
+export interface RobotDebugInfo {
+  readonly robotId: string;
+  readonly speed_m_s: number;
+  readonly wheels: readonly WheelForce[];
+  /** Every wheel mount, most loaded first. */
+  readonly mounts: readonly MountDamage[];
+}
+
+const wheelMountPreset = damagePresets.presets.find((p) => p.id === sim.wheelMount.damagePreset) as DamagePreset | undefined;
 
 export class OverrideFieldSim {
   private readonly objects = new Map<string, FieldObject>();
@@ -417,12 +453,12 @@ export class OverrideFieldSim {
       // Resting tilted on its flange and its outer end (the end the half-1 axis points to), so it starts
       // at rest instead of tipping over; it reaches toward the Cup with the raised inner end.
       const [dx, dy] = lyingOffset[lying];
-      const reach = (PIN_LENGTH / 2) * Math.cos(PIN_REST_TILT) + PIN_END_RADIUS * Math.sin(PIN_REST_TILT);
+      const reach = (PIN_LENGTH / 2) * dcos(PIN_REST_TILT) + PIN_END_RADIUS * dsin(PIN_REST_TILT);
       const offset = CUP_RADIUS + reach + sim.objects.startClearance_m;
       // Tilt the lying axis down about the horizontal axis z × d.
       const half = PIN_REST_TILT / 2;
-      const tilt: Quaternion = { x: -dy * Math.sin(half), y: dx * Math.sin(half), z: 0, w: Math.cos(half) };
-      position = { x: x + dx * offset, y: y + dy * offset, z: PIN_RADIUS * Math.cos(PIN_REST_TILT) };
+      const tilt: Quaternion = { x: -dy * dsin(half), y: dx * dsin(half), z: 0, w: dcos(half) };
+      position = { x: x + dx * offset, y: y + dy * offset, z: PIN_RADIUS * dcos(PIN_REST_TILT) };
       rotation = multiply(tilt, lyingRotation[lying]);
     } else {
       position = { x, y, z: height / 2 };
@@ -474,11 +510,12 @@ export class OverrideFieldSim {
       const bodyId = `robot.${robot.id}`;
       const state = this.world.bodyState(bodyId);
       const heading = headingOf(state.rotationQuaternion);
-      const fwd = { x: Math.cos(heading), y: Math.sin(heading) };
+      const fwd = { x: dcos(heading), y: dsin(heading) };
       const left = { x: -fwd.y, y: fwd.x };
       const omega = state.angularVelocity_rad_s.z;
       const normal = (robot.spec.mass_kg * g) / Math.max(1, robot.spec.wheels.length);
       const shareMass = robot.spec.mass_kg / Math.max(1, robot.spec.wheels.length);
+      const wheelForces: WheelForce[] = [];
       for (const wheel of robot.spec.wheels) {
         const rx = wheel.contact_m.x * fwd.x + wheel.contact_m.y * left.x;
         const ry = wheel.contact_m.x * fwd.y + wheel.contact_m.y * left.y;
@@ -489,6 +526,7 @@ export class OverrideFieldSim {
         const vLat = vx * left.x + vy * left.y;
         const point = { x: state.position_m.x + rx, y: state.position_m.y + ry, z: state.position_m.z };
         let traction = 0;
+        let wheelTorque = 0;
         // Surface speed the wheel's tread would have with no load: command × free speed for a powered wheel,
         // the ground speed for a free-rolling one. Used for the slip direction once the tyre slides.
         let treadSpeed = vLong;
@@ -503,6 +541,7 @@ export class OverrideFieldSim {
           // (the command acts like a voltage fraction).
           const omegaWheel = vLong / wheel.radius_m;
           const torque = motor.stallTorque_Nm * (command - omegaWheel / motor.freeSpeed_rad_s);
+          wheelTorque = torque;
           const model: WheelModel = { id: wheel.id, type: wheel.omni ? "omni" : "standard", radius_m: wheel.radius_m, tractionDirection: { x: 1, y: 0, z: 0 }, lateralFrictionScale: 1 };
           traction = computeWheelContact(model, { wheelAngularSpeed_rad_s: omegaWheel, groundSpeedAlongTraction_m_s: vLong, normalLoad_N: normal, requestedTraction_N: torque / wheel.radius_m, friction: sim.friction.wheelOnTile }).traction_N;
           treadSpeed = command * motor.freeSpeed_rad_s * wheel.radius_m;
@@ -535,7 +574,9 @@ export class OverrideFieldSim {
           }
         }
         this.world.applyBodyForceAtPoint(bodyId, { x: fwd.x * traction + left.x * lateral, y: fwd.y * traction + left.y * lateral, z: 0 }, point);
+        wheelForces.push({ wheelId: wheel.id, side: wheel.side, powered: wheel.powered, traction_N: traction, lateral_N: lateral, torque_Nm: wheelTorque });
       }
+      this.wheelForces.set(robot.id, wheelForces);
       this.updateMotors(robot, input, dt);
       this.manipulate(robot, input, state.position_m, heading);
     }
@@ -550,6 +591,47 @@ export class OverrideFieldSim {
   /** Every mechanism action so far, in order (grab, release, stack, toggle). */
   get actions(): readonly FieldActionEvent[] {
     return this.actionLog;
+  }
+
+  private readonly wheelForces = new Map<string, readonly WheelForce[]>();
+
+  /**
+   * Debug overlay data: each wheel's force on the chassis in the last step,
+   * the robot's ground speed, and each wheel mount's load against its
+   * strength from `assessConnectionDamage`.
+   *
+   * APPROXIMATION (docs/LIMITATIONS.md "Playable field"):
+   * - Description: the robot is one rigid box, so it has no real fastener joints. Each wheel's mount is treated as
+   *   one connection whose shear load is that wheel's contact force and whose torque load is its motor torque;
+   *   wall and object impacts on the chassis are not included. The strength is a synthetic placeholder
+   *   (override-sim.json "wheelMount").
+   * - Reason: Rapier's JS API gives no joint reaction forces, and the field robot is not built from jointed parts.
+   * - Impact: the overlay shows how hard each wheel is working relative to a placeholder limit; it does not
+   *   predict real fastener failure, and nothing breaks on the field.
+   */
+  debugInfo(robotId: string): RobotDebugInfo {
+    const robot = this.robots.find((r) => r.id === robotId);
+    if (robot === undefined) throw new Error(`unknown robot: ${robotId}`);
+    if (wheelMountPreset === undefined) throw new Error(`unknown damage preset: ${sim.wheelMount.damagePreset}`);
+    const state = this.world.bodyState(`robot.${robotId}`);
+    const wheels = this.wheelForces.get(robotId) ?? [];
+    const mounts = wheels
+      .map((wheel) => {
+        const damage = assessConnectionDamage(sim.wheelMount.strength, { shear_N: Math.hypot(wheel.traction_N, wheel.lateral_N), torque_Nm: Math.abs(wheel.torque_Nm) }, sim.simulation.fixedTimestep_s, wheelMountPreset);
+        return { connectionId: `${robotId}.${wheel.wheelId}.mount`, damage, worstRatio: Math.max(damage.tensionRatio, damage.shearRatio, damage.torqueRatio) };
+      })
+      .sort((a, b) => b.worstRatio - a.worstRatio);
+    return { robotId, speed_m_s: Math.hypot(state.linearVelocity_m_s.x, state.linearVelocity_m_s.y), wheels, mounts };
+  }
+
+  /**
+   * Hash of every robot's and every Pin and Cup's pose, quantised (see
+   * `hashPoses`). Two runs from the same start with the same inputs must give
+   * the same hash on every OS (the cross-OS determinism check).
+   */
+  stateHash(): string {
+    const snapshot = this.snapshot();
+    return hashPoses([...snapshot.robots.map((r) => ({ id: `robot.${r.id}`, position_m: r.position_m, rotation: r.rotation })), ...snapshot.objects]);
   }
 
   private readonly driveWheelSpeeds = new Map<string, number>();
@@ -663,8 +745,8 @@ export class OverrideFieldSim {
     if (robot === undefined) throw new Error(`unknown robot: ${robotId}`);
     const state = this.world.bodyState(`robot.${robotId}`);
     const heading = headingOf(state.rotationQuaternion);
-    const dx = Math.cos(heading);
-    const dy = Math.sin(heading);
+    const dx = dcos(heading);
+    const dy = dsin(heading);
     const ox = state.position_m.x + dx * robot.spec.halfExtents_m.x - dy * lateral_m;
     const oy = state.position_m.y + dy * robot.spec.halfExtents_m.x + dx * lateral_m;
     let best = Infinity;
@@ -687,7 +769,7 @@ export class OverrideFieldSim {
   private holdPoint(robot: FieldRobot, position: Vector3, heading: number): Vector3 {
     // Far enough ahead to reach over a Goal (half-width 2.81 in) without the chassis touching it.
     const ahead = robot.spec.halfExtents_m.x + sim.manipulator.reach_m;
-    return { x: position.x + Math.cos(heading) * ahead, y: position.y + Math.sin(heading) * ahead, z: sim.manipulator.holdHeight_m };
+    return { x: position.x + dcos(heading) * ahead, y: position.y + dsin(heading) * ahead, z: sim.manipulator.holdHeight_m };
   }
 
   private manipulate(robot: FieldRobot, input: RobotInput, position: Vector3, heading: number): void {
@@ -789,8 +871,8 @@ export class OverrideFieldSim {
 
   private footprint(robot: FieldRobot, p: Vector3, heading: number) {
     const { x: hx, y: hy } = robot.spec.halfExtents_m;
-    const c = Math.cos(heading);
-    const s = Math.sin(heading);
+    const c = dcos(heading);
+    const s = dsin(heading);
     return [[hx, hy], [hx, -hy], [-hx, hy], [-hx, -hy]].map(([a, b]) => ({ x: p.x + a! * c - b! * s, y: p.y + a! * s + b! * c }));
   }
 

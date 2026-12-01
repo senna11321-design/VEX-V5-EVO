@@ -96,10 +96,21 @@ calibrated data can replace that fixture without changing the engine.
   and distance noise use data-configured uniform noise and a seeded integer PRNG;
   no calibrated V5 noise distribution is claimed. The Super Kit's listed
   sensors do not include an inertial sensor, so gyro is an optional generic model.
-- Replay inputs are ordered by fixed tick and carry a seed. Rapier's WASM build
-  documents cross-platform determinism when initialization data and operation
-  order match; this project's replay layer still needs ongoing cross-platform
-  regression tests. [Rapier determinism](https://www.rapier.rs/docs/user_guides/javascript/determinism/).
+- Replay inputs are ordered by fixed tick and carry a seed. Rapier documents
+  cross-platform determinism when initialization data and operation order match
+  and the initial values themselves come from deterministic operations; it warns
+  that `Math.sin` and `Math.cos` are not
+  ([Rapier determinism](https://rapier.rs/docs/user_guides/javascript/determinism/)).
+  EVO uses Rapier's deterministic build (ADR 0002) and `physics/det-math.ts`
+  (fdlibm sin/cos/atan/atan2 in exact `+ − × ÷`) for every angle in simulation
+  code; ESLint enforces it.
+- **State hash.** `hashPoses` rounds each body's position to 1 µm and each
+  quaternion component to 1e-6 (q and −q folded so w ≥ 0), sorts by id, and
+  takes a 64-bit FNV-1a hash. `OverrideFieldSim.stateHash()` hashes every robot,
+  Pin and Cup. `test/determinism.test.ts` plays a fixed input recording (the red
+  robot pushes three Pins, turns and drives on, 4 s) and compares the hash after
+  each simulated second with `test/golden/determinism-replay.json`; CI runs it as
+  its own step on Ubuntu, Windows and macOS.
 
 Every simplification that changes physical behavior is marked `// APPROXIMATION:`
 in code and summarized in [`LIMITATIONS.md`](./LIMITATIONS.md). The runnable

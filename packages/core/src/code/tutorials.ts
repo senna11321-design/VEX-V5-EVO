@@ -1,5 +1,6 @@
 import data from "../../data/tutorials.json";
 import type { Pose2 } from "./monte-carlo.js";
+import { datan2, dcos, dsin } from "../physics/det-math.js";
 
 /** Beginner tutorials (Step 5): short lessons, each with a goal the page checks after a run. */
 export type TutorialCheck =
@@ -31,7 +32,7 @@ export interface RunOutcome {
   readonly screenText: readonly string[];
 }
 
-const wrapDeg = (rad: number) => (Math.atan2(Math.sin(rad), Math.cos(rad)) * 180) / Math.PI;
+const wrapDeg = (rad: number) => (datan2(dsin(rad), dcos(rad)) * 180) / Math.PI;
 
 /** Whether the run reached the tutorial's goal, with a plain-words reason. */
 export function checkTutorial(tutorial: Tutorial, run: RunOutcome): { readonly passed: boolean; readonly message: string } {
@@ -39,7 +40,7 @@ export function checkTutorial(tutorial: Tutorial, run: RunOutcome): { readonly p
   const c = tutorial.check;
   const dx = run.end.x_m - run.start.x_m;
   const dy = run.end.y_m - run.start.y_m;
-  const forward_mm = (dx * Math.cos(run.start.heading_rad) + dy * Math.sin(run.start.heading_rad)) * 1000;
+  const forward_mm = (dx * dcos(run.start.heading_rad) + dy * dsin(run.start.heading_rad)) * 1000;
   // Heading is counter-clockwise positive, so a right turn is negative.
   const right_deg = -wrapDeg(run.end.heading_rad - run.start.heading_rad);
   const needs = (text: string) => run.source.includes(text);

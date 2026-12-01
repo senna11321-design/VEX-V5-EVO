@@ -1,4 +1,4 @@
-import RAPIER from "@dimforge/rapier3d-compat";
+import RAPIER from "@dimforge/rapier3d-deterministic-compat";
 import {
   assessConnectionDamage,
   type ConnectionDamageResult,
@@ -482,15 +482,15 @@ function boxInertia(mass_kg: number, shape: ColliderShape): Vector3 {
   if (shape.type === "convexHull") {
     const span = (axis: "x" | "y" | "z") => Math.max(...shape.points_m.map((p) => p[axis])) - Math.min(...shape.points_m.map((p) => p[axis]));
     const [x, y, z] = [span("x"), span("y"), span("z")];
-    return { x: (mass_kg * (y ** 2 + z ** 2)) / 12, y: (mass_kg * (x ** 2 + z ** 2)) / 12, z: (mass_kg * (x ** 2 + y ** 2)) / 12 };
+    return { x: (mass_kg * (y * y + z * z)) / 12, y: (mass_kg * (x * x + z * z)) / 12, z: (mass_kg * (x * x + y * y)) / 12 };
   }
   const x = shape.type === "box" ? shape.halfExtents_m.x * 2 : shape.radius_m * 2;
   const y = shape.type === "box" ? shape.halfExtents_m.y * 2 : shape.radius_m * 2;
   const z = shape.type === "box" ? shape.halfExtents_m.z * 2 : shape.type === "cylinder" ? shape.halfHeight_m * 2 : shape.radius_m * 2;
   return {
-    x: (mass_kg * (y ** 2 + z ** 2)) / 12,
-    y: (mass_kg * (x ** 2 + z ** 2)) / 12,
-    z: (mass_kg * (x ** 2 + y ** 2)) / 12,
+    x: (mass_kg * (y * y + z * z)) / 12,
+    y: (mass_kg * (x * x + z * z)) / 12,
+    z: (mass_kg * (x * x + y * y)) / 12,
   };
 }
 

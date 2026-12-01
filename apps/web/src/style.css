@@ -70,6 +70,11 @@
 .red-score{background:#5a1220;border-left:6px solid #ff5a6e}.blue-score{background:#0d2c56;border-left:6px dashed #6aa8ff}
 .play-note{font-size:13px;color:#c3ccd8;margin:4px 0}
 .play-help{margin-top:10px;font-size:13px}.play-help summary{cursor:pointer;font-weight:600}.play-help ul,.explain-list{padding-left:18px;margin:6px 0}
+.debug-toggle{display:block;margin:8px 0 4px;font-size:13px}
+.debug-overlay{margin:4px 0 8px;padding:8px;border:1px dashed #47505c;border-radius:6px;font-size:12px}
+.debug-table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}.debug-table caption{text-align:left;font-weight:600;margin-bottom:4px}
+.debug-table th,.debug-table td{padding:2px 4px;border-bottom:1px solid #2b313a;text-align:right}.debug-table th[scope=row],.debug-table th:first-child{text-align:left;font-weight:400}
+.debug-mounts{padding-left:18px;margin:4px 0}.debug-warn{color:#f2c200}
 kbd{background:#2b313a;border:1px solid #47505c;border-radius:3px;padding:0 4px;font-size:12px}
 @media (max-width:900px){.play-layout{grid-template-columns:1fr;height:auto}}
 .runs-page{max-width:1200px;margin:0 auto;padding:16px 20px 40px;font-size:14px}

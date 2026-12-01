@@ -1,5 +1,6 @@
 import sim from "../../data/games/override-sim.json";
 import { nextRandom } from "../physics/sensors.js";
+import { datan2, dcos, dsin } from "../physics/det-math.js";
 
 /**
  * Monte Carlo tester (Step 5): run an autonomous routine N times with small
@@ -81,7 +82,7 @@ export function wilsonInterval(successes: number, n: number, z: number = MONTE_C
   return { low: Math.max(0, centre - half), high: Math.min(1, centre + half) };
 }
 
-const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+const wrap = (a: number) => datan2(dsin(a), dcos(a));
 
 export interface MonteCarloReport {
   readonly trials: readonly (TrialResult & { readonly success: boolean; readonly distance_mm: number; readonly headingError_deg: number })[];

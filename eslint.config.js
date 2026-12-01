@@ -30,4 +30,24 @@ export default tseslint.config(
       ],
     },
   },
+  {
+    // Simulation code must give bit-identical results on every CPU (cross-OS replay hash, docs/PHYSICS.md).
+    // V8's transcendental Math functions differ between arm64 and x64, so use physics/det-math.ts instead.
+    files: ["packages/core/src/physics/**/*.ts", "packages/core/src/game/**/*.ts", "packages/core/src/code/**/*.ts"],
+    ignores: ["packages/core/src/physics/det-math.ts"],
+    rules: {
+      "no-restricted-properties": [
+        "error",
+        ...["sin", "cos", "tan", "asin", "acos", "atan", "atan2", "sinh", "cosh", "tanh", "asinh", "acosh", "atanh", "exp", "expm1", "log", "log1p", "log2", "log10", "pow", "cbrt"].map((property) => ({
+          object: "Math",
+          property,
+          message: "Not cross-platform deterministic: use dsin/dcos/datan/datan2 from physics/det-math.ts (or exact + − × ÷ and Math.sqrt).",
+        })),
+      ],
+      "no-restricted-syntax": [
+        "error",
+        { selector: "BinaryExpression[operator='**']", message: "Not cross-platform deterministic (it is Math.pow): multiply instead." },
+      ],
+    },
+  },
 );
