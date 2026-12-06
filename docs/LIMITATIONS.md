@@ -376,6 +376,23 @@
     covering). Thresholds are stated interpretations in `override-sim.json`
     "referee", not VEX values. Contact uses the robot's body box, not its
     mechanisms.
+- **Tournament simulation** (`#/tournament`, `qualificationSchedule`,
+  `QualificationMatchRunner`).
+  - Qualification only: no Alliance Selection, Elimination bracket or
+    Finals yet.
+  - The schedule is a seeded greedy pairing (equal counted Matches per
+    Team, fewest repeat partners and opponents, avoids back-to-back Matches
+    where it can). It is not the official Tournament Manager algorithm, and
+    there is no minimum gap between a Team's Matches.
+  - All robots are the scripted sample drive base. "Strength" (60–100% drive
+    speed, seeded) is a stand-in so results differ; it is not a skill
+    rating. The builder robot and programs are not used yet.
+  - The referee's applied Violations count (SG7, SG9). Flagged faults have
+    no one to confirm them and are ignored; nobody is Disqualified.
+  - Matches run headless in the page one after another (about 15 s of
+    computer time per full Match on a laptop). Results are not saved; a
+    reload loses them. "Short practice" Matches (0:05 + 0:20) are not the
+    rules length.
 - **Q&A.** No official Q&A rulings are applied.
 
 ## Delta System (run comparison)
