@@ -5,6 +5,9 @@ import type { OverrideFieldSim, RobotInput } from "./field-sim.js";
 import { datan2, dcos, dsin } from "../physics/det-math.js";
 
 const tuning = sim.opponent;
+
+/** Example start poses (override-sim.json "startPoses"): red, blue, red2, blue2 (2 v 2) and lesson. */
+export const SIM_START_POSES = sim.startPoses;
 const reach = sim.manipulator.reach_m;
 const snap = overrideGame.elements.goal.openingDiameter_m / 2 + sim.manipulator.stackSnapRadius_m;
 

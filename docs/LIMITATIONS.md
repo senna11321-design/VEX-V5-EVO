@@ -336,9 +336,13 @@
     red half) and Cups, stacks them in the order Goals accept (Pin, Cup, Pin…)
     in blue Quadrant Goals and the Midfield, routes around Goals and Loaders,
     and backs off when stuck. It does not defend, use Toggles on purpose, or
-    plan autonomous routes, and no red partner robot exists yet.
-  - One red driver robot only (an opponent is not available in Skills
-    Matches, which have one Robot). Match Loads and Preloads are not handed
+    plan autonomous routes.
+  - 2 v 2 (Opponents: "2 v 2"): you drive red1; red2, blue1 and blue2 are
+    scripted robots (the sample drive base) on example start poses
+    (`startPoses.red2` / `blue2`, not from SG1 drawings). Partners do not
+    coordinate: each picks the nearest object and Goal on its own.
+  - One driver robot (red1); opponents are not available in Skills Matches,
+    which have one Robot. Match Loads and Preloads are not handed
     in yet.
 - **Robot Skills** (RSC rules). Skills Matches score by RSC3 (all points to
   the one Team; red and blue halves only in their own colour's Quadrant or

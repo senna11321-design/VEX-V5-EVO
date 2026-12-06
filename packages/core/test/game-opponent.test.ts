@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { OverrideFieldSim, ScriptedOpponent, driveSpecFromAssembly, evaluateField, sampleRobot, scoringGoals } from "../src/index.js";
+import { OverrideFieldSim, SIM_START_POSES, ScriptedOpponent, driveSpecFromAssembly, evaluateField, sampleRobot, scoringGoals } from "../src/index.js";
 
 const spec = driveSpecFromAssembly(sampleRobot());
 
@@ -43,4 +43,35 @@ describe("scripted opponent (Audit P5)", () => {
     a.field.dispose();
     b.field.dispose();
   }, 120_000);
+});
+
+describe("2 v 2 Alliances", () => {
+  it("four robots start apart, and scripted partners on both Alliances stack for their own colour", async () => {
+    const robots = [
+      { id: "red1", alliance: "red" as const, spec },
+      { id: "red2", alliance: "red" as const, spec, start: SIM_START_POSES.red2 },
+      { id: "blue1", alliance: "blue" as const, spec },
+      { id: "blue2", alliance: "blue" as const, spec, start: SIM_START_POSES.blue2 },
+    ];
+    const field = await OverrideFieldSim.create(robots);
+    // Start poses touch nothing: after a settle step every robot is where it was put.
+    field.step({});
+    for (const robot of field.snapshot().robots) {
+      const pose = robot.id.endsWith("2") ? SIM_START_POSES[robot.id as "red2" | "blue2"] : SIM_START_POSES[robot.alliance];
+      expect(Math.hypot(robot.position_m.x - pose.x_m, robot.position_m.y - pose.y_m), robot.id).toBeLessThan(0.005);
+    }
+    const drivers = ["red2", "blue1", "blue2"].map((id) => new ScriptedOpponent(id, id.startsWith("red") ? "red" : "blue"));
+    for (let i = 0; i < Math.round(60 / field.step_s); i += 1) {
+      field.step(Object.fromEntries(drivers.map((d, k) => [["red2", "blue1", "blue2"][k]!, d.input(field)])));
+    }
+    const stacks = (id: string) => field.actions.filter((a) => a.robotId === id && a.action === "stack").length;
+    expect(stacks("red2")).toBeGreaterThan(0);
+    expect(stacks("blue1") + stacks("blue2")).toBeGreaterThan(stacks("red2"));
+    // Each stacks only in its own Alliance's scoring Goals.
+    for (const action of field.actions.filter((a) => a.action === "stack")) {
+      const alliance = action.robotId.startsWith("red") ? "red" : "blue";
+      expect(scoringGoals(alliance).some((goal) => goal.id === action.target), `${action.robotId} → ${action.target}`).toBe(true);
+    }
+    field.dispose();
+  }, 300_000);
 });

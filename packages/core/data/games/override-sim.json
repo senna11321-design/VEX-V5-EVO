@@ -87,11 +87,21 @@
       "y_m": 2.666,
       "heading_rad": 3.141592653589793
     },
-    "note": "Example poses touching nothing, on each Alliance's side of the Autonomous Line; not taken from SG1 drawings. lesson: open floor for beginner lessons (runs on clear floor with the Goals kept). From the red pose a robot turning in place 0.3 m ahead sweeps into the red Alliance Goal at near (0.587 m, 1.185 m); from the lesson pose a 300 mm square clears every Goal while turning in place.",
+    "note": "Example poses touching nothing, on each Alliance's side of the Autonomous Line; not taken from SG1 drawings. lesson: open floor for beginner lessons (runs on clear floor with the Goals kept). From the red pose a robot turning in place 0.3 m ahead sweeps into the red Alliance Goal at near (0.587 m, 1.185 m); from the lesson pose a 300 mm square clears every Goal while turning in place. red2 / blue2: the second robot of each Alliance (2 v 2), beside the first, facing along the other wall; example poses touching nothing, not from SG1 drawings.",
     "lesson": {
       "x_m": 1.5,
       "y_m": 1.1,
       "heading_rad": 0
+    },
+    "red2": {
+      "x_m": 0.9,
+      "y_m": 0.35,
+      "heading_rad": 1.5707963267948966
+    },
+    "blue2": {
+      "x_m": 2.666414,
+      "y_m": 3.216414,
+      "heading_rad": -1.5707963267948966
     }
   },
   "program": {
