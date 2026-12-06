@@ -182,3 +182,4 @@ kbd{background:#2b313a;border:1px solid #47505c;border-radius:3px;padding:0 4px;
 .stats-red{fill:none;stroke:#e05a6a;stroke-width:2}.stats-blue{fill:none;stroke:#5a9be0;stroke-width:2;stroke-dasharray:5 3}
 .stats-table{border-collapse:collapse;margin-top:8px}.stats-table th,.stats-table td{padding:2px 8px;text-align:right}.stats-table th[scope=row],.stats-table caption{text-align:left}
 .play-referee{margin-top:12px;font-size:13px}.play-referee h2{font-size:15px;margin:0 0 4px}.fault-list{margin:4px 0;padding-left:18px}.fault-list li{margin:3px 0}.fault-head{font-weight:600}.fault-dismissed{opacity:.6}.fault-list button{margin-left:4px}
+.play-replay{margin-top:12px;font-size:13px}.play-replay h2{font-size:15px;margin:0 0 4px}.replay-controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.replay-time{display:flex;gap:6px;align-items:center}.replay-time input{width:220px}
