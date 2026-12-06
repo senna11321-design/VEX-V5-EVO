@@ -177,3 +177,7 @@ kbd{background:#2b313a;border:1px solid #47505c;border-radius:3px;padding:0 4px;
 /* Three-column builder (wider than 1100px): the long part lists scroll inside their columns so the 3D view keeps the window height and stays a usable drop target. */
 @media (min-width:1101px){.builder-layout{grid-template-rows:minmax(0,1fr)}.builder-layout>*{min-height:0}.builder-library,.builder-inspector{overflow:auto}}
 .help-button{margin-left:auto}
+.play-stats{margin-top:12px;font-size:13px}.play-stats h2{font-size:15px;margin:0 0 6px}
+.stats-chart{width:100%;max-width:480px;display:block;background:#12161d;border-radius:6px}.stats-grid{stroke:#2b313a;stroke-width:1}.stats-axis{fill:#9aa4b2;font-size:10px}.stats-label{font-size:10px;fill:#dfe5ec}
+.stats-red{fill:none;stroke:#e05a6a;stroke-width:2}.stats-blue{fill:none;stroke:#5a9be0;stroke-width:2;stroke-dasharray:5 3}
+.stats-table{border-collapse:collapse;margin-top:8px}.stats-table th,.stats-table td{padding:2px 8px;text-align:right}.stats-table th[scope=row],.stats-table caption{text-align:left}
