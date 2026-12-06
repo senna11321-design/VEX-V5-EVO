@@ -198,5 +198,16 @@
     "damagePreset": "realistic",
     "status": "placeholder",
     "note": "Synthetic placeholder, not measured or published: the load one wheel mounting (its shaft, bearings and the screws holding them to the chassis) can carry before it fails. Used only by the play page debug overlay to show how close each wheel mount is to failure (APPROXIMATION)."
+  },
+  "referee": {
+    "contact_m": 0.01,
+    "momentary_s": 3.0,
+    "holdingCount_s": 3.0,
+    "holdingSeparation_m": 0.6096,
+    "holdingMove_m": 0.6096,
+    "repeatGap_s": 5.0,
+    "sizeCheckInterval_s": 0.25,
+    "status": "stated",
+    "note": "Automatic referee (fault system): contact is a body gap at most contact_m; SG13 'momentarily' is taken as momentary_s; GG17 counts are 1 s each, so Holding is flagged after holdingCount_s unless the robots separate by holdingSeparation_m (2 ft) or either moves holdingMove_m (2 ft) from where the count began; the same fault is not raised again within repeatGap_s. Stated interpretations of the manual's referee language, not VEX values (APPROXIMATION)."
   }
 }

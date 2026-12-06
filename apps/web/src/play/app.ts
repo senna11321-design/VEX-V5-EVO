@@ -8,6 +8,7 @@ import {
   OverrideFieldSim,
   ScriptedOpponent,
   MatchStatsRecorder,
+  FaultDetector,
   SIM_START_POSES,
   RunRecorder,
   runTime_ms,
@@ -21,6 +22,7 @@ import {
   type MatchScore,
   type MatchState,
   type MatchType,
+  type RobotDriveSpec,
   type RobotAssembly,
   type RobotInput,
   type RunKind,
@@ -122,6 +124,7 @@ export async function mountPlay(options: PlayOptions) {
         </ul>
       </details>
       <details class="play-help"><summary>Why each point scored</summary><ol id="p-explain" class="explain-list"></ol></details>
+      <section id="p-referee" class="play-referee" aria-labelledby="p-referee-title"><h2 id="p-referee-title">Referee</h2><p class="muted-note">Faults the simulator sees. Applied faults count at once; flagged ones are a referee's call: confirm or dismiss them. Counted faults feed the Autonomous Bonus (SC7) and Win Point (SC8).</p><ol id="p-faults" class="fault-list"><li>No faults.</li></ol></section>
       <section id="p-stats" class="play-stats" hidden aria-labelledby="p-stats-title"><h2 id="p-stats-title">Match statistics</h2><div id="p-stats-body"></div></section>
     </aside>
   </div>`;
@@ -203,8 +206,14 @@ export async function mountPlay(options: PlayOptions) {
   let match: MatchState = createMatch("headToHead");
   let autoState: FieldState | null = null;
   let final: MatchScore | null = null;
-  let opponents: { readonly id: string; readonly driver: ScriptedOpponent }[] = [];
+  let opponents: { readonly id: string; readonly alliance: "red" | "blue"; readonly spec: RobotDriveSpec; readonly driver: ScriptedOpponent }[] = [];
   let stats: MatchStatsRecorder | null = null;
+  let referee: FaultDetector | null = null;
+  let currentSpec: RobotDriveSpec | null = null;
+  const renderFaults = () => {
+    const faults = referee?.faults ?? [];
+    $("#p-faults").innerHTML = faults.length === 0 ? "<li>No faults.</li>" : faults.map((f) => `<li class="fault-${f.status}"><span class="fault-head">${f.t_s.toFixed(1)} s · <a href="${esc(f.url)}" target="_blank" rel="noreferrer">${esc(f.ruleId)}</a> · ${esc(f.robotId)} (${f.alliance}) · ${f.severity} · ${f.status}</span> ${esc(f.note)}${f.status === "flagged" ? ` <button type="button" data-fault="${esc(f.id)}" data-verdict="confirm">Confirm ${esc(f.ruleId)} for ${esc(f.robotId)}</button> <button type="button" data-fault="${esc(f.id)}" data-verdict="dismiss">Dismiss</button>` : ""}</li>`).join("");
+  };
   const showStats = () => {
     if (stats === null || field === null) return;
     $("#p-stats-body").innerHTML = statsHtml(stats.statistics(field));
@@ -338,7 +347,9 @@ export async function mountPlay(options: PlayOptions) {
       : choice === "alliances" ? [{ id: "red2", alliance: "red", start: SIM_START_POSES.red2 }, { id: "blue1", alliance: "blue" }, { id: "blue2", alliance: "blue", start: SIM_START_POSES.blue2 }]
       : [];
     const nextField = await OverrideFieldSim.create([{ id: "red1", alliance: "red", spec }, ...scripted.map((r) => ({ id: r.id, alliance: r.alliance, spec: sampleSpec, ...(r.start === undefined ? {} : { start: r.start }) }))], { layout: skillsType ? "skills" : "headToHead" });
-    opponents = scripted.map((r) => ({ id: r.id, driver: new ScriptedOpponent(r.id, r.alliance) }));
+    opponents = scripted.map((r) => ({ id: r.id, alliance: r.alliance, spec: sampleSpec, driver: new ScriptedOpponent(r.id, r.alliance) }));
+    currentSpec = spec;
+    referee = null;
     if (token !== resetToken || disposed) {
       nextField.dispose();
       return;
@@ -427,6 +438,11 @@ export async function mountPlay(options: PlayOptions) {
           const current = field;
           field.step({ red1: input, ...(scriptedPlay ? Object.fromEntries(opponents.map((o) => [o.id, o.driver.input(current)])) : {}) });
           if (scriptedPlay) stats?.step(field, rules());
+          const newFaults = referee?.step(field, match.phase) ?? [];
+          if (newFaults.length > 0) {
+            renderFaults();
+            status(newFaults.map((f) => `${f.status === "applied" ? "Violation" : "Referee check"}: ${f.ruleId} ${f.robotId}. ${f.note}`).join(" "));
+          }
           if (input.pneumatics !== undefined) pneumaticCommand = null;
           if (recording()) recorder!.fieldActions(field.actions, runStartTick, field.step_s);
           const before = match.phase;
@@ -449,7 +465,7 @@ export async function mountPlay(options: PlayOptions) {
               status(`Skills Match over. Score ${skillsScore} (RSC3).${saved ? "" : " Press Save run to keep this run."}`);
               showStats();
             } else if (event.kind === "phase" && event.phase === "ended") {
-              final = scoreMatch(autoState ?? field.fieldState(), field.fieldState());
+              final = scoreMatch(autoState ?? field.fieldState(), field.fieldState(), referee?.violations() ?? []);
               if (!saved) finishRun(true, { red: final.red, blue: final.blue });
               status(`Match over. Red ${final.red}, blue ${final.blue}.${saved ? "" : " Press Save run to keep this run."}`);
               showStats();
@@ -483,9 +499,19 @@ export async function mountPlay(options: PlayOptions) {
       final = null;
       startRecording(RUN_KIND[match.type], match.phase);
       stats = field === null ? null : new MatchStatsRecorder(field);
+      referee = field === null ? null : new FaultDetector([{ id: "red1", alliance: "red", spec: currentSpec!, assembly }, ...opponents.map((o) => ({ id: o.id, alliance: o.alliance, spec: o.spec, assembly: sampleRobot() }))], field);
+      renderFaults();
       $("#p-stats").hidden = true;
       status(`${PHASE_NAMES[match.phase]} started.`);
       update();
+    }
+    if (target?.dataset.fault !== undefined && referee !== null) {
+      const id = target.dataset.fault;
+      if (target.dataset.verdict === "confirm") referee.confirm(id);
+      else referee.dismiss(id);
+      renderFaults();
+      status(`Fault ${target.dataset.verdict === "confirm" ? "confirmed" : "dismissed"}.`);
+      return;
     }
     if (target?.id === "p-reset") void reset().then(() => status("Field reset."));
     if (target?.id === "p-save") void saveCurrentRun();
@@ -507,6 +533,8 @@ export async function mountPlay(options: PlayOptions) {
   return {
     get match() { return match; },
     get field() { return field; },
+    /** The automatic referee for the current Match (null before a Match starts). */
+    get referee() { return referee; },
     /** The run being recorded or just finished (null before the field loads). */
     get run() { return recorder; },
     dispose() {

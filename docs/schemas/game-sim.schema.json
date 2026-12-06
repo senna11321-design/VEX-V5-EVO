@@ -881,6 +881,63 @@
         }
       },
       "additionalProperties": false
+    },
+    "referee": {
+      "description": "Automatic referee thresholds (packages/core/src/game/faults.ts).",
+      "type": "object",
+      "required": [
+        "contact_m",
+        "momentary_s",
+        "holdingCount_s",
+        "holdingSeparation_m",
+        "holdingMove_m",
+        "repeatGap_s",
+        "sizeCheckInterval_s",
+        "status"
+      ],
+      "properties": {
+        "contact_m": {
+          "type": "number",
+          "minimum": 0
+        },
+        "momentary_s": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "holdingCount_s": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "holdingSeparation_m": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "holdingMove_m": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "repeatGap_s": {
+          "type": "number",
+          "minimum": 0
+        },
+        "sizeCheckInterval_s": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "status": {
+          "enum": [
+            "published",
+            "derived",
+            "placeholder",
+            "tuned",
+            "stated"
+          ]
+        },
+        "note": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
     }
   },
   "additionalProperties": false

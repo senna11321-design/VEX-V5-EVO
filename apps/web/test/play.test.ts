@@ -2,7 +2,7 @@
 import axe from "axe-core";
 import type { PlatformServices } from "@evo/platform";
 import { describe, expect, it } from "vitest";
-import { addArmPreset, quickBuild } from "@evo/core";
+import { addArmPreset, autoPlaceMechanism, quickBuild } from "@evo/core";
 import { BUILDER_AUTOSAVE_KEY } from "../src/builder/app.js";
 import { mountPlay } from "../src/play/app.js";
 import { listRuns } from "../src/runs/store.js";
@@ -91,6 +91,32 @@ describe("Override field page", () => {
     expect(root.querySelector(".stats-chart")!.getAttribute("aria-labelledby")).toBe("p-stats-summary");
     expect([...root.querySelectorAll(".stats-table tbody th")].map((th) => th.textContent)).toEqual(["red1"]);
     expect((await axe.run(panel, { resultTypes: ["violations"] })).violations.map((v) => v.id)).toEqual([]);
+    handle.dispose();
+  }, 120_000);
+
+  it("referee: lowering a long lift in Driver Control flags SG2; Confirm counts it, and the panel stays accessible", async () => {
+    const built = quickBuild({ schemaVersion: 1, kit: "276-7120", base: "rectangular", arm: "none", flipper: "none", drive: { wheels: 4, wheel: "4in-omni", cartridge_rpm: 200 } });
+    if (built.status !== "built") throw new Error("chassis");
+    const robot = autoPlaceMechanism(built.assembly, { kind: "lift", label: "Lift", params: { start: "vertical", upper_rad: 1.9, lengthHoles: 25, tower: "kit.2in-standoffs" } }, "+x")!;
+    const { root, handle, run, services } = await mount();
+    await services.storage.write(BUILDER_AUTOSAVE_KEY, JSON.stringify(robot));
+    const select = root.querySelector<HTMLSelectElement>("#p-robot")!;
+    select.value = "builder";
+    select.dispatchEvent(new Event("change", { bubbles: true }));
+    for (let i = 0; i < 10; i += 1) await flush();
+    expect(root.querySelector("#p-faults")!.textContent).toBe("No faults.");
+    root.querySelector<HTMLButtonElement>("#p-start")!.click();
+    run(15.5); // Autonomous ends; Driver Control begins
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "f" }));
+    run(1);
+    window.dispatchEvent(new KeyboardEvent("keyup", { key: "f" }));
+    const flagged = handle.referee!.faults.filter((f) => f.ruleId === "SG2");
+    expect(flagged).toHaveLength(1);
+    expect(root.querySelector("#p-faults")!.textContent).toMatch(/SG2 · red1 \(red\) · minor · flagged/);
+    root.querySelector<HTMLButtonElement>(`[data-fault="${flagged[0]!.id}"][data-verdict="confirm"]`)!.click();
+    expect(handle.referee!.violations()).toEqual([expect.objectContaining({ ruleId: "SG2", alliance: "red" })]);
+    expect(root.querySelector("#p-faults")!.textContent).toMatch(/minor · confirmed/);
+    expect((await axe.run(root.querySelector<HTMLElement>("#p-referee")!, { resultTypes: ["violations"] })).violations.map((v) => v.id)).toEqual([]);
     handle.dispose();
   }, 120_000);
 
